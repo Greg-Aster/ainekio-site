@@ -1,0 +1,111 @@
+---
+import { Icon } from 'astro-icon/components'
+import type { NavBarLink } from '@/types/config'
+import { url } from '@/utils/url-utils'
+
+interface Props {
+  links: NavBarLink[]
+}
+
+const links = Astro.props.links
+
+function normalizePath(rawPath: string): string {
+  const withoutQueryOrHash = rawPath.split(/[?#]/)[0] || '/'
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
+  let path = withoutQueryOrHash
+  if (base && base !== '/' && (path === base || path.startsWith(`${base}/`))) {
+    path = path.slice(base.length) || '/'
+  }
+  if (!path.startsWith('/')) path = `/${path}`
+  return path.length > 1 ? `${path.replace(/\/+$/, '')}/` : '/'
+}
+
+const currentPath = normalizePath(Astro.url.pathname)
+const hasQueryOrHash = (rawUrl: string) => /[?#]/.test(rawUrl)
+const isExactRoute = (rawUrl: string, external?: boolean) =>
+  !external && !hasQueryOrHash(rawUrl) && normalizePath(rawUrl) === currentPath
+const matchesPrefix = (prefix: string) => {
+  const normalized = normalizePath(prefix)
+  return normalized === '/'
+    ? currentPath === '/'
+    : currentPath === normalized || currentPath.startsWith(normalized)
+}
+const isLinkActive = (link: NavBarLink) =>
+  !link.external &&
+  (isExactRoute(link.url, link.external) ||
+    Boolean(link.matchPaths?.some(matchesPrefix)) ||
+    Boolean(link.dropdown?.some(item => isExactRoute(item.url, item.external))))
+---
+
+<div id="nav-menu-panel" class="float-panel float-panel-closed absolute transition-all fixed right-4 px-2 py-2 max-h-[calc(100vh-6rem)] overflow-y-auto" hidden>
+    <slot />
+
+    <nav id="default-links" aria-label="Mobile">
+        <ul class="list-none m-0 p-0">
+        {links.map((link) => {
+            const exact = isExactRoute(link.url, link.external)
+            const active = isLinkActive(link)
+            const matchPrefixes = link.matchPaths?.join(',') || ''
+            return (
+            <li>
+                <a href={link.external ? link.url : url(link.url)} class:list={[
+                    'group flex justify-between items-center py-2 pl-3 pr-1 rounded-lg gap-8 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)] transition',
+                    active ? 'bg-[var(--btn-plain-bg-hover)]' : ''
+                ]}
+                   data-nav-top="true"
+                   data-nav-url={link.external ? '' : link.url}
+                   data-nav-match={matchPrefixes}
+                   aria-current={exact ? 'page' : undefined}
+                   target={link.external ? '_blank' : null}
+                   rel={link.external ? 'noopener noreferrer' : null}
+                >
+                    <span data-nav-label class:list={['transition font-bold group-hover:text-[var(--primary)] group-active:text-[var(--primary)]', active ? 'text-[var(--primary)]' : 'text-black/75 dark:text-white/75']}>
+                        {link.name}
+                    </span>
+                    {link.dropdown && <Icon name="material-symbols:keyboard-arrow-down-rounded"
+                          class="transition text-[1.25rem] text-[var(--primary)]"
+                    />}
+                    {!link.external && !link.dropdown && <Icon name="material-symbols:chevron-right-rounded"
+                          class="transition text-[1.25rem] text-[var(--primary)]"
+                    />}
+                    {link.external && <Icon name="fa6-solid:arrow-up-right-from-square"
+                          class="transition text-[0.75rem] text-black/25 dark:text-white/25 -translate-x-1"
+                    />}
+                </a>
+                {link.dropdown && (
+                    <ul class="ml-4 mb-2 list-none p-0">
+                        {link.dropdown.map((item) => {
+                            const itemExact = isExactRoute(item.url, item.external)
+                            return (
+                            <li>
+                                <a href={item.external ? item.url : url(item.url)} class:list={[
+                                    'group flex justify-between items-center py-1.5 pl-3 pr-1 rounded-lg gap-6 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)] transition',
+                                    itemExact ? 'bg-[var(--btn-plain-bg-hover)]' : ''
+                                ]}
+                                   data-nav-child="true"
+                                   data-nav-url={item.external ? '' : item.url}
+                                   aria-current={itemExact ? 'page' : undefined}
+                                   target={item.external ? '_blank' : null}
+                                   rel={item.external ? 'noopener noreferrer' : null}
+                                >
+                                    <span data-nav-label class:list={['transition font-medium group-hover:text-[var(--primary)] group-active:text-[var(--primary)]', itemExact ? 'text-[var(--primary)] font-semibold' : 'text-black/75 dark:text-white/75']}>
+                                        {item.name}
+                                    </span>
+                                    {!item.external && <Icon name="material-symbols:chevron-right-rounded"
+                                          class="transition text-[1.25rem] text-[var(--primary)]"
+                                    />}
+                                    {item.external && <Icon name="fa6-solid:arrow-up-right-from-square"
+                                          class="transition text-[0.75rem] text-black/25 dark:text-white/25 -translate-x-1"
+                                    />}
+                                </a>
+                            </li>
+                            )
+                        })}
+                    </ul>
+                )}
+            </li>
+            )
+        })}
+        </ul>
+    </nav>
+</div>

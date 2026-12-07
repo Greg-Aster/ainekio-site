@@ -145,6 +145,136 @@ const homeFeaturedVideo = videoMetaBySrc.has('/gallery/ainekio-v2-neural-walk-fi
   ? [toSitemapVideo(videoMetaBySrc.get('/gallery/ainekio-v2-neural-walk-first-run.mp4'), siteUrl)]
   : []
 
+function loadRedirectsRules() {
+  const redirectsPath = join(__dirname, 'public', '_redirects')
+  if (!fs.existsSync(redirectsPath)) return []
+  return fs
+    .readFileSync(redirectsPath, 'utf8')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith('#'))
+    .map(line => {
+      const [from, to, statusRaw] = line.split(/\s+/)
+      const status = Number(statusRaw) || 301
+      return { from, to, status }
+    })
+    .filter(rule => rule.from && rule.to)
+}
+
+function matchRedirectRule(pathname, rules) {
+  for (const rule of rules) {
+    if (rule.from === pathname) return rule
+    if (rule.from.endsWith('/*')) {
+      const prefix = rule.from.slice(0, -1)
+      if (pathname.startsWith(prefix)) return rule
+    }
+  }
+  return null
+}
+
+function createPagesParityMiddleware({ serveDevSitemap }) {
+  const publicDir = join(__dirname, 'public')
+  const distDir = join(__dirname, 'dist')
+  const devStaticRoutes = ['/', '/about/', '/archive/', '/gallery/', '/updates/']
+
+  return (req, res, next) => {
+    if (!req.url || (req.method !== 'GET' && req.method !== 'HEAD')) {
+      return next()
+    }
+
+    const host = req.headers.host || 'localhost'
+    let parsed
+    try {
+      parsed = new URL(req.url, `http://${host}`)
+    } catch {
+      return next()
+    }
+
+    const { pathname, search } = parsed
+
+    // Ignore Vite/Astro internal endpoints (including /_image, /_astro, /@fs, etc.)
+    if (
+      pathname.startsWith('/@') ||
+      pathname.startsWith('/_') ||
+      pathname.startsWith('/src/') ||
+      pathname.startsWith('/node_modules/')
+    ) {
+      return next()
+    }
+
+    // 1. Honor public/_redirects (Cloudflare Pages parity)
+    const rules = loadRedirectsRules()
+    const matched = matchRedirectRule(pathname, rules)
+    if (matched) {
+      res.statusCode = matched.status
+      res.setHeader('Location', matched.to)
+      res.end()
+      return
+    }
+
+    // 2. Serve sitemap XML in astro dev (where @astrojs/sitemap doesn't emit files)
+    if (serveDevSitemap && (pathname === '/sitemap-index.xml' || pathname === '/sitemap-0.xml')) {
+      const builtFile = join(distDir, pathname.slice(1))
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8')
+      if (fs.existsSync(builtFile)) {
+        res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(builtFile, 'utf8'))
+        return
+      }
+      const origin = `http://${host}`
+      if (pathname === '/sitemap-index.xml') {
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${origin}/sitemap-0.xml</loc></sitemap></sitemapindex>\n`
+        res.end(req.method === 'HEAD' ? undefined : xml)
+        return
+      }
+      const urls = [...devStaticRoutes, ...postSeoMap.keys()].sort()
+      const entries = urls
+        .map(route => {
+          const lastmod = postSeoMap.get(route)?.lastmod || latestLastmod
+          return `<url><loc>${origin}${route}</loc><lastmod>${lastmod}</lastmod></url>`
+        })
+        .join('')
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>\n`
+      res.end(req.method === 'HEAD' ? undefined : xml)
+      return
+    }
+
+    // 3. Normalize missing trailing slashes on extensionless routes
+    const lastSegment = pathname.split('/').pop() || ''
+    if (pathname !== '/' && !pathname.endsWith('/') && !lastSegment.includes('.')) {
+      const publicCandidate = join(publicDir, pathname.slice(1))
+      if (!fs.existsSync(publicCandidate) || fs.statSync(publicCandidate).isDirectory()) {
+        res.statusCode = 301
+        res.setHeader('Location', `${pathname}/${search}`)
+        res.end()
+        return
+      }
+    }
+
+    next()
+  }
+}
+
+function cloudflarePagesParityPlugin() {
+  return {
+    name: 'ainekio-cloudflare-pages-parity',
+    configureServer(server) {
+      const handle = createPagesParityMiddleware({ serveDevSitemap: true })
+      // Prepend after Astro registers its middleware so redirects and trailing-slash
+      // normalization run before Astro's trailingSlash: 'always' 404 check.
+      return () => {
+        server.middlewares.stack.unshift({ route: '', handle })
+      }
+    },
+    configurePreviewServer(server) {
+      const handle = createPagesParityMiddleware({ serveDevSitemap: false })
+      return () => {
+        server.middlewares.stack.unshift({ route: '', handle })
+      }
+    },
+  }
+}
+
 export default defineConfig({
   site: siteUrl,
   base: basePath,
@@ -265,6 +395,7 @@ export default defineConfig({
     ],
   },
   vite: {
+    plugins: [cloudflarePagesParityPlugin()],
     server: {
       watch: {
         ignored: ['**/media-originals/**', '**/dist/**', '**/public/**'],

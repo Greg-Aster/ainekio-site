@@ -3,7 +3,7 @@ import {
   buildYouTubeEmbedUrl,
   youtubeEmbedAllow,
   youtubeEmbedReferrerPolicy,
-} from '@merkin/blog-core/utils/youtube-embed'
+} from '@/utils/youtube-embed'
 import { galleryItems } from '../lib/video-catalog'
 import { toYouTubeVideoObjectJsonLd } from '../lib/seo-media'
 import { url } from '../utils/url-utils'
@@ -128,7 +128,9 @@ const jsonLd = article && youtubeId && toYouTubeVideoObjectJsonLd({
     }
   }
 
-  customElements.define('gallery-video-preview', GalleryVideoPreview)
+  if (!customElements.get('gallery-video-preview')) {
+    customElements.define('gallery-video-preview', GalleryVideoPreview)
+  }
   const closeVideo = () => {
     openDialog?.close()
     openDialog?.remove()

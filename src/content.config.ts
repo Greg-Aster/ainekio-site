@@ -4,7 +4,7 @@ import {
   postsSchema,
   specSchema,
   updatesSchema,
-} from '@merkin/blog-core/schemas/content'
+} from './schemas/content'
 
 const posts = defineCollection({
   schema: postsSchema.extend({ reading: readingSchema.optional() }).superRefine((post, ctx) => {

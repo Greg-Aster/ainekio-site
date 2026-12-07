@@ -72,7 +72,9 @@ const { id, title, fit = false } = Astro.props
     }
   }
 
-  customElements.define('media-rail', MediaRail)
+  if (!customElements.get('media-rail')) {
+    customElements.define('media-rail', MediaRail)
+  }
 </script>
 
 <style>

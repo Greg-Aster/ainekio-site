@@ -1,3 +1,10 @@
+import type { AUTO_MODE, DARK_MODE, LIGHT_MODE } from '@/constants/constants'
+
+export type LIGHT_DARK_MODE =
+  | typeof LIGHT_MODE
+  | typeof DARK_MODE
+  | typeof AUTO_MODE
+
 export enum LinkPreset {
   Home = 0,
   Archive = 1,
@@ -9,14 +16,141 @@ export enum LinkPreset {
   NewPost = 7,
 }
 
-export type {
-  BlogPostData,
-  Favicon,
-  LIGHT_DARK_MODE,
-  LicenseConfig,
-  NavBarConfig,
-  NavBarLink,
-  PasswordConfig,
-  ProfileConfig,
-  SiteConfig,
-} from '@merkin/blog-core/types'
+export type Favicon = {
+  src: string
+  theme?: 'light' | 'dark'
+  sizes?: string
+}
+
+export type SiteConfig = {
+  title: string
+  subtitle: string
+  description?: string
+  url?: string
+  enablePostFooterNav?: boolean
+  lang: string
+  themeColor: {
+    hue: number
+    fixed: boolean
+  }
+  transparency?: number
+  defaultTheme: LIGHT_DARK_MODE
+  themeLock?: typeof LIGHT_MODE | typeof DARK_MODE
+  enableAdmin?: boolean
+  enableSpecialPageFeatures?: boolean
+  sidebar?: {
+    enable?: boolean
+  }
+  banner: {
+    enable: boolean
+    src: string
+    video?: string
+    playbackRate?: number
+    position?: 'top' | 'center' | 'bottom'
+    credit: {
+      enable: boolean
+      text: string
+      url?: string
+    }
+  }
+  toc: {
+    enable: boolean
+    depth: 1 | 2 | 3
+    minHeadings?: number
+  }
+  rightRail?: {
+    enable: boolean
+    showOnHome?: boolean
+    showOnPostsWithoutToc?: boolean
+    stickyTop?: string
+    mobilePortraitHero?: {
+      enabled?: boolean
+      style?: 'banner-overlay'
+    }
+    widget?: {
+      type: 'updates'
+      collection?: string
+      slug?: string
+      excerptLength?: number
+      pageUrl?: string
+      pageLinkLabel?: string
+    }
+  }
+  favicon: Favicon[]
+}
+
+export type NavBarLink = {
+  name: string
+  url: string
+  external?: boolean
+  matchPaths?: string[]
+  dropdown?: {
+    name: string
+    url: string
+    external?: boolean
+  }[]
+}
+
+export type NavBarIconLink = {
+  name: string
+  url: string
+  icon: string
+  external?: boolean
+}
+
+export type NavBarConfig = {
+  links: (NavBarLink | LinkPreset)[]
+  iconLinks?: NavBarIconLink[]
+}
+
+export type ProfileConfig = {
+  avatar?: string
+  avatarFilename?: string
+  name: string
+  bio?: string
+  links: {
+    name: string
+    url: string
+    icon: string
+  }[]
+}
+
+export type LicenseConfig = {
+  enable: boolean
+  name: string
+  url: string
+}
+
+export type BlogPostData = {
+  body: string
+  title: string
+  published: Date
+  updated?: Date
+  description: string
+  tags: string[]
+  draft?: boolean
+  archive?: boolean
+  yIndex: number
+  image?: string
+  downloadable?: boolean
+  category?: string
+  showToc?: boolean
+  prevTitle?: string
+  prevSlug?: string
+  nextTitle?: string
+  nextSlug?: string
+  bannerLink?: string
+  backgroundImage?: string
+  series?: string
+  seriesPart?: number
+  seriesTitle?: string
+}
+
+/** Explicit dimensions describe the actual image supplied by the application. */
+export interface SocialImageMetadata {
+  src: string
+  width: number
+  height: number
+  type?: string
+  alt?: string
+}

@@ -1,11 +1,10 @@
 ---
 import { Icon } from 'astro-icon/components'
-import DisplaySettings from '@merkin/blog-core/components/widget/DisplaySettings.svelte'
-import NavMenuPanel from '@merkin/blog-core/components/widget/NavMenuPanel.astro'
-import type { NavBarIconLink } from '@merkin/blog-core/types'
+import DisplaySettings from './widget/DisplaySettings.svelte'
+import NavMenuPanel from './widget/NavMenuPanel.astro'
 import { navBarConfig, siteConfig } from '@/config/config'
 import { LinkPresets } from '@/constants/link-presets'
-import { LinkPreset, type NavBarLink } from '@/types/config'
+import { LinkPreset, type NavBarIconLink, type NavBarLink } from '@/types/config'
 import { url } from '@/utils/url-utils'
 import AinekioMark from './AinekioMark.astro'
 import Search from './Search.svelte'
@@ -219,7 +218,7 @@ function isLinkActive(link: NavBarLink): boolean {
       </div>
     </div>
 
-    <NavMenuPanel links={links} isAuthenticated={false} />
+    <NavMenuPanel links={links} />
     {!siteConfig.themeColor.fixed && <DisplaySettings client:only="svelte" />}
   </div>
 </div>

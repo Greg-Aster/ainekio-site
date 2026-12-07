@@ -115,7 +115,7 @@ test('rewrites Markdown and literal MDX attributes without altering expressions'
 test('journal Markdown honors each preview base without changing production', async () => {
   const source = readFileSync(
     new URL(
-      '../../../packages/blog-core/src/utils/journal-utils.ts',
+      '../src/utils/journal-utils.ts',
       import.meta.url,
     ),
     'utf8',

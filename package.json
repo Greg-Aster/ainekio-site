@@ -1,11 +1,12 @@
 {
-  "name": "@merkin/ainekio",
+  "name": "ainekio-site",
   "type": "module",
-  "version": "0.0.2",
+  "version": "1.0.0",
   "scripts": {
     "dev": "CHOKIDAR_USEPOLLING=1 astro dev",
     "start": "CHOKIDAR_USEPOLLING=1 astro dev",
     "build": "astro build && pagefind --site dist",
+    "deploy": "pnpm build && bash ./scripts/deploy-pages-with-retry.sh dist merkin-ainekio",
     "preview": "astro preview",
     "astro": "astro",
     "type-check": "tsc --noEmit",
@@ -32,15 +33,12 @@
     "@astrojs/tailwind": "^5.1.5",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.1.2",
-    "@fontsource/roboto": "^5.1.1",
-    "@fontsource/sriracha": "^5.1.1",
     "@iconify-json/fa6-brands": "^1.2.5",
     "@iconify-json/fa6-regular": "^1.2.3",
     "@iconify-json/fa6-solid": "^1.2.3",
     "@iconify-json/material-symbols": "^1.2.14",
     "@iconify-json/mdi": "^1.2.3",
     "@iconify/svelte": "^5.0.0",
-    "@merkin/blog-core": "workspace:*",
     "@tailwindcss/typography": "^0.5.16",
     "astro": "5.18.0",
     "astro-compress": "^2.3.6",
@@ -86,5 +84,14 @@
     "svelte-preprocess": "^6.0.3"
   },
   "packageManager": "pnpm@9.14.4",
-  "private": true
+  "private": true,
+  "pnpm": {
+    "overrides": {
+      "svelte": "5.26.2",
+      "underscore": ">=1.13.8",
+      "svgo@2": "2.8.1",
+      "svgo@3": "3.3.3",
+      "svgo@4": "4.0.1"
+    }
+  }
 }
