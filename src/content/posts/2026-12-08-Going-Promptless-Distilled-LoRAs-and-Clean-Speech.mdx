@@ -1,9 +1,9 @@
 ---
 title: "Going Promptless: Moving System Prompts and Persona Into LoRA Weights"
-published: 2026-12-08T10:30:00-08:00
+published: 2026-12-08T15:00:00-08:00
 updated: 2026-12-08
 description: "Why Ainekio OS retired massive system prompts and persona stuffing in favor of zero-prompt 5 Hz neural autonomy, single-line specialist headers backed by distilled LoRAs, dynamic Persona adapters, selective thinking, and clean speech normalization."
-image: "/assets/ainekio/v2/metahuman-loop-concept.webp"
+image: "/posts/2026-12-08-going-promptless/going-promptless-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
@@ -18,13 +18,18 @@ reading:
   topic: metahuman
   generation: both
   kind: journal
-  next: 2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes
-  related: ["2026-12-05-subconscious-core-and-retiring-active-operator", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing", "ainekio-os", "voice-loop"]
+  next: project-overview
+  related: ["2026-12-05-subconscious-core-and-retiring-active-operator", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing", "2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes", "ainekio-os", "voice-loop"]
 ---
 
 On a local GPU shared by vision, voice, and a `9B` language model, every token in a system prompt is a tax you pay before the robot can move or answer. Earlier versions of **Ainekio OS** stacked multi-kilobyte instruction rules, capability catalogs, and biography essays on top of every single request.
 
 Over the past week, we pushed Ainekio **promptless** across every hot loop—moving routing rules, tool grammar, autonomy timing, and persona voice out of text prompts and into learned weights.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-08-going-promptless/going-promptless-hero.webp" alt="Editorial illustration of Ainekio V2 Kanzagroth on a dark workshop bench as bulky paper scrolls dissolve behind it and three glowing cyan-and-gold LoRA prism wafers float cleanly before its visor alongside subtle golden acoustic ripples." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Weights over walls of text:</strong> Retiring multi-kilobyte system prompts and persona essays in favor of compact distilled LoRAs, hot KV-cache prefixes, and clean spoken output.</figcaption>
+</figure>
 
 ---
 
@@ -40,6 +45,11 @@ Here is how each layer shed its prompt overhead across **V1**, **V2 "Kanzagroth"
 | **Fast triage & one-shot actions** | Full routing rules and schemas in `messages[0]` | Single-line header + distilled `0.8B` LoRAs | `-68%` to `-93%` prompt tokens; `~310 ms` commands |
 | **Embodied tool loop** | Long tool instructions repeated per step | Immutable 1-line header + distilled `9B` / `0.8B` `v6` LoRAs | Preserves KV-cache prefix reuse and tight `[x, y]` pointing |
 | **Persona & voice** | Full persona biography stuffed into every prompt | Per-request `Qwen3.5-9B` Persona LoRA + `<= 600`-char factual slice | Consistent voice without burning thousands of context tokens |
+
+<figure className="my-6">
+  <img src="/posts/2026-12-08-going-promptless/promptless-lora-architecture.webp" alt="Comparison diagram contrasting the old prompt-heavy Ainekio OS hot path against the promptless weight-driven stack: 5 Hz CPU SubconsciousCore, single-line headers with distilled v6 specialist LoRAs, dynamic per-request Persona LoRA, and the three-stage Kokoro speech cleanup pipeline." width="1600" height="920" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Before and after across the hot path:</strong> Cutting prompt tokens out of autonomy, triage, tool loops, and persona—and scrubbing diagnostic noise out of Kokoro TTS.</figcaption>
+</figure>
 
 ---
 
@@ -79,4 +89,4 @@ We fixed all three at the source ([Voice Loop Guide](/posts/voice-loop/)):
 2. **Scrubbed training trajectories (`v6` LoRAs):** Removed camera hashes, track IDs, coordinate arrays, and boolean flags across all **`3,897`** affected reasoning turns and retrained both the `9B` and `0.8B` `v6` adapters so the models think concisely instead of reciting IDs.
 3. **Shared speech normalizer:** A single text normalizer now strips non-phonemic emojis, skips un-speakable emoji-only clips, and splits `snake_case` cleanly before text ever reaches Kokoro.
 
-With prompts shrunk into weights and vision simplified on the software side, our final catch-up post covers the big hardware and simulator push in [`Ainekio-bot`](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/).
+Together with [`5 Hz` `SubconsciousCore`](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/), [direct `448×336` vision](/posts/2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing/), and the latest [V1/V2 firmware and hardware fixes](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/), this wraps up our December architecture wave—see the [Project Overview](/posts/project-overview/) for the full current stack.

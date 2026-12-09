@@ -3,7 +3,7 @@ title: "From 1 Hz Salience to a 5 Hz Subconscious Core: Retiring Active Operator
 published: 2026-12-05T14:00:00-08:00
 updated: 2026-12-05
 description: "Why Ainekio OS retired both the 9B LLM Active Operator and the transitional 1 Hz 44-scalar GRU, how the 15M-parameter 5 Hz SubconsciousCore drives parallel reflexes and live park-and-resume on CPU, and what real V2 floor tests exposed."
-image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
+image: "/posts/2026-12-05-subconscious-core/subconscious-core-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
@@ -25,6 +25,11 @@ reading:
 In our [December 2 salience report](/posts/2026-12-02-salience-and-the-spark-of-life/), we proposed replacing stateless language-model polling with a `1 Hz` recurrent salience gate. Once we wired that prototype into live runs on **Ainekio V2 "Kanzagroth"** and the simulator, it broke the old reflection loop—and immediately exposed a deeper ceiling.
 
 The `9B` LLM **Active Operator** selector is now retired, and so is the transitional `1 Hz` scalar GRU. In their place runs **Generation 5 `SubconsciousCore`**: a `15M`-parameter neural governor ticking at **`5 Hz` on CPU** with zero idle GPU burn and five parallel output channels.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-05-subconscious-core/subconscious-core-hero.webp" alt="Editorial illustration of Ainekio V2 Kanzagroth walking across a dimly lit attic floor while turning its glowing cyan smiling visor toward a person waving in a warm doorway, with five cyan-and-amber neural pulse threads trailing behind it." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Parallel reflexes instead of a single-track mutex:</strong> With <code>SubconsciousCore</code> ticking at <code>5 Hz</code> on CPU, Ainekio can smile and greet a familiar face while keeping an active room walk underway.</figcaption>
+</figure>
 
 ---
 
@@ -61,6 +66,11 @@ Every `200 ms` (plus immediate wakeups on new perception or speech), the governo
 - **Recent streams and working mind:** Attributed conversation, inner thoughts, waking daydreams, overnight dreams, and a persistent foreground-mind state.
 
 Text labels and memories are embedded once on CPU via `Qwen3-Embedding-0.6B` and cached in RAM, so each `5 Hz` tick takes **under 1 millisecond** to assemble and **~8 milliseconds** total to run. When the room is quiet, GPU usage stays at **`0%`**.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-05-subconscious-core/subconscious-core-architecture.webp" alt="Architecture diagram of the Generation 5 5 Hz CPU SubconsciousCore showing five typed semantic token streams feeding the 15M-parameter Set-Attention, SSM, and Sparse MoE governor (~8 ms CPU, 0% idle GPU) and branching into five parallel output channels across three intent horizons." width="1600" height="960" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Generation 5 <code>SubconsciousCore</code> architecture:</strong> Five RAM-cached semantic token streams feed a <code>15M</code>-parameter CPU governor that emits five concurrent output channels and enforces three separate intent horizons.</figcaption>
+</figure>
 
 ### Five parallel output channels (no single-track mutex)
 

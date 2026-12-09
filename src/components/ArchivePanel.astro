@@ -70,6 +70,15 @@ const generationTabs = [
   { id: 'both', label: 'Cross-version', key: '' },
 ]
 
+const kindTabs = [
+  { id: '', label: 'All types', count: posts.length },
+  ...Object.entries(kinds).map(([id, label]) => ({
+    id,
+    label,
+    count: posts.filter(p => getReading(p).kind === id).length,
+  })),
+]
+
 const dateFormat = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `Category: ${categories.join(', ')}` : ''
 ---
@@ -81,7 +90,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
         <nav class="library-shortcuts" aria-label="Library shortcuts">
           <a href={url('/posts/project-overview/')}>System Overview →</a>
           <span aria-hidden="true">·</span>
-          <a href={url('/updates/')}>Build Journal →</a>
+          <a href={url('/gallery/')}>Media Gallery →</a>
         </nav>
       </div>
       <h1 data-library-title data-default-heading={heading}>{heading}</h1>
@@ -118,6 +127,23 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
             >
               {tab.key && <span class:list={['lineage-key', `is-${tab.key}`]} aria-hidden="true"></span>}
               {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="quick-group" role="group" aria-label="Filter by document type">
+        <span class="quick-label">Type</span>
+        <div class="quick-tabs">
+          {kindTabs.map(tab => (
+            <button
+              type="button"
+              class:list={['quick-tab', { 'is-active': tab.id === '' }]}
+              data-quick-filter="kind"
+              data-value={tab.id}
+              aria-pressed={tab.id === '' ? 'true' : 'false'}
+            >
+              {tab.label} <span class="tab-count">{tab.count}</span>
             </button>
           ))}
         </div>
@@ -171,8 +197,11 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
 </div>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-article-library]')
-  if (root) {
+  function initArchiveLibrary() {
+    const root = document.querySelector<HTMLElement>('[data-article-library]')
+    if (!root || root.dataset.initialized === 'true') return
+    root.dataset.initialized = 'true'
+
     const form = root.querySelector<HTMLFormElement>('[data-library-filters]')!
     const names = ['topic', 'generation', 'kind', 'q'] as const
     const controls = Object.fromEntries(names.map(name => [name, form.elements.namedItem(name)])) as Record<typeof names[number], HTMLSelectElement | HTMLInputElement>
@@ -186,7 +215,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
 
     function syncQuickTabs() {
       for (const btn of quickButtons) {
-        const field = btn.dataset.quickFilter as 'topic' | 'generation'
+        const field = btn.dataset.quickFilter as 'topic' | 'generation' | 'kind'
         const val = btn.dataset.value || ''
         const active = controls[field].value === val
         btn.classList.toggle('is-active', active)
@@ -234,7 +263,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
 
     for (const btn of quickButtons) {
       btn.addEventListener('click', () => {
-        const field = btn.dataset.quickFilter as 'topic' | 'generation'
+        const field = btn.dataset.quickFilter as 'topic' | 'generation' | 'kind'
         controls[field].value = btn.dataset.value || ''
         applyFilters('push')
       })
@@ -244,10 +273,13 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
     form.addEventListener('change', event => { if (event.target instanceof HTMLSelectElement) applyFilters('push') })
     controls.q.addEventListener('input', () => applyFilters('replace'))
     form.addEventListener('reset', event => { event.preventDefault(); for (const name of names) controls[name].value = ''; applyFilters('push') })
-    window.addEventListener('popstate',readAddress)
-    document.addEventListener('astro:before-swap', () => window.removeEventListener('popstate',readAddress), { once: true })
+    window.addEventListener('popstate', readAddress)
+    document.addEventListener('astro:before-swap', () => window.removeEventListener('popstate', readAddress), { once: true })
     readAddress()
   }
+
+  initArchiveLibrary()
+  document.addEventListener('astro:page-load', initArchiveLibrary)
 </script>
 
 <style>

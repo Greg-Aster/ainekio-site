@@ -313,7 +313,7 @@ function swapContainers(nextDocument: Document) {
 	const nextContent = getContentSurface(nextDocument);
 
 	if (!currentContent || !nextContent) {
-		return false;
+		return null;
 	}
 
 	const selector = nextContent.matches(contentSurfaceSelector)
@@ -327,18 +327,23 @@ function swapContainers(nextDocument: Document) {
 
 	const importedElement = document.importNode(nextContent, true);
 	currentContent.replaceWith(importedElement);
-	executeInsertedScripts(importedElement);
 
-	return true;
+	return importedElement;
 }
 
 function syncScroll(url: URL, restoreHash = true) {
 	if (restoreHash && url.hash) {
-		const target = document.getElementById(
-			decodeURIComponent(url.hash.slice(1)),
-		);
-		if (target) {
-			target.scrollIntoView();
+		const id = decodeURIComponent(url.hash.slice(1));
+		const scrollToTarget = () => {
+			const target = document.getElementById(id);
+			if (target) {
+				target.scrollIntoView();
+				return true;
+			}
+			return false;
+		};
+		if (scrollToTarget()) {
+			requestAnimationFrame(scrollToTarget);
 			return;
 		}
 	}
@@ -368,7 +373,8 @@ async function navigate(url: URL, options: NavigationOptions = {}) {
 			abortController.signal,
 		);
 
-		if (!swapContainers(nextDocument)) {
+		const importedElement = swapContainers(nextDocument);
+		if (!importedElement) {
 			window.location.href = url.href;
 			return;
 		}
@@ -381,6 +387,7 @@ async function navigate(url: URL, options: NavigationOptions = {}) {
 			history.pushState({ ainekioNavigation: true }, "", url.href);
 		}
 
+		executeInsertedScripts(importedElement);
 		syncScroll(url, options.restoreHash);
 		focusMainContent();
 

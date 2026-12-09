@@ -92,8 +92,8 @@ const journalChain = [
   '2026-12-02-salience-and-the-spark-of-life',
   '2026-12-05-subconscious-core-and-retiring-active-operator',
   '2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing',
-  '2026-12-08-going-promptless-distilled-loras-and-clean-speech',
   '2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes',
+  '2026-12-08-going-promptless-distilled-loras-and-clean-speech',
   'project-overview',
 ]
 

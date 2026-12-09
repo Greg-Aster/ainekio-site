@@ -2,7 +2,7 @@
 title: "Body Control Gateway, 3D Web Simulator & MuJoCo Twins"
 published: 2026-08-27T08:45:00-07:00
 updated: 2026-12-08
-description: "How Ainekio's Body Control host gateway, idempotent command bridge, live browser 3D simulator (simulator.ainek.io) with 16 robots and 1:1 Mars Jezero Crater, and GPU MuJoCo twins manage physical and virtual robots."
+description: "How Ainekio's Body Control host gateway, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual V1, V2, and V3 robots."
 image: "/posts/gateway-sim/megameal-sim-bridge-architecture.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -65,19 +65,18 @@ Every dispatched action is written to SQLite with its action ID, payload hash, e
 ## Live 3D Web Simulator (`simulator.ainek.io`)
 
 <SimulatorCta
-  heading="Drive 16 Robots Across 10 Worlds Including 1:1 Mars Jezero Crater"
-  description="Hot-switch between Ainekio V1, V2, V3 and 13 open-source robots on 500 Hz MuJoCo WASM with real Mars gravity, gamepad support, and moderated multiplayer."
+  heading="Drive V1, V2 & V3 Live in Your Browser"
+  description="Hot-switch between Ainekio V1, V2 Kanzagroth, and V3 Killdozer across interactive 3D worlds on 500 Hz MuJoCo WASM with compiled ESP32-P4 firmware, gamepad support, and moderated multiplayer."
   buttonLabel="Launch simulator.ainek.io"
 />
 
 Powered by [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine), **[simulator.ainek.io](https://simulator.ainek.io/)** compiles a `500 Hz` MuJoCo physics plant and real `ESP32-P4` C firmware (faces, `protocol-v1`, 4th-wire ADC, IMU, and per-joint thermal fuse) directly into a browser Web Worker alongside Three.js:
 
-- **Ainekio V1, V2, V3 plus 13 open-source robots:**
-  - **V1, V2 "Kanzagroth", and V3 "Killdozer" (`?model=v1|v2|v3`):** Run trained neural walking (including V1's retrained `1.8 Hz` gait), expressive poses, and compiled firmware on their respective clock-spring, Study A four-bar, and Option A-1 crawler-ankle rigs.
-  - **13 lazy-loaded open robots:** NASA Perseverance, NASA Ingenuity, Crazyflie 2.1, Google Barkour vB, Solo-12, ToddlerBot, Berkeley Humanoid, ROBOTIS OP3, TurtleBot3, Omni Derby (60 passive rim rollers), Tracked UGV Tank (44 animated pads), and Mecha George & Leela—with ZMP/Raibert bipedal balance and genuine tip-over physics ([Mars & open robots milestone](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/)).
-- **Ten 3D worlds including 1:1 Mars Jezero Crater:** Real `960 × 960 m` **NASA/USGS HiRISE Mars Jezero Crater** terrain streamed in 64 tiles with Perseverance skybox, Murray Outcrop, real **`3.721 m/s²` Mars gravity**, and thin-air flight limits—alongside **Robotics Lab**, **Sunset Mesa**, **Burning Ruined City**, **Humanity's Graveyard**, **Yggdrasil**, **Observatory**, **Miranda Wreck**, **Solitude**, and **Astral House**.
+- **Hot-switchable Ainekio V1, V2 & V3 (`?model=v1|v2|v3`):** Drive **V1** (with its retrained `1.8 Hz` neural gait and clock-spring legs), **V2 "Kanzagroth"** (Study A four-bar linkages), and **V3 "Killdozer"** (Option A-1 crawler-ankle rig) using their actual compiled firmware and trained policies.
+- **Interactive 3D proving grounds:** Explore **Robotics Lab**, **Sunset Mesa**, **Burning Ruined City**, **Humanity's Graveyard**, **Yggdrasil**, **Observatory**, **Miranda Wreck**, **Solitude**, and **Astral House**—with real heightfields, movable props, and physics-driven achievements.
 - **Follow-first driving, mobile UX & moderated multiplayer:** Boots in `Follow` view (pitching up to `~65°` while clamping above terrain) with `WASD`/Arrows, touch controls, and passive **PS4, PS5, Xbox, and Switch** gamepads, plus a bottom icon emote bar, side-by-side mobile chat, inline audio mixer, and shareable `?room=` PeerJS multiplayer with passcodes and host moderation.
-- **Interactive challenges, audio & fault testing:** Persistent **Achievements** across all robot models (including 8 Mars achievements), surface-matched footsteps, simultaneous Cockpit + **Ainekio OS** co-driving, sandbox push perturbations, `Pick Up & Shake` IMU reflexes, and per-servo jam simulation.
+- **Optional sandbox extras:** Alongside Ainekio's own robots and worlds, the model and level menus include a side collection of lazy-loaded public-domain/open-source MuJoCo models (rovers, quadrupeds, bipeds, and rotorcraft) and an experimental Mars Jezero Crater terrain with per-level gravity ([hardware & simulator extras note](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/)).
+- **Fault testing & co-driving:** Simultaneous Cockpit + **Ainekio OS** co-driving, surface-matched footsteps, sandbox push perturbations, `Pick Up & Shake` IMU reflexes, and per-servo jam simulation.
 
 <figure className="my-6">
   <img src="/posts/gateway-sim/simulator-yggdrasil-follow.webp" alt="Live Follow view of Ainekio V2 on the Bifrost bridge in Yggdrasil on simulator.ainek.io." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />

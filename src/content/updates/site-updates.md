@@ -10,13 +10,13 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Running a 5 Hz CPU SubconsciousCore neural governor, promptless distilled LoRAs, direct 448×336 VLM pointing into MoGe-2, and 1:1 Mars Jezero Crater in simulator.ainek.io."
-  location: "Ainekio OS, Body Control & simulator.ainek.io"
+  status: "Running a 5 Hz CPU SubconsciousCore neural governor, promptless distilled LoRAs, direct 448×336 VLM pointing into MoGe-2, and ESP32-P4 jam-fuse OTA fixes."
+  location: "Ainekio OS, Body Control & V1/V2 Hardware"
   updated: 2026-12-08
-  mileage: "5 Hz SubconsciousCore · OWLv2 retired · Promptless v6 LoRAs · 16 sim robots + Mars"
-  section: "Retiring the LLM Active Operator and OWLv2 in favor of continuous 5 Hz neural autonomy, weight-driven LoRAs, direct vision pointing, and planetary simulator physics."
+  mileage: "5 Hz SubconsciousCore · OWLv2 retired · Promptless v6 LoRAs · P4 jam-fuse OTA"
+  section: "Retiring the LLM Active Operator and OWLv2 in favor of continuous 5 Hz neural autonomy, weight-driven LoRAs, direct vision pointing, and physical V1/V2 reliability."
   nextStop: "Qualify extended unattended Full Auto sessions on physical V2 Kanzagroth with the updated v6 LoRAs and OTA firmware."
-  note: "Over December 3–8, we retired both the 9B LLM Active Operator and the transitional 1 Hz GRU for a 15M-parameter 5 Hz SubconsciousCore governor, dropped OWLv2 for direct 448×336 Qwen3.5 pointing into MoGe-2 (~3× faster, -944 MiB VRAM), moved system prompts and persona into distilled LoRAs, and shipped 13 open robots plus 1:1 NASA Mars Jezero Crater physics on simulator.ainek.io."
+  note: "Over December 3–8, we retired both the 9B LLM Active Operator and the transitional 1 Hz GRU for a 15M-parameter 5 Hz SubconsciousCore governor, dropped OWLv2 for direct 448×336 Qwen3.5 pointing into MoGe-2 (~3× faster, -944 MiB VRAM), moved system prompts and persona into distilled LoRAs, and shipped ESP32-P4 calibration jam-fuse OTA fixes alongside V1/V2 hardware updates."
   areas:
     - label: "5 Hz SubconsciousCore & Promptless LoRAs"
       status: "Live · 0% idle GPU · v6 adapters"
@@ -24,22 +24,22 @@ current:
     - label: "Direct 448×336 Vision & MoGe-2 Pointing"
       status: "OWLv2 retired · ~3× faster · -944 MiB VRAM"
       detail: "Switched sense_environment to direct Qwen3.5-9B 448×336 vision with 2D [x, y] pointing projected into MoGe-2 via Body Control pointRanges, backed by < 20 ms CPU frame-diff stall checks and multi-stage ground tracking."
-    - label: "Simulator & V1/V2 Hardware"
-      status: "16 robots · Mars Jezero Crater · P4 OTA fix"
-      detail: "Added 13 open-source MuJoCo robots and 1:1 NASA HiRISE Mars terrain with 3.721 m/s² gravity to simulator.ainek.io, fixed false ESP32-P4 calibration jam cutoffs via OTA, retrained V1's 1.8 Hz neural gait, and published the V2 Study-A leg assembly guide."
+    - label: "V1/V2 Hardware, Firmware & Simulator"
+      status: "P4 jam-fuse OTA · V1 1.8 Hz gait · V2 leg guide"
+      detail: "Fixed false ESP32-P4 calibration jam cutoffs via Wi-Fi OTA, retrained V1's 1.8 Hz neural gait, published the illustrated V2 Study-A leg assembly guide, streamlined Body Control startup, and added optional sandbox extras to simulator.ainek.io."
 entries:
-  - title: "13 open robots, 1:1 Mars Jezero Crater physics, and V1/V2 hardware fixes"
-    date: 2026-12-08
-    location: "simulator.ainek.io, ESP32-P4 firmware & V1/V2 hardware"
-    mileage: "13 open robots · Mars Jezero Crater · P4 jam OTA fix · V1 1.8 Hz gait"
-    summary: "Expanded simulator.ainek.io with 13 open-source MuJoCo robots and 1:1 NASA HiRISE Mars terrain with Martian gravity, shipped the ESP32-P4 calibration jam-fuse OTA fix, retrained V1's 1.8 Hz neural gait, and added the V2 Study-A leg assembly guide."
-    url: "/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/"
   - title: "Going promptless: moving system prompts and persona into LoRA weights"
     date: 2026-12-08
     location: "Ainekio OS LoRA stack & Kokoro voice pipeline"
     mileage: "1-line headers · Dynamic Persona LoRA · v6 adapters · Speech normalizer"
     summary: "Cut prompt overhead across Ainekio OS with zero-prompt 5 Hz autonomy, immutable single-line specialist headers backed by distilled v6 LoRAs, dynamic per-request Persona adapters, selective thinking, and clean speech normalization."
     url: "/posts/2026-12-08-going-promptless-distilled-loras-and-clean-speech/"
+  - title: "V1/V2 hardware fixes, ESP32-P4 jam-fuse OTA, V2 leg assembly docs, and simulator extras"
+    date: 2026-12-08
+    location: "ESP32-P4 firmware, V1/V2 hardware & Body Control"
+    mileage: "P4 jam-fuse OTA fix · V1 1.8 Hz gait · V2 leg guide · Simulator extras"
+    summary: "Shipped the ESP32-P4 calibration jam-fuse OTA fix for physical V2, retrained V1's 1.8 Hz neural gait, published the illustrated V2 Study-A leg assembly guide, simplified Body Control startup, and tucked optional extra sandbox robots and a Mars test level into simulator.ainek.io."
+    url: "/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/"
   - title: "Retiring OWLv2: direct 448×336 vision, 2D pointing into MoGe-2, and sub-20 ms stall checks"
     date: 2026-12-07
     location: "V2 OV5647 vision, Body Control & Ainekio OS"

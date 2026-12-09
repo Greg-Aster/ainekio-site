@@ -54,10 +54,6 @@ export const navBarConfig: NavBarConfig = {
       name: 'Articles',
       url: '/archive/',
       matchPaths: ['/archive/', '/posts/', '/updates/'],
-      dropdown: [
-        { name: 'Reference Library', url: '/archive/?kind=reference' },
-        { name: 'Build Journal', url: '/updates/' },
-      ],
     },
     { name: 'Gallery', url: '/gallery/' },
     { name: 'About', url: '/about/' },

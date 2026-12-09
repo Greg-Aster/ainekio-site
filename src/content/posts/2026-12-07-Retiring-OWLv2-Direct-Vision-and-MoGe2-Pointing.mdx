@@ -3,7 +3,7 @@ title: "Retiring OWLv2: Direct 448×336 Vision, 2D Pointing Into MoGe-2, and Sub
 published: 2026-12-07T11:00:00-08:00
 updated: 2026-12-07
 description: "Real V2 OV5647 attic benchmarks comparing RT-DETRv2 and OWLv2 against direct Qwen3.5-9B vision at 448×336, projecting 2D image points into MoGe-2 depth, and catching movement stalls in under 20 ms on CPU."
-image: "/posts/vision-loop/ov5647-chin-cam-floor-pov.webp"
+image: "/posts/2026-12-07-direct-vision-moge2/direct-vision-pointing-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
@@ -18,7 +18,7 @@ reading:
   topic: perception
   generation: both
   kind: journal
-  next: 2026-12-08-going-promptless-distilled-loras-and-clean-speech
+  next: 2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes
   related: ["2026-12-05-subconscious-core-and-retiring-active-operator", "2026-12-08-going-promptless-distilled-loras-and-clean-speech", "vision-loop", "gateway-and-simulator"]
 ---
 
@@ -27,8 +27,8 @@ Open-vocabulary detectors sound great on paper until you mount a camera three in
 Replacing `OWLv2` in the planning loop with **direct `Qwen3.5-9B` vision at `448×336`** plus **2D `[x, y]` pointing into `MoGe-2`** runs roughly **3× faster**, frees **`944 MiB` of peak GPU VRAM**, and accurately spots obstacles and walkable floor that both `RT-DETRv2` and `OWLv2` missed.
 
 <figure className="my-6">
-  <img src="/posts/vision-loop/ov5647-chin-cam-floor-pov.webp" alt="Floor-level 1280x960 room view captured from Ainekio V2's chin-mounted OV5647 camera on carpet." width="1280" height="960" loading="eager" className="w-full rounded-xl" />
-  <figcaption><strong>Low-angle reality:</strong> At three inches off the floor, everyday clutter and obstructions look nothing like clean COCO training datasets.</figcaption>
+  <img src="/posts/2026-12-07-direct-vision-moge2/direct-vision-pointing-hero.webp" alt="Low-angle floor-level editorial illustration looking past Ainekio V2 Kanzagroth's chin camera into an attic room as cyan depth contours and pinpoint targeting crosshairs lock onto a cardboard box, a clear rug path, and a wooden chair leg." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Direct 2D pointing into metric depth:</strong> Instead of guessing nouns for an open-vocabulary detector three inches off the carpet, <code>Qwen3.5-9B</code> inspects a compact <code>448×336</code> frame and drops <code>[x, y]</code> points straight onto <code>MoGe-2</code>.</figcaption>
 </figure>
 
 ---
@@ -40,6 +40,11 @@ We ran the exact production detectors against four real `1280×960` attic frames
 - **`RT-DETRv2` hallucinated constantly:** From floor height, it labeled red robot claws as `"person"` (`0.61`), a blurry lens obstruction as `"pizza"` (`0.83`), and the attic hallway as `"surfboard"` (`0.44`), while missing the actual cardboard boxes.
 - **`OWLv2` needed the planner to guess nouns first:** Even when handed the exact scene nouns, `OWLv2` missed the massive foreground lens obstruction (`0` obstacle hits) and missed the orange ramen box completely. It also burned **`+944 MiB` of peak VRAM** and forced a slow two-turn loop (`~4.3–5.0 s`) to query a label and then decide what to do.
 - **`MoGe-2` proved its keep:** Monocular depth ran in **`~78–80 ms` warm** and returned clean metric geometry across every frame.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-07-direct-vision-moge2/attic-4frame-pointing-benchmark.webp" alt="Four-panel real V2 OV5647 attic benchmark comparing RT-DETRv2 and OWLv2 mislabels against Qwen3.5-9B 448x336 [x, y] target crosshairs projected onto MoGe-2 metric depth across a cluttered loft, red claws and wires, an occluded lens at 0.18 m, and a hallway toward an orange ramen box." width="1600" height="1040" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Real December 6 V2 attic frames:</strong> Raw <code>[0..1000]</code> points emitted by <code>Qwen3.5-9B</code> at <code>448×336</code> projected onto <code>MoGe-2</code> depth—alongside the <code>RT-DETRv2</code> and <code>OWLv2</code> misses on the exact same frames.</figcaption>
+</figure>
 
 ---
 
@@ -101,4 +106,4 @@ Retiring `OWLv2` collapsed five overlapping perception pathways into three clear
 2. **`YuNet + SFace` (`5 Hz` CPU):** Zero-VRAM face recognition feeding `SubconsciousCore` while idle.
 3. **`Qwen3.5-9B` at `448×336` (on-demand):** Visual scene understanding, `[x, y]` pointing, and tool decisions in one turn—backed by `< 20 ms` CPU stall telemetry.
 
-Next: how we shrank system prompts and persona stuffing into weights to make the entire loop faster and cleaner to listen to in [Going Promptless](/posts/2026-12-08-going-promptless-distilled-loras-and-clean-speech/).
+Next up: fixing false `servo_stall` cutoffs on physical V2, retraining V1's `1.8 Hz` neural gait, and publishing the V2 Study-A leg assembly docs in [V1/V2 Hardware Fixes & ESP32-P4 Jam-Fuse OTA](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/)—followed by how we moved prompts into weights in [Going Promptless](/posts/2026-12-08-going-promptless-distilled-loras-and-clean-speech/).

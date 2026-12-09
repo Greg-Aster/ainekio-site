@@ -126,13 +126,15 @@ const subsystemIndex = [
   <section class="home-hero" aria-labelledby="home-title">
     <div class="hero-register">
       <span class="register-tag">AINEKIO // QUADRUPED ROBOTICS &amp; LOCAL AI</span>
-      <a class="bench-telemetry" href={url('/posts/project-overview/#project-status')}>
-        <span class="signal-pip" aria-hidden="true"></span>
-        <span class="bench-date">{dateFormat.format(current.updated)}</span>
-        <span class="bench-sep" aria-hidden="true">/</span>
-        <span class="bench-text">{current.status}</span>
-        <span class="bench-arrow" aria-hidden="true">→</span>
-      </a>
+      {recent[0] && (
+        <a class="bench-telemetry" href={url(recent[0].entry.url)}>
+          <span class="signal-pip" aria-hidden="true"></span>
+          <span class="bench-date">{dateFormat.format(recent[0].entry.date)}</span>
+          <span class="bench-sep" aria-hidden="true">/</span>
+          <span class="bench-text">{recent[0].entry.title}</span>
+          <span class="bench-arrow" aria-hidden="true">→</span>
+        </a>
+      )}
     </div>
 
     <header class="hero-header">
@@ -252,8 +254,8 @@ const subsystemIndex = [
       {featuredVideos.map(id => <li><GalleryVideo id={id} /></li>)}
     </GalleryMediaRail>
     <div class="media-links">
-      <a class="section-link" href={url('/gallery/#ainekio-v2-physical-front')}>Hardware photos →</a>
-      <a class="section-link" href={url('/gallery/#megameal-v2-lab-simulator')}>Simulator capture →</a>
+      <a class="section-link" href={url('/gallery/#photos')}>Hardware photos →</a>
+      <a class="section-link" href={url('/gallery/#design')}>Simulator capture →</a>
     </div>
   </div>
 
@@ -262,9 +264,9 @@ const subsystemIndex = [
     <div class="section-rule-bar">
       <span class="section-index">04 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
       <div class="section-links">
-        <a class="section-link" href={url('/updates/')}>All {updates.data.entries.length} milestones →</a>
+        <a class="section-link" href={url('/archive/?kind=journal')}>All build logs →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
-        <a class="section-link is-muted" href={url('/archive/')}>Full archive ({posts.length})</a>
+        <a class="section-link is-muted" href={url('/archive/')}>All articles ({posts.length})</a>
       </div>
     </div>
     <h2 id="home-updates-title" class="section-heading">Latest milestones</h2>

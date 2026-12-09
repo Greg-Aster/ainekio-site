@@ -6,16 +6,10 @@ interface Props {
 }
 
 const { title, description = '', url } = Astro.props
-const encodedUrl = encodeURIComponent(url)
-const encodedTitle = encodeURIComponent(title)
 ---
 
-<aside class="share-bar" aria-label="Share this page" data-share-bar data-share-title={title} data-share-text={description} data-share-url={url}>
-  <span class="share-label">Share</span>
+<aside class="share-bar" aria-label="Copy link to this page" data-share-bar data-share-title={title} data-share-text={description} data-share-url={url}>
   <button type="button" class="share-btn" data-copy-link>Copy link</button>
-  <button type="button" class="share-btn" data-native-share hidden>Share…</button>
-  <a class="share-link" href={`https://www.reddit.com/submit?url=${encodedUrl}&title=${encodedTitle}`} target="_blank" rel="noopener noreferrer">Reddit</a>
-  <a class="share-link" href={`https://news.ycombinator.com/submitlink?u=${encodedUrl}&t=${encodedTitle}`} target="_blank" rel="noopener noreferrer">HN</a>
 </aside>
 
 <script>
@@ -24,17 +18,7 @@ const encodedTitle = encodeURIComponent(title)
       if (bar.dataset.initialized === 'true') continue
       bar.dataset.initialized = 'true'
       const shareUrl = bar.dataset.shareUrl || window.location.href
-      const shareTitle = bar.dataset.shareTitle || document.title
-      const shareText = bar.dataset.shareText || ''
       const copyBtn = bar.querySelector<HTMLButtonElement>('[data-copy-link]')
-      const nativeBtn = bar.querySelector<HTMLButtonElement>('[data-native-share]')
-
-      if (nativeBtn && typeof navigator.share === 'function') {
-        nativeBtn.hidden = false
-        nativeBtn.addEventListener('click', () => {
-          navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).catch(() => {})
-        })
-      }
 
       if (copyBtn) {
         copyBtn.addEventListener('click', async () => {
@@ -76,16 +60,7 @@ const encodedTitle = encodeURIComponent(title)
     margin: 0;
     padding: 0;
   }
-  .share-label {
-    font-family: var(--font-mono-tech);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    font-size: 0.6875rem;
-    color: var(--text-color-muted);
-    margin-right: 0.25rem;
-  }
-  .share-btn, .share-link {
+  .share-btn {
     display: inline-flex;
     align-items: center;
     min-height: 1.75rem;
@@ -103,16 +78,13 @@ const encodedTitle = encodeURIComponent(title)
     cursor: pointer;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
-  .share-btn[hidden] {
-    display: none;
-  }
-  .share-btn:hover, .share-link:hover {
+  .share-btn:hover {
     border-color: var(--primary);
     background: color-mix(in srgb, var(--primary) 12%, var(--surface-inset));
     color: var(--primary);
     text-decoration: none;
   }
-  .share-btn:focus-visible, .share-link:focus-visible {
+  .share-btn:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }

@@ -1,15 +1,15 @@
 ---
-title: "13 Open Robots, 1:1 Mars Jezero Crater Physics, and V1/V2 Hardware Fixes"
-published: 2026-12-08T15:00:00-08:00
+title: "V1/V2 Hardware Fixes, ESP32-P4 Jam-Fuse OTA, V2 Leg Assembly Docs, and Simulator Extras"
+published: 2026-12-08T09:00:00-08:00
 updated: 2026-12-08
-description: "Expanding simulator.ainek.io with 13 open-source MuJoCo robots and a 1:1 NASA HiRISE Mars Jezero Crater world with real Martian gravity, plus an ESP32-P4 calibration jam-fuse OTA fix, V1's retrained 1.8 Hz neural gait, and an illustrated V2 leg assembly guide."
-image: "/posts/2026-12-08-mars-open-robots-and-hardware/v2-leg-assembly-three-quarter.webp"
+description: "Fixing false ESP32-P4 calibration jam-fuse cutoffs on physical V2 Kanzagroth via Wi-Fi OTA, retraining V1's 1.8 Hz neural gait, publishing the illustrated V2 Study-A leg assembly guide, cleaning up Body Control launchers, plus a side batch of optional simulator sandbox extras."
+image: "/posts/2026-12-08-mars-open-robots-and-hardware/v2-hardware-bench-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: false
 showToc: true
-tags: [Simulator, Mars, MuJoCo, Open Robots, ESP32-P4, Firmware, V1, V2 Kanzagroth, V3 Killdozer, Hardware]
+tags: [ESP32-P4, Firmware, V1, V2 Kanzagroth, V3 Killdozer, Hardware, Body Control, Simulator, MuJoCo]
 category: "Robot Runtime"
 draft: false
 lang: "en"
@@ -18,45 +18,21 @@ reading:
   topic: control
   generation: both
   kind: journal
-  next: project-overview
+  next: 2026-12-08-going-promptless-distilled-loras-and-clean-speech
   related: ["2026-12-01-simulator-proving-grounds-gamepad-and-usability-push", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing", "gateway-and-simulator", "ainekio-v1"]
 ---
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
-While **Ainekio OS** was moving onto `SubconsciousCore` and direct vision, **`Ainekio-bot`** shipped its biggest simulator and hardware wave yet. Between December 2 and December 8, **[simulator.ainek.io](https://simulator.ainek.io/)** gained **13 open-source robots** and a **1:1 NASA Mars Jezero Crater** level—while physical **V1** and **V2 "Kanzagroth"** picked up a new neural gait, updated leg prints, and a critical firmware stall fix.
+While **Ainekio OS** was moving onto `SubconsciousCore` and direct vision, physical **`Ainekio-bot`** hardware picked up a set of practical reliability and build updates. Between December 2 and December 8, **V2 "Kanzagroth"** got a critical `ESP32-P4` jam-fuse OTA fix and an illustrated Study-A leg assembly guide, **V1** received a retrained `1.8 Hz` neural gait and updated clock-spring chassis prints, and **Body Control** startup scripts were streamlined—with a side batch of optional sandbox robots and a Mars terrain level also tucked into **[simulator.ainek.io](https://simulator.ainek.io/)**.
 
-<SimulatorCta
-  heading="Explore 1:1 Mars Jezero Crater & 16 Robots in Your Browser"
-  description="Drive Ainekio V1, V2 Kanzagroth, V3 Killdozer, NASA Perseverance, Ingenuity, open quadrupeds, humanoids, and rovers on real MuJoCo physics."
-  buttonLabel="Launch simulator.ainek.io"
-/>
-
----
-
-## 1. Thirteen open-source robots with real MuJoCo physics
-
-Alongside Ainekio **V1**, **V2**, and **V3 "Killdozer"**, the browser simulator now lazy-loads **13 public-domain and open-source robots** across five categories:
-
-- **Rovers & Derby:** NASA Perseverance, TurtleBot3, Omni Derby (modeled with 60 physical passive rim rollers), and Tracked UGV Tank (with 44 animated track pads driven by physical road-wheel angles).
-- **Drones & Rotorcraft:** NASA Ingenuity Mars Helicopter and Crazyflie 2.1, complete with keyboard, gamepad trigger, and mobile climb/descend controls.
-- **Open Quadrupeds:** Google Barkour vB and Solo-12.
-- **Humanoids & Giant Mecha:** ToddlerBot, Berkeley Humanoid, ROBOTIS OP3, plus Mecha George and Mecha Leela.
-
-Every chassis uses watertight Meshopt GLBs and runs on **zero-wrench ground physics**—meaning bipeds use ZMP ankle/waist reflexes and Raibert capture-point stepping, and genuinely tip over and fall when pushed too hard in the sandbox.
+<figure className="my-6">
+  <img src="/posts/2026-12-08-mars-open-robots-and-hardware/v2-hardware-bench-hero.webp" alt="Editorial workbench illustration of Ainekio V2 Kanzagroth standing on a dark ESD mat beside a disassembled crimson-and-black Study-A four-bar leg assembly, hex drivers, an ESP32 microcontroller board, and a warm-lit bench oscilloscope displaying a calibration curve." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Workbench reliability pass:</strong> Restoring the <code>ESP32-P4</code> potentiometer calibration window guard over Wi-Fi OTA alongside V2 Study-A leg assembly docs and V1's faster <code>1.8 Hz</code> gait.</figcaption>
+</figure>
 
 ---
 
-## 2. 1:1 Mars Jezero Crater and real planetary physics
-
-We also added a **`960 × 960 m` Mars Jezero Crater** world built directly from public-domain **NASA/USGS HiRISE** elevation data:
-
-- **Mobile-friendly tile streaming:** The full kilometer-scale basin chunks into 64 Meshopt tiles with nearest-first loading, distant tile eviction, prop culling, and texel-snapped shadows—paired with a **Perseverance Mastcam-Z `360°` skybox**, Skycrane, and 1:1 **Murray Outcrop** props.
-- **Real Mars gravity and thin atmosphere:** Each level now defines its own gravity and air density. On Mars (`3.721 m/s²`), quadrupeds bound higher, Ingenuity climbs naturally in the thin air, and Earth-tuned micro-drones like Crazyflie hit realistic thin-atmosphere limits.
-- **Look-up camera & mobile UX overhaul:** Follow cameras now pitch up to `~65°` (while clamping cleanly above uneven crater terrain), joined by a bottom icon-only emote bar, side-by-side mobile chat, an inline audio mixer, and 8 persistent Mars achievements across every robot model ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).
-
----
-
-## 3. Fixing false `servo_stall` cutoffs on physical V2
+## 1. Fixing false `servo_stall` cutoffs on physical V2
 
 On the real **V2 "Kanzagroth"** bench, logs showed two mysterious `outputs_released` thermal cutoffs: the front-right crank tripping while standing still, and the rear-right carrier tripping at exactly **180 seconds** after a move finished.
 
@@ -67,17 +43,50 @@ Restoring the calibrated-range check fixed both failures cleanly and shipped ove
 - Out-of-calibration sensors still report health warnings (`below_calibration` / `above_calibration`) and let thermal load cool naturally without falsely cutting power.
 - Genuine mechanical jams inside the calibrated range still trip per-joint thermal isolation in **`~8.5 s`**.
 
+<figure className="my-6">
+  <img src="/posts/2026-12-08-mars-open-robots-and-hardware/p4-calibration-jam-fuse-curve.webp" alt="Technical plot of 4th-wire potentiometer ADC response versus commanded servo angle showing the 3-point calibrated linear window, nonlinear end-of-travel wiper curvature reached during 180 s lay_down folding, the December 2 linear-extrapolation false cutoff bug, and the restored OTA range guard." width="1600" height="840" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Root cause of the 180 s false trip:</strong> Folding into <code>lay_down</code> moves a joint into the nonlinear end-of-travel pot knee; restoring the calibration-window guard stops extrapolated ADC noise from tripping the thermal fuse while keeping real <code>~8.5 s</code> stall isolation intact.</figcaption>
+</figure>
+
 ---
 
-## 4. V1 `1.8 Hz` neural gait, V2 leg docs, and cleaner Body Control launchers
+## 2. V1 `1.8 Hz` neural gait, V2 leg docs, and cleaner Body Control launchers
 
-Rounding out the hardware week:
+Rounding out the hardware and gateway week:
 
 - **Retrained V1 neural walking:** Updated **Ainekio V1** with a faster **`1.8 Hz` MicroDuck neural gait** across both its `ESP32-P4` firmware and browser WASM twin, plus refined chassis and under-arm clock-spring leg prints for the modernized V1 revision ([Ainekio V1 Guide](/posts/ainekio-v1/)).
-- **Illustrated V2 Study-A Leg Assembly Guide:** Added step-by-step build documentation and clean multi-angle renders for assembling V2's four-bar Study-A legs.
+- **Illustrated V2 Study-A Leg Assembly Guide:** Added step-by-step build documentation and annotated assembly reference diagrams for seating V2's four-bar Study-A horns, crank, carrier, and 31 mm linkage rods.
 - **Simpler Body Control startup:** Renamed the gateway scripts to `Master/start.sh` and `Master/stop.sh`, updated spatial curiosity to live heading-relative bearings, added per-model V1/V2 joint contracts, and defaulted robot selection to prefer a connected physical robot over a background simulator so both can stay online together without dropping Ainekio OS.
 
 <figure className="my-6">
-  <img src="/posts/2026-12-08-mars-open-robots-and-hardware/v2-leg-assembly-three-quarter.webp" alt="Three-quarter CAD assembly render of Ainekio V2 Kanzagroth's Study-A four-bar leg showing servo mounts, crank, carrier, and foot linkage geometry." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
-  <figcaption><strong>V2 Study-A leg assembly reference:</strong> New three-quarter assembly renders published in <code>Ainekio-bot</code> alongside the V1 clock-spring chassis updates.</figcaption>
+  <img src="/posts/2026-12-08-mars-open-robots-and-hardware/v2-option-a-assembly-guide.webp" alt="Annotated engineering assembly guide for Ainekio V2 Study-A four-bar legs showing exact horn seating angles for the 16 mm crank, 28 mm carrier sandwich, 31 mm linkage rod, and vertical 55 mm shin across left and right sides." width="1600" height="1709" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>V2 Study-A Option A leg assembly reference:</strong> Annotated horn-seating angles and left/right mirror layout published in <code>Ainekio-bot</code> so all four legs bolt up cleanly on the first try.</figcaption>
 </figure>
+
+---
+
+## 3. Side bonus: optional sandbox robots and a Mars terrain level in `simulator.ainek.io`
+
+As a lower-priority side experiment on **[simulator.ainek.io](https://simulator.ainek.io/)**, we also polished mobile usability (a `~65°` look-up camera, bottom icon-only emote bar, side-by-side mobile chat, and inline audio mixer) and tucked a handful of optional public-domain sandbox extras into the model and world selectors:
+
+- **Extra lazy-loaded open-source MuJoCo models:** Alongside Ainekio V1, V2, and V3, visitors who want to poke around can switch to 13 public-domain and open-source chassis—including quadrupeds (Barkour vB, Solo-12), small humanoids (ToddlerBot, Berkeley Humanoid, ROBOTIS OP3, plus Mecha George & Leela), rovers/tanks (NASA Perseverance, TurtleBot3, Omni Derby, Tracked UGV), and rotorcraft (NASA Ingenuity and Crazyflie 2.1) running zero-wrench ground physics with genuine tip-over behavior.
+- **Optional Mars Jezero Crater test terrain:** Added a streamed `960 × 960 m` NASA/USGS HiRISE elevation test world with per-level gravity (`3.721 m/s²`) and thin-atmosphere rotor limits as a fun stress test for terrain streaming and planetary physics ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <figure>
+    <img src="/posts/2026-12-08-mars-open-robots-and-hardware/simulator-mars-perseverance-bonus.webp" alt="Optional Mars Jezero Crater test terrain in simulator.ainek.io showing the lazy-loaded Perseverance rover model on streamed HiRISE elevation tiles." width="1366" height="768" loading="lazy" className="w-full rounded-xl" />
+    <figcaption><strong>Optional Mars terrain test:</strong> Streamed HiRISE crater tiles with <code>3.721 m/s²</code> gravity in the simulator level menu.</figcaption>
+  </figure>
+  <figure>
+    <img src="/posts/2026-12-08-mars-open-robots-and-hardware/simulator-ingenuity-lab-bonus.webp" alt="Optional Ingenuity rotorcraft model hovering inside the Robotics Lab proving ground on simulator.ainek.io." width="1280" height="800" loading="lazy" className="w-full rounded-xl" />
+    <figcaption><strong>Sandbox model switcher:</strong> Lazy-loaded open-source rotorcraft, rovers, quadrupeds, and bipeds sharing the same <code>500 Hz</code> MuJoCo engine.</figcaption>
+  </figure>
+</div>
+
+<SimulatorCta
+  heading="Drive V1, V2 & V3 Live in Your Browser"
+  description="Test-drive Ainekio V1 (with its retrained 1.8 Hz gait), V2 Kanzagroth, and V3 Killdozer on 500 Hz MuJoCo WASM with compiled ESP32-P4 firmware, gamepad support, and optional sandbox extras."
+  buttonLabel="Launch simulator.ainek.io"
+/>
+
+Next up: shrinking system prompts and persona stuffing into LoRA weights—and cleaning up what Ainekio speaks aloud—in [Going Promptless](/posts/2026-12-08-going-promptless-distilled-loras-and-clean-speech/).
