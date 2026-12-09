@@ -1,7 +1,18 @@
 ---
 import ArchivePanel from '@components/ArchivePanel.astro'
 import MainGridLayout from '@layouts/MainGridLayout.astro'
+
+const siteOrigin = Astro.site ?? new URL('https://ainek.io')
+const archiveJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Ainekio Article Library & Build Reference',
+  description: 'Ainekio documentation indexed by subsystem, robot version, and document type.',
+  url: Astro.url.href,
+  publisher: { '@id': new URL('/#organization', siteOrigin).href },
+}
 ---
 <MainGridLayout title="Article Library & Build Reference" description="Ainekio documentation indexed by subsystem, robot version, and document type." oneColumn={true}>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(archiveJsonLd)}></script>
   <ArchivePanel />
 </MainGridLayout>

@@ -17,8 +17,22 @@ async function check(name, run) {
 
 await check('404 is a real page, excluded from indexing', () => {
   const html = read('404.html')
-  assert.match(meta(html, 'robots'), /noindex/)
+  const robotsTags = metas(html).filter(item => item.name === 'robots')
+  assert.equal(robotsTags.length, 1, '404.html must have exactly one robots meta tag')
+  assert.match(robotsTags[0].content, /noindex/)
   assert.match(html, /Page not found/)
+})
+await check('indexable pages advertise max-image-preview:large and /archive/ emits CollectionPage JSON-LD', () => {
+  const home = read('index.html')
+  assert.match(meta(home, 'robots') || '', /max-image-preview:large/)
+  const archive = read('archive/index.html')
+  assert.match(meta(archive, 'robots') || '', /max-image-preview:large/)
+  const ldBlocks = [...archive.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
+    .flatMap(([, raw]) => {
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : [parsed]
+    })
+  assert.ok(ldBlocks.some(item => item['@type'] === 'CollectionPage'), '/archive/ missing CollectionPage JSON-LD')
 })
 await check('one XML sitemap owner with an HTTP redirect for the alias', () => {
   const robots = read('robots.txt')

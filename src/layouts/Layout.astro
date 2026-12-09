@@ -26,6 +26,7 @@ interface Props {
   setOGTypeArticle?: boolean
   post?: any
   socialImage?: SocialImageMetadata
+  robots?: string
 }
 
 let {
@@ -36,6 +37,7 @@ let {
   setOGTypeArticle,
   post,
   socialImage: suppliedSocialImage,
+  robots = 'index, follow, max-image-preview:large',
 } = Astro.props
 
 const isHomePage = pathsEqual(Astro.url.pathname, url('/'))
@@ -89,6 +91,7 @@ const bgOpacity = siteConfig.transparency ?? 0.9
     <meta charset="UTF-8" />
     <meta name="description" content={description || pageTitle} />
     <meta name="author" content={profileConfig.name} />
+    <meta name="robots" content={robots} />
 
     <!-- Open Graph -->
     <meta property="og:site_name" content={siteConfig.title} />

@@ -26,6 +26,7 @@ interface Props {
   post?: any
   oneColumn?: boolean
   homeLayout?: 'default' | 'portal'
+  robots?: string
 }
 
 const {
@@ -36,6 +37,7 @@ const {
   setOGTypeArticle,
   post,
   homeLayout = 'default',
+  robots,
 } = Astro.props
 const socialImage: SocialImageMetadata | undefined = await getPageSocialImage(Astro.props)
 const llmsHref = new URL(url('/llms.txt'), Astro.site ?? 'https://ainek.io').href
@@ -50,6 +52,7 @@ const isHomePage = pathsEqual(Astro.url.pathname, url('/'))
   setOGTypeArticle={setOGTypeArticle}
   post={post}
   socialImage={socialImage}
+  robots={robots}
 >
   <Fragment slot="head">
     <link rel="alternate" type="text/plain" title="Ainekio LLM Documentation" href={llmsHref} />

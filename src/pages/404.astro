@@ -2,8 +2,7 @@
 import MainGridLayout from '../layouts/MainGridLayout.astro'
 import { url } from '../utils/url-utils'
 ---
-<MainGridLayout title="Page not found" description="This Ainekio page could not be found." oneColumn={true}>
-  <meta name="robots" content="noindex, follow" slot="head" />
+<MainGridLayout title="Page not found" description="This Ainekio page could not be found." oneColumn={true} robots="noindex, follow">
   <section class="not-found-plate">
     <p class="not-found-code">404 // ROUTE NOT FOUND</p>
     <h1>Page not found</h1>
