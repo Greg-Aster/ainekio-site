@@ -1,4 +1,6 @@
+@tailwind base;
 @tailwind components;
+@tailwind utilities;
 
 /* Keep one-column Ainekio pages clean on mobile portrait & landscape by suppressing hidden blog sidebars */
 #main-grid[data-sidebar='hidden'] > .layout-sidebar,

@@ -19,7 +19,7 @@ const latestUpdates = [...updates.data.entries]
   .slice(0, 3)
 
 const recent = latestUpdates.map(entry => {
-  const post = posts.find(post => `/posts/${post.slug}/` === entry.url)
+  const post = posts.find(post => `/posts/${post.id}/` === entry.url)
   if (!post?.data.image) throw new Error(`Homepage update needs an illustrated article: ${entry.title}`)
   return { entry, post }
 })

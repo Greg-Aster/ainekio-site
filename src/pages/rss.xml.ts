@@ -118,7 +118,7 @@ export async function GET(context: APIContext): Promise<Response> {
         title: post.data.title,
         pubDate: post.data.published,
         description: post.data.description || '',
-        link: `/posts/${post.slug}/`,
+        link: `/posts/${post.id}/`,
         categories: post.data.tags || [],
         content: cleanHtml,
         customData: [

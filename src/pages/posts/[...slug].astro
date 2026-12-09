@@ -1,6 +1,6 @@
 ---
 import path from 'node:path'
-import { getCollection } from 'astro:content'
+import { getCollection, render } from 'astro:content'
 import License from '@components/misc/License.astro'
 import Markdown from '@components/misc/Markdown.astro'
 import MainGridLayout from '@layouts/MainGridLayout.astro'
@@ -23,20 +23,20 @@ export async function getStaticPaths() {
   validateReadingPaths(posts)
   return posts.map(post => {
     const reading = getReading(post)
-    const nextPost = posts.find(item => item.slug === reading.next)
-    const previousPosts = posts.filter(item => getReading(item).next === post.slug)
+    const nextPost = posts.find(item => item.id === reading.next)
+    const previousPosts = posts.filter(item => getReading(item).next === post.id)
     const relatedSlugs = new Set([topics[reading.topic].reference, ...reading.related])
-    relatedSlugs.delete(post.slug)
+    relatedSlugs.delete(post.id)
     if (reading.next) relatedSlugs.delete(reading.next)
     return {
-      params: { slug: post.slug },
-      props: { post, nextPost, previousPosts, relatedPosts: [...relatedSlugs].map(slug => posts.find(item => item.slug === slug)!) },
+      params: { slug: post.id },
+      props: { post, nextPost, previousPosts, relatedPosts: [...relatedSlugs].map(slug => posts.find(item => item.id === slug)!) },
     }
   })
 }
 
 const { post, nextPost, previousPosts, relatedPosts } = Astro.props
-const { Content, headings, remarkPluginFrontmatter } = await post.render()
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
 const reading = getReading(post)
 const genKey = ['v1', 'v2', 'v3'].includes(reading.generation) ? reading.generation : ''
 const topic = topics[reading.topic]
@@ -86,7 +86,7 @@ const hasMobileToc = topContents.length >= 2
       class="article-page"
       data-post-date={formatDateToYYYYMMDD(post.data.published)}
       data-post-timestamp={post.data.published.getTime()}
-      data-post-slug={post.slug}
+      data-post-slug={post.id}
       data-post-title={post.data.title}
       data-post-category={post.data.category}
       data-post-tags={post.data.tags.join(',')}
@@ -158,7 +158,7 @@ const hasMobileToc = topContents.length >= 2
                 <ul class="prev-list">
                   {previousPosts.map(previous => (
                     <li>
-                      <a href={getPostUrlBySlug(previous.slug)}>← {previous.data.title}</a>
+                      <a href={getPostUrlBySlug(previous.id)}>← {previous.data.title}</a>
                     </li>
                   ))}
                 </ul>
@@ -167,7 +167,7 @@ const hasMobileToc = topContents.length >= 2
             {nextPost && (
               <div class="article-next">
                 <p class="reading-label">{reading.kind === 'reference' ? 'NEXT REFERENCE GUIDE' : 'NEXT IN BUILD JOURNAL'}</p>
-                <a data-reading-next href={getPostUrlBySlug(nextPost.slug)}>{nextPost.data.title} →</a>
+                <a data-reading-next href={getPostUrlBySlug(nextPost.id)}>{nextPost.data.title} →</a>
                 <p>{nextPost.data.description}</p>
               </div>
             )}
@@ -186,7 +186,7 @@ const hasMobileToc = topContents.length >= 2
                 const relKey = ['v1', 'v2', 'v3'].includes(relRead.generation) ? relRead.generation : ''
                 return (
                   <li>
-                    <a href={getPostUrlBySlug(related.slug)}>{related.data.title}</a>
+                    <a href={getPostUrlBySlug(related.id)}>{related.data.title}</a>
                     <span class="related-kind">
                       {relKey && <span class:list={['lineage-key', `is-${relKey}`]} aria-hidden="true"></span>}
                       {generations[relRead.generation]} · {kinds[relRead.kind]}
@@ -199,7 +199,7 @@ const hasMobileToc = topContents.length >= 2
         </div>
       </nav>
 
-      {licenseConfig.enable && <License title={post.data.title} slug={post.slug} pubDate={post.data.published} />}
+      {licenseConfig.enable && <License title={post.data.title} slug={post.id} pubDate={post.data.published} />}
     </article>
 
     <aside class="article-toc-rail" aria-label="On this page">

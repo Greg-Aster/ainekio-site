@@ -49,11 +49,11 @@ const posts = allPosts.filter(post =>
     return kindRank[readA.kind] - kindRank[readB.kind]
   }
   if (readA.kind === 'reference') {
-    const prioA = referencePriority[a.slug] ?? 50
-    const prioB = referencePriority[b.slug] ?? 50
+    const prioA = referencePriority[a.id] ?? 50
+    const prioB = referencePriority[b.id] ?? 50
     if (prioA !== prioB) return prioA - prioB
   }
-  return b.data.published.getTime() - a.data.published.getTime() || a.slug.localeCompare(b.slug)
+  return b.data.published.getTime() - a.data.published.getTime() || a.id.localeCompare(b.id)
 })
 
 const topicTabs = Object.entries(topics).map(([id, topic]) => ({
@@ -168,7 +168,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
     <div class="library-list">
       {posts.map(post => {
         const reading = getReading(post)
-        const postHref = getPostUrlBySlug(post.slug)
+        const postHref = getPostUrlBySlug(post.id)
         return <article data-library-entry data-topic={reading.topic} data-generation={reading.generation} data-kind={reading.kind} data-search={`${post.data.title} ${post.data.description}`.toLowerCase()}>
           <a class="library-image" href={postHref} tabindex="-1" aria-hidden="true"><img src={url(post.data.image)} alt="" loading="lazy" decoding="async" /></a>
           <div class="library-item-body">

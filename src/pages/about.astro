@@ -1,5 +1,5 @@
 ---
-import { getEntry } from 'astro:content'
+import { getEntry, render } from 'astro:content'
 import { Icon } from 'astro-icon/components'
 import Markdown from '../components/misc/Markdown.astro'
 import MainGridLayout from '../layouts/MainGridLayout.astro'
@@ -9,7 +9,7 @@ import { url } from '../utils/url-utils'
 const about = await getEntry('spec', 'about')
 if (!about) throw new Error("About content not found in 'spec/about'")
 
-const { Content, headings } = await about.render()
+const { Content, headings } = await render(about)
 
 const systemDirectory = [
   {
@@ -45,6 +45,15 @@ const systemDirectory = [
     icon: 'fa6-brands:github',
   },
 ]
+
+const aboutJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: 'About Ainekio',
+  description: about.data.description,
+  url: Astro.url.href,
+  mainEntity: buildOrganizationJsonLd(Astro.site ?? new URL('https://ainek.io')),
+}
 ---
 
 <MainGridLayout title="About Ainekio — Hardware Generations & Architecture" description={about.data.description} headings={headings} oneColumn={true}>
@@ -52,14 +61,7 @@ const systemDirectory = [
     is:inline
     slot="head"
     type="application/ld+json"
-    set:html={JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'AboutPage',
-      name: 'About Ainekio',
-      description: about.data.description,
-      url: Astro.url.href,
-      mainEntity: buildOrganizationJsonLd(Astro.site ?? new URL('https://ainek.io')),
-    })}
+    set:html={JSON.stringify(aboutJsonLd)}
   />
   <div class="about-shell">
     <header class="about-header">

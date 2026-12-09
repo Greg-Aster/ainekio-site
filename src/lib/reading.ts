@@ -1,4 +1,4 @@
-import { z } from 'astro:content'
+import { z } from 'astro/zod'
 
 export const topicIds = ['overview', 'legs', 'body', 'control', 'perception', 'metahuman', 'v1'] as const
 export const topics = {
@@ -21,22 +21,22 @@ export const readingSchema = z.object({
   related: z.array(z.string().min(1)).default([]),
 })
 export type Reading = z.infer<typeof readingSchema>
-type ReadingPost = { slug: string; data: { reading?: Reading; title: string } }
+type ReadingPost = { id: string; data: { reading?: Reading; title: string } }
 
 export function getReading(post: ReadingPost): Reading {
-  if (!post.data.reading) throw new Error(`Published article needs reading context: ${post.slug}`)
+  if (!post.data.reading) throw new Error(`Published article needs reading context: ${post.id}`)
   return post.data.reading
 }
 
 export function validateReadingPaths(posts: ReadingPost[]) {
-  const slugs = new Set(posts.map(post => post.slug))
+  const slugs = new Set(posts.map(post => post.id))
   for (const post of posts) {
     const reading = getReading(post)
     for (const target of [reading.next, ...reading.related, topics[reading.topic].reference].filter(Boolean)) {
-      if (!slugs.has(target!)) throw new Error(`${post.slug}: missing reading destination ${target}`)
+      if (!slugs.has(target!)) throw new Error(`${post.id}: missing reading destination ${target}`)
     }
-    if (reading.next === post.slug || reading.related.includes(post.slug)) {
-      throw new Error(`${post.slug}: reading links must not point to the same article`)
+    if (reading.next === post.id || reading.related.includes(post.id)) {
+      throw new Error(`${post.id}: reading links must not point to the same article`)
     }
   }
 }

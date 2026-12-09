@@ -20,15 +20,16 @@ const subsystemTopics = Object.entries(topics).filter(([id]) => id !== 'overview
   return { id, ...topic, count }
 }).filter(topic => topic.count > 0)
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const updatesJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Ainekio Build Journal',
+  description: 'Dated workbench milestones tracking Ainekio hardware prototypes, locomotion, simulation, and Ainekio OS.',
+  url: Astro.url.href,
+}
 ---
 <MainGridLayout title="Ainekio Build Journal — Workbench Milestones & Robot Progress" description="Dated workbench milestones tracking Ainekio V1, V2 Kanzagroth, V3 Killdozer, neural locomotion, browser simulation, and Ainekio OS." oneColumn={true}>
-  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: 'Ainekio Build Journal',
-    description: 'Dated workbench milestones tracking Ainekio hardware prototypes, locomotion, simulation, and Ainekio OS.',
-    url: Astro.url.href,
-  })}></script>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(updatesJsonLd)}></script>
 
   <div class="journal-shell">
     <article class="build-journal" data-pagefind-body>
@@ -73,7 +74,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
 
         <div class="journal-entries">
           {feed.entries.map(entry => {
-            const post = posts.find(post => `/posts/${post.slug}/` === entry.url)
+            const post = posts.find(post => `/posts/${post.id}/` === entry.url)
             const reading = post ? getReading(post) : null
             const genKey = reading && ['v1', 'v2', 'v3'].includes(reading.generation) ? reading.generation : ''
             return (
@@ -93,7 +94,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
                   <Markdown class="journal-summary"><div set:html={entry.contentHtml} /></Markdown>
                 </div>
                 {post?.data.image && (
-                  <a class="journal-image" href={getPostUrlBySlug(post.slug)} tabindex="-1" aria-hidden="true">
+                  <a class="journal-image" href={getPostUrlBySlug(post.id)} tabindex="-1" aria-hidden="true">
                     <img src={url(post.data.image)} alt="" loading="lazy" decoding="async" />
                   </a>
                 )}

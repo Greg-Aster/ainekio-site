@@ -1,4 +1,6 @@
-import { defineCollection, z } from 'astro:content'
+import { defineCollection } from 'astro:content'
+import { glob } from 'astro/loaders'
+import { z } from 'astro/zod'
 import { readingSchema } from './lib/reading'
 import {
   postsSchema,
@@ -7,14 +9,19 @@ import {
 } from './schemas/content'
 
 const posts = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/posts' }),
   schema: postsSchema.extend({ reading: readingSchema.optional() }).superRefine((post, ctx) => {
     if (!post.draft && !post.reading) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['reading'], message: 'Published articles need a topic, robot version, and document type.' })
+      ctx.addIssue({ code: 'custom', path: ['reading'], message: 'Published articles need a topic, robot version, and document type.' })
     }
   }),
 })
-const spec = defineCollection({ schema: specSchema })
+const spec = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/spec' }),
+  schema: specSchema,
+})
 const updates = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/updates' }),
   schema: updatesSchema.extend({
     current: updatesSchema.shape.current.unwrap().extend({
       status: z.string().min(1),

@@ -38,8 +38,8 @@ export const GET: APIRoute = async ({ site }) => {
   const activePosts = posts
     .filter(p => !p.data.archive && getReading(p).kind !== 'original')
     .sort((a, b) => {
-      const ai = prioritySlugs.indexOf(a.slug)
-      const bi = prioritySlugs.indexOf(b.slug)
+      const ai = prioritySlugs.indexOf(a.id)
+      const bi = prioritySlugs.indexOf(b.id)
       if (ai !== -1 || bi !== -1) {
         return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi)
       }
@@ -69,7 +69,7 @@ export const GET: APIRoute = async ({ site }) => {
     const upd = post.data.updated ? post.data.updated.toISOString().slice(0, 10) : null
     sections.push(`# ${post.data.title}`)
     sections.push('')
-    sections.push(`- URL: ${origin}/posts/${post.slug}/`)
+    sections.push(`- URL: ${origin}/posts/${post.id}/`)
     sections.push(`- Category: ${topics[r.topic].title} · ${kinds[r.kind]} · ${generations[r.generation]}`)
     sections.push(`- Published: ${pub}${upd ? ` (Updated: ${upd})` : ''}`)
     if (post.data.description) {

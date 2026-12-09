@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const formatEntry = (p: (typeof posts)[number]) => {
     const cleanDesc = (p.data.description || '').replace(/\s+/g, ' ').trim()
-    return `- [${p.data.title}](${abs(`/posts/${p.slug}/`)})${cleanDesc ? `: ${cleanDesc}` : ''}`
+    return `- [${p.data.title}](${abs(`/posts/${p.id}/`)})${cleanDesc ? `: ${cleanDesc}` : ''}`
   }
 
   const refByTopic = (topics: string[]) =>
