@@ -1,7 +1,7 @@
 ---
 title: "ESP32-P4 Robot Voice Loop: microWakeWord, WebRTC VAD, ES8311 Audio, Whisper STT & Kokoro TTS"
 published: 2026-08-27T08:15:00-07:00
-updated: 2026-11-28
+updated: 2026-12-08
 description: "How Ainekio captures room speech with onboard ES8311 audio, TFLite Micro microWakeWord, 5-mode WebRTC VAD, motor-silent listening, and Cockpit Tap to Talk—paired with offline-resilient Whisper STT and VRAM-aware Kokoro/Piper TTS."
 image: "/assets/ainekio/v2/voice-loop-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -19,7 +19,7 @@ reading:
   generation: both
   kind: reference
   next: ainekio-companion
-  related: ["vision-loop", "ainekio-os", "metahuman-integration", "gateway-and-simulator"]
+  related: ["vision-loop", "ainekio-os", "metahuman-integration", "2026-12-08-going-promptless-distilled-loras-and-clean-speech"]
 ---
 
 Ainekio's voice loop connects onboard audio capture and speaker playback on the `ESP32-P4` body ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) to speech recognition (**Whisper**), conversational reasoning, and speech synthesis (**Kokoro** + **Piper** fallback) in **[Ainekio OS](/posts/ainekio-os/)** ([`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)).
@@ -51,7 +51,7 @@ To support hands-free conversation without streaming idle room audio over Wi-Fi�
 1. **Utterance packaging & paired snapshot**: When VAD or `Tap to Talk` closes a spoken turn (`≥ 300 ms`), the Host Gateway ([gateway guide](/posts/gateway-and-simulator/)) packages the `16 kHz` PCM stream as WAV audio and attaches a correlated `OV5647` chin-camera still sharing the same `utterance_id`.
 2. **Offline-resilient `Whisper` STT (`:9883`)**: The [embodied bridge](/posts/metahuman-integration/) delivers audio to `faster-whisper` (seeded with persona hotwords and switchable live between local CPU/GPU and a LAN workstation). On startup, the STT server runs a three-stage load fallback—local cache first, then default hub lookup, then anonymous download—so cached weights boot offline and an expired Hugging Face token never blocks startup.
 3. **Two-speed routing & single outward voice**: [Ainekio OS](/posts/ainekio-os/) dispatches quick single-step commands in `~310 ms` and runs multi-step requests in its native 6-tool loop without narrating internal steps. One **Standing Persona** synthesizes the spoken reply and routes it through explicit TTS output nodes across a two-stage destination switch (`Ainekio OS: Off / Browser / Body Control` → `Body Control: robot speaker / host`). Sudden physical bumps or thermal stalls take the fast 6-turn reflex path.
-4. **VRAM-aware `Kokoro` / `Piper` TTS & synchronized playback**: Ainekio OS renders speech through **`Kokoro` (`:9882`)** with custom `.pt` voicepacks. Whenever free GPU memory drops below **`2,560 MiB`** or local RL/LoRA training is active, Kokoro automatically switches between CUDA and CPU ONNX without dropping speech, backed by async WAV caching and automatic **Piper ONNX** fallback if the voice server is offline. Ordered `16 kHz` `20 ms` PCM chunks stream back to the `ESP32-P4` speaker queue (carrying text metadata so spoken replies echo cleanly into Cockpit and [`simulator.ainek.io`](https://simulator.ainek.io/) chat), driving `NeuralPosePresence` sagittal speech nods, live audio-synced LCD speaking bars, and a terminal playback receipt (`done`, `cancelled`, or `outcome_unknown`).
+4. **Clean speech normalization & VRAM-aware `Kokoro` / `Piper` TTS:** Before synthesis, a shared speech normalizer strips raw telemetry identifiers, non-phonemic Unicode emojis, and `snake_case` underscores—and unstarted stale dev-thought clips supersede cleanly so spoken replies never lag behind ([speech cleanup notes](/posts/2026-12-08-going-promptless-distilled-loras-and-clean-speech/)). Ainekio OS renders speech through **`Kokoro` (`:9882`)** with custom `.pt` voicepacks, automatically shifting between CUDA and CPU ONNX whenever free GPU memory drops below **`2,560 MiB`** or local training runs, with **Piper ONNX** fallback if the voice server is offline. Ordered `16 kHz` `20 ms` PCM chunks stream back to the `ESP32-P4` speaker queue (echoing text into Cockpit and [`simulator.ainek.io`](https://simulator.ainek.io/) chat), driving `NeuralPosePresence` speech nods, live audio-synced LCD speaking bars, and a terminal playback receipt (`done`, `cancelled`, or `outcome_unknown`).
 
 <figure className="my-6">
   <video controls playsinline preload="none" width="960" height="540" poster="/gallery/v2-basic-motion-test-poster.webp" className="w-full rounded-xl">

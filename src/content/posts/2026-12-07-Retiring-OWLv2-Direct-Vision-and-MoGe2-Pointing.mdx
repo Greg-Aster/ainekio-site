@@ -1,0 +1,104 @@
+---
+title: "Retiring OWLv2: Direct 448×336 Vision, 2D Pointing Into MoGe-2, and Sub-20 ms Stall Checks"
+published: 2026-12-07T11:00:00-08:00
+updated: 2026-12-07
+description: "Real V2 OV5647 attic benchmarks comparing RT-DETRv2 and OWLv2 against direct Qwen3.5-9B vision at 448×336, projecting 2D image points into MoGe-2 depth, and catching movement stalls in under 20 ms on CPU."
+image: "/posts/vision-loop/ov5647-chin-cam-floor-pov.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Vision, OWLv2, Qwen3.5, MoGe-2, OV5647, Optical Flow, Ainekio OS, Body Control, V2 Kanzagroth]
+category: "Perception and Voice"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: perception
+  generation: both
+  kind: journal
+  next: 2026-12-08-going-promptless-distilled-loras-and-clean-speech
+  related: ["2026-12-05-subconscious-core-and-retiring-active-operator", "2026-12-08-going-promptless-distilled-loras-and-clean-speech", "vision-loop", "gateway-and-simulator"]
+---
+
+Open-vocabulary detectors sound great on paper until you mount a camera three inches off an attic floor. On December 6, we benchmarked our live **Ainekio V2 "Kanzagroth"** vision pipeline on real `OV5647` chin-camera frames—and the numbers made retiring **`OWLv2`** an easy call.
+
+Replacing `OWLv2` in the planning loop with **direct `Qwen3.5-9B` vision at `448×336`** plus **2D `[x, y]` pointing into `MoGe-2`** runs roughly **3× faster**, frees **`944 MiB` of peak GPU VRAM**, and accurately spots obstacles and walkable floor that both `RT-DETRv2` and `OWLv2` missed.
+
+<figure className="my-6">
+  <img src="/posts/vision-loop/ov5647-chin-cam-floor-pov.webp" alt="Floor-level 1280x960 room view captured from Ainekio V2's chin-mounted OV5647 camera on carpet." width="1280" height="960" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Low-angle reality:</strong> At three inches off the floor, everyday clutter and obstructions look nothing like clean COCO training datasets.</figcaption>
+</figure>
+
+---
+
+## 1. Where `RT-DETRv2` and `OWLv2` broke on real V2 frames
+
+We ran the exact production detectors against four real `1280×960` attic frames from physical V2: a cluttered loft with boxes, a close-up of red printed claws and wires, a close-up obstruction covering 70% of the lens, and a long hallway toward an orange ramen box and brick chimney.
+
+- **`RT-DETRv2` hallucinated constantly:** From floor height, it labeled red robot claws as `"person"` (`0.61`), a blurry lens obstruction as `"pizza"` (`0.83`), and the attic hallway as `"surfboard"` (`0.44`), while missing the actual cardboard boxes.
+- **`OWLv2` needed the planner to guess nouns first:** Even when handed the exact scene nouns, `OWLv2` missed the massive foreground lens obstruction (`0` obstacle hits) and missed the orange ramen box completely. It also burned **`+944 MiB` of peak VRAM** and forced a slow two-turn loop (`~4.3–5.0 s`) to query a label and then decide what to do.
+- **`MoGe-2` proved its keep:** Monocular depth ran in **`~78–80 ms` warm** and returned clean metric geometry across every frame.
+
+---
+
+## 2. Why `448×336` `Qwen3.5-9B` vision changed the math
+
+Earlier vision tests with `Qwen3.5-9B` felt sluggish because we fed it raw `960P` (`1280×960`) JPEGs. At `960P`, the vision encoder produced `~1,230` image tokens and spent over a full second (`1,009 ms`) on prefill alone.
+
+Running a resolution sweep with `--mmproj-on-demand` revealed a sharp sweet spot at **`448×336`**:
+
+| Vision Path | Image Tokens | Search-and-Act Wall Time | Peak VRAM Delta | Real Attic Accuracy |
+| --- | ---: | --- | --- | --- |
+| **`RT-DETRv2 + OWLv2 + text 9B`** | `0` | `~4.3–5.0 s` (two LLM turns + detector) | `+944 MiB` (`OWLv2` peak) | Frequent false labels; missed obstructions and boxes |
+| **`Qwen3.5-9B` at `1280×960`** | `~1,230` | `~2.5 s` (`1,009 ms` prefill alone) | `+15 MiB` | Accurate, but slow prefill |
+| **`Qwen3.5-9B` at `448×336`** | **`~184`** | **`~1.4–1.6 s`** (`428–487 ms` prefill) | **`+15 MiB`** (**`-944 MiB`** saved) | **4/4 scenes accurate**, including obstruction blocking |
+
+Because `Qwen3.5-9B` is already resident for conversation and tool calls, turning on its vision projector at `448×336` added just **`15 MiB` of VRAM**. We also tested zero-shot `Qwen3.5-0.8B` vision, which was fast (`~105 ms` prefill) but hallucinated rooms and contradicted itself too often to use without dedicated fine-tuning.
+
+---
+
+## 3. 2D `[x, y]` pointing straight into `MoGe-2`
+
+Retiring `OWLv2` meant the reasoning loop needed a direct way to turn what the VLM sees into metric floor coordinates.
+
+Instead of asking a detector for bounding boxes, `Qwen3.5-9B` now inspects the downscaled `448×336` frame and emits normalized **`[x, y]` points in `[0..1000]`**—Qwen3.5's native coordinate convention—for any object or patch of clear floor.
+
+Body Control added a batch **`pointRanges`** projection endpoint that maps up to 16 `[x, y]` points straight onto `MoGe-2`'s latest depth grid and calibrated camera intrinsics. On our attic test frames, `Qwen3.5-9B`'s raw points landed bull's-eye:
+
+- Cardboard box: **`1.65 m` at `-3.0°`**
+- Open floor beside chair: **`1.90 m` at `+22.3°`**
+- Orange ramen box: **`1.03 m` at `-36.7°`**
+- Clear hallway ahead: **`4.80 m` at `0.0°`**
+- Blocked lens frame: flagged **`blocked: true`** at `0.18 m` with no clear floor
+
+Ainekio OS now passes `inspect_frame` and `points` directly through `sense_environment`, and can walk straight toward a pointed spot with `move_body(mode: "approach", target_point: [x, y])`.
+
+---
+
+## 4. Catching movement stalls on CPU—not with a VLM
+
+We also tested whether `Qwen3.5-9B` could judge before-and-after movement progress directly. That experiment caught two important failure modes before they ever hit live hardware:
+
+1. **Multi-image collapse:** Sending two separate image entries in one request caused `llama-server` to drop the second image silently.
+2. **Prompt sycophancy:** Even when we stitched a single `[BEFORE | AFTER]` panel, telling a zero-shot VLM *"Commanded move: walk forward 0.4 m"* made it claim the robot had advanced on two identical, completely static frames.
+
+Deterministic math solved what zero-shot vision could not. On every completed move, Ainekio OS now runs a **`160×120` grayscale frame difference (`MAD` and `NCC`) on CPU in `7–20 ms`** with **`0 MiB` VRAM**:
+
+- Identical stalled frames: **`MAD = 2.48`**, **`NCC = +0.9990`** → immediately flagged stalled.
+- Cleared obstruction or room turn: **`MAD = 40–57`**, **`NCC = +0.22 to +0.51`** → confirmed real visual progress.
+
+On the Body Control side, we also upgraded ground-contact tracking for `target_point` approaches. Dark, smooth simulator floors had been dropping single-point optical flow mid-walk; a new multi-stage local, pose, and global scene tracker keeps lock even across low-texture surfaces.
+
+---
+
+## 5. A simpler three-owner vision stack
+
+Retiring `OWLv2` collapsed five overlapping perception pathways into three clear owners ([Vision Loop Guide](/posts/vision-loop/)):
+
+1. **`MoGe-2` (`~80 ms` GPU):** Metric depth, `< 0.30 m` obstacle braking, and 2D-to-3D `pointRanges` projection.
+2. **`YuNet + SFace` (`5 Hz` CPU):** Zero-VRAM face recognition feeding `SubconsciousCore` while idle.
+3. **`Qwen3.5-9B` at `448×336` (on-demand):** Visual scene understanding, `[x, y]` pointing, and tool decisions in one turn—backed by `< 20 ms` CPU stall telemetry.
+
+Next: how we shrank system prompts and persona stuffing into weights to make the entire loop faster and cleaner to listen to in [Going Promptless](/posts/2026-12-08-going-promptless-distilled-loras-and-clean-speech/).

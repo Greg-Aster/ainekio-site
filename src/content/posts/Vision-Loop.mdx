@@ -1,15 +1,15 @@
 ---
-title: "ESP32-P4 Robot Vision & Face Displays: OV5647 Camera, ST7789 / Cyclops LCDs, RT-DETRv2 & MoGe-2"
+title: "ESP32-P4 Robot Vision & Face Displays: OV5647 Camera, ST7789 / Cyclops LCDs, Direct VLM Pointing & MoGe-2"
 published: 2026-08-27T08:30:00-07:00
-updated: 2026-11-28
-description: "Ainekio's face displays (V1 SSD1306 OLED, V2 ST7789 59-expression LCD, V3 Killdozer ILI9341 Cyclops optic), chin-mounted OV5647 MIPI-CSI camera, RT-DETRv2 + OWLv2 tracking, YuNet + SFace face recognition, 3D MoGe-2 spatial affordances, and 9-point PyrLK odometry."
+updated: 2026-12-08
+description: "Ainekio's face displays (V1 SSD1306 OLED, V2 ST7789 59-expression LCD, V3 Killdozer ILI9341 Cyclops optic), chin-mounted OV5647 MIPI-CSI camera, direct 448×336 Qwen3.5 vision pointing into MoGe-2 depth, YuNet + SFace face ID, and CPU frame-diff stall checks."
 image: "/assets/ainekio/v2/vision-loop-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: true
 showToc: true
-tags: [Ainekio, Camera, Vision, ST7789, ILI9341, OV5647, Optical Flow, Odometry, RT-DETRv2, OWLv2, MoGe-2, Ainekio OS]
+tags: [Ainekio, Camera, Vision, ST7789, ILI9341, OV5647, Optical Flow, Odometry, Qwen3.5, MoGe-2, Ainekio OS]
 category: "Perception and Voice"
 draft: false
 lang: "en"
@@ -19,10 +19,10 @@ reading:
   generation: both
   kind: reference
   next: voice-loop
-  related: ["ainekio-v2", "gateway-and-simulator", "ainekio-os", "2026-11-11-on-chip-neural-gait-and-ainekio-os"]
+  related: ["ainekio-v2", "gateway-and-simulator", "ainekio-os", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing"]
 ---
 
-Ainekio's removable nose assembly ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) pairs outward expression and forward perception in one compact carrier. On **V2 "Kanzagroth"**, a **1.9-inch `ST7789` color IPS LCD** (`320 × 170`) renders **59 animated expressions** directly above a chin-mounted **`OV5647` MIPI-CSI camera** that feeds action-correlated snapshots, open-vocabulary tracking, face recognition, `MoGe-2` depth braking, camera odometry, and an 8-sector spatial curiosity map.
+Ainekio's removable nose assembly ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) pairs outward expression and forward perception in one compact carrier. On **V2 "Kanzagroth"**, a **1.9-inch `ST7789` color IPS LCD** (`320 × 170`) renders **59 animated expressions** directly above a chin-mounted **`OV5647` MIPI-CSI camera** that feeds direct `448×336` vision pointing, face recognition, `MoGe-2` depth braking, optical tracking, and an 8-sector spatial curiosity map.
 
 ## Face displays across generations
 
@@ -66,12 +66,12 @@ Instead of flooding a multimodal model with continuous room video, the gateway b
 
 Visual locomotion goals require camera confirmation rather than assuming a finished walk command automatically reached the target.
 
-## Open-license detection, face recognition, depth & spatial curiosity
+## Direct VLM pointing, face recognition, depth & spatial curiosity
 
-On the host gateway ([gateway guide](/posts/gateway-and-simulator/)), the chin camera drives an **Apache-2.0** perception and spatial-measurement stack during live operation:
+On the host gateway ([gateway guide](/posts/gateway-and-simulator/)) and in Ainekio OS, the chin camera drives a streamlined three-owner perception stack after [retiring `OWLv2` from the hot loop](/posts/2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing/):
 
-1. **Open-vocabulary object detection & tracking (`RT-DETRv2 + OWLv2`)**: Detects and tracks arbitrary people or objects across frames—halting motion immediately if visual lock drops during person-following.
-2. **Face recognition (`YuNet + SFace`)**: Extracts `128-D` embeddings against an enrolled gallery of up to **`16` people**, supporting `single_person_resume` so Ainekio recognizes returning humans and resumes person-focused context automatically.
-3. **Metric depth & `< 0.30 m` corridor braking (`MoGe-2` + SIFT)**: **`MoGe-2` (`ViT-L` FP16)** paired with **`2,000`-keypoint SIFT** and a **100-hypothesis 2-ray RANSAC** solver supplies metric floor/obstacle geometry and **`< 0.30 m` forward corridor braking**. Depth weights load on demand during locomotion goals and unload afterward to keep VRAM free for conversation models.
-4. **Camera odometry, target coasting & yaw reacquisition (`SOLVEPNP_IPPE` + 9-point `PyrLK`)**: Checkerboard `SOLVEPNP_IPPE` calibration and 9-point pyramidal Lucas-Kanade (`PyrLK`) optical flow fuse with `208 Hz` IMU priors to estimate body-frame displacement and yaw. **`0–1,200 ms` target coasting** bridges brief blur while **`1,200–4,000 ms` local yaw-scan reacquisition** recovers targets that briefly slip out of frame (`10/10` obstacle and `10/10` occlusion simulator benchmarks passed).
-5. **8-sector (`8 × 45°`) 3D spatial curiosity map**: Fuses 2D object boxes with `MoGe-2` metric depth grids, recognized identities, and free-floor clearance across eight `45°` compass sectors—feeding [Ainekio OS](/posts/ainekio-os/) so Full Auto mode explores unseen parts of the room purposefully.
+1. **Direct `Qwen3.5-9B` vision (`448×336`) + 2D `[x, y]` pointing:** When Ainekio inspects a room or searches for an object, the frame downscales to `448×336` (`~184` image tokens, `+15 MiB` VRAM delta on `--mmproj-on-demand`) for `~1.4–1.6 s` search-and-act turns. The model points directly to targets or open floor in normalized `[0..1000]` coordinates rather than relying on `OWLv2` noun guesses.
+2. **Metric depth, `pointRanges` & `< 0.30 m` braking (`MoGe-2`):** **`MoGe-2` (`ViT-L` FP16, `~80 ms` warm)** maps up to 16 pointed `[x, y]` image coordinates straight into metric `(range_m, bearing_deg)` floor positions via `pointRanges` while enforcing **`< 0.30 m` forward corridor braking**.
+3. **Zero-VRAM face recognition (`YuNet + SFace` at `5 Hz`):** Runs on CPU against an enrolled gallery of up to **`16` people**, feeding recognized identities (`SubconsciousCore`) while idle without touching GPU memory.
+4. **CPU frame-diff stall checks & multi-stage ground tracking:** Every post-move step runs deterministic **`160×120` grayscale frame differencing (`MAD` / `NCC`, `< 20 ms` CPU, `0 MiB` VRAM)** fused with IMU yaw and `MoGe-2` odometry to catch static stalls reliably. For `target_point` approaches across smooth or dark floors, multi-stage local (`PyrLK`), pose, and global scene tracking preserves optical lock alongside `0–1,200 ms` coasting and `1,200–4,000 ms` yaw reacquisition.
+5. **Heading-relative 8-sector (`8 × 45°`) spatial curiosity map:** Fuses depth clearance, recognized identities, and open-floor geometry across eight `45°` compass sectors relative to current heading—feeding [Ainekio OS](/posts/ainekio-os/) so Full Auto explores unseen areas purposefully.

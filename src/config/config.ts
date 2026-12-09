@@ -25,11 +25,11 @@ export const siteConfig: SiteConfig = {
   },
   banner: {
     enable: false,
-    src: '/assets/ainekio/2026-10-12-refresh/render-front.webp',
+    src: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
     position: 'center',
     credit: {
       enable: false,
-      text: 'Ainekio V2 shell design.',
+      text: 'Ainekio V2 "Kanzagroth" studio render.',
       url: '',
     },
   },
@@ -79,9 +79,9 @@ export const navBarConfig: NavBarConfig = {
 }
 
 export const profileConfig: ProfileConfig = {
-  avatar: '/assets/ainekio/2026-10-12-refresh/render-front.webp',
+  avatar: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
   name: 'Ainekio',
-  bio: 'Technical documentation and progress notes for Ainekio, a custom 12-servo ESP32-P4 quadruped robot paired with Ainekio OS.',
+  bio: 'Technical documentation and build journal for Ainekio (V1, V2 "Kanzagroth", and V3 "Killdozer"), 3D-printed quadruped robots paired with Ainekio OS and a live browser MuJoCo simulator.',
   links: [
     {
       name: 'YouTube (@Ainekio)',

@@ -1,0 +1,98 @@
+---
+title: "From 1 Hz Salience to a 5 Hz Subconscious Core: Retiring Active Operator"
+published: 2026-12-05T14:00:00-08:00
+updated: 2026-12-05
+description: "Why Ainekio OS retired both the 9B LLM Active Operator and the transitional 1 Hz 44-scalar GRU, how the 15M-parameter 5 Hz SubconsciousCore drives parallel reflexes and live park-and-resume on CPU, and what real V2 floor tests exposed."
+image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio OS, Autonomy, SubconsciousCore, Salience, Active Operator, Neural Networks, V2 Kanzagroth]
+category: "Ainekio OS"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: metahuman
+  generation: both
+  kind: journal
+  next: 2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing
+  related: ["2026-12-02-salience-and-the-spark-of-life", "2026-12-08-going-promptless-distilled-loras-and-clean-speech", "bounded-autonomy", "ainekio-os"]
+---
+
+In our [December 2 salience report](/posts/2026-12-02-salience-and-the-spark-of-life/), we proposed replacing stateless language-model polling with a `1 Hz` recurrent salience gate. Once we wired that prototype into live runs on **Ainekio V2 "Kanzagroth"** and the simulator, it broke the old reflection loop—and immediately exposed a deeper ceiling.
+
+The `9B` LLM **Active Operator** selector is now retired, and so is the transitional `1 Hz` scalar GRU. In their place runs **Generation 5 `SubconsciousCore`**: a `15M`-parameter neural governor ticking at **`5 Hz` on CPU** with zero idle GPU burn and five parallel output channels.
+
+---
+
+## 1. Why Active Operator and the `1 Hz` GRU both had to go
+
+Removing the `20–72 s` `Qwen3.5-9B` assessment call from the autonomy workflow was the first step. Both **Semi-Auto** and **Full Auto** moved off LLM polling onto a non-LLM controller graph, while **Reactive** disconnects the governor entirely.
+
+We also fixed two hidden queue leaks underneath the governor. Direct user chat turns and resumed multi-step robot loops had been bypassing the shared local-LLM capacity lane, letting background autonomy collide with live conversation. Serializing every local model user through one priority queue let user speech preempt background work without hardcoded stop hacks.
+
+Even with clean queueing, the `1 Hz` `44`-scalar GRU failed the core companion test for three reasons:
+
+1. **Collapsing the world into scalars erased meaning:** Turning live camera tracks, named faces, room objects, desires, and recent dialogue into 44 floats stripped away *who* walked in or *what* the robot was doing.
+2. **Single-track blindness while moving:** Whenever an embodied search was active, the scalar gate held `continue` as a mutex. Even when Body Control already streamed a live face match for Greg, Ainekio could not smile or say hello while continuing to walk.
+3. **Disconnected inner life:** Reflections, dreams, daydreams, and desires still ran as isolated batch jobs with no shared working mind. Spotting dirty dishes on camera never reminded Ainekio of a dormant desire to check on them.
+
+| Governor Generation | Mechanism | Tick Cost | Why It Changed |
+| --- | --- | --- | --- |
+| **Gen 4 (Old Active Operator)** | Stateless `9B` LLM scoring `0–100` bars | `20–72 s` on GPU | Pegged the GPU and stacked duplicate reflections |
+| **Transitional `1 Hz` GRU** | `121K`-param GRU over `44` scalar floats | `< 1 ms` on CPU | Blind to object/person meaning; froze on `continue` while walking |
+| **Gen 5 `SubconsciousCore`** | `15M`-param hybrid Set-Attention + SSM + Sparse MoE | `~8 ms` at `5 Hz` on CPU | Reads semantic tokens and runs 5 parallel channels with `0%` idle GPU |
+
+---
+
+## 2. How the `5 Hz` `SubconsciousCore` works
+
+Ainekio's walking and posture controller (`NeuralPose`) already proved that continuous neural loops beat stopping to re-prompt a language model. `SubconsciousCore` applies that same pattern to attention, social timing, and initiative.
+
+Every `200 ms` (plus immediate wakeups on new perception or speech), the governor reads five typed token groups on CPU:
+
+- **Live scene entities:** Tracked people, recognized identities, objects, bearing, range, velocity, and sudden appearance cues from Body Control.
+- **Body and compute state:** Posture, active motion, IMU readings, battery health, 8-sector spatial curiosity, microphone activity, and GPU queue load.
+- **Persona and affect:** Active persona facet, circadian time, and continuous homeostatic states like curiosity, restlessness, warmth, and fatigue.
+- **Goals, desires, and objectives:** Standing persona goals, active *and* dormant desires, plus active and parked tasks.
+- **Recent streams and working mind:** Attributed conversation, inner thoughts, waking daydreams, overnight dreams, and a persistent foreground-mind state.
+
+Text labels and memories are embedded once on CPU via `Qwen3-Embedding-0.6B` and cached in RAM, so each `5 Hz` tick takes **under 1 millisecond** to assemble and **~8 milliseconds** total to run. When the room is quiet, GPU usage stays at **`0%`**.
+
+### Five parallel output channels (no single-track mutex)
+
+Instead of choosing one batch job and going blind, `SubconsciousCore` emits five heads at once:
+
+1. **Drive salience bars:** Smoothly raises and lowers `[0, 100]` activation drives—powering `Semi-Auto` (`100%` threshold) and live dashboard telemetry.
+2. **Parallel social reflexes:** Changes LCD face expressions, adjusts gaze or walking speed, or queues a short non-blocking greeting—all while an active search keeps walking.
+3. **Live objective modulation:** Decides whether to maintain, steer with fresh cues, park an autonomous errand when a person interrupts, or resume a parked goal once the conversation wraps up.
+4. **Memory and desire resonance:** Matches live camera sightings against dormant desires and links overnight dreams, morning reflections, and daydreams into one causal thread.
+5. **System-2 escalation:** Wakes `Qwen3.5-9B` only when a moment genuinely needs open-ended conversation, visual inspection, or multi-step planning.
+
+---
+
+## 3. Separating three distinct intent horizons
+
+Live testing also clarified a bug in how desires and room curiosity interacted. Transient room props like a stray box kept turning into long-term Agency desires, which then re-triggered search loops long after the robot changed rooms.
+
+Ainekio OS now enforces three clear horizons ([Bounded Autonomy Guide](/posts/bounded-autonomy/)):
+
+- **Standing Persona Goals (weeks to months):** Core identity and relational values, edited only through reflective persona review.
+- **Long-Horizon Agency Desires (days to weeks):** Recurring themes noticed across real conversations, memories, and dreams—nurtured gradually and never executed until approved.
+- **Short-Term Embodied Goals (seconds to minutes):** Immediate curiosities in the current room, such as checking an open hallway or greeting someone who walks in. When Ainekio switches between the physical attic and a simulated room, old room goals stay scoped to their original body and session.
+
+---
+
+## 4. What real V2 floor and simulator runs caught
+
+Software qualification passed all six closed-loop scenarios—including greeting a recognized person mid-search, cue-recalling a dormant desire from a camera object, and parking then resuming an errand across a human interruption. Putting **V2 Kanzagroth** on the floor in Full Auto quickly surfaced four practical edge cases we fixed at their root owners:
+
+- **Unattached battery monitor reading `0 V`:** Before wiring V2's battery-sense divider, firmware reported `power_monitor_ready: false` with `0 V`. Downstream prompt builders forwarded `0 V` anyway, making the planner park immediately for a "dead battery." Unready sensors now omit voltage cleanly until hardware reports a real reading.
+- **Standalone face receipts waking the `9B` loop:** Every parallel expression change returned a tiny `"done"` receipt from the `ESP32-P4`. The bridge treated any feedback array as a reason to wake the `9B` planner, launching duplicate photo captures every 15 seconds. Standalone face and stop receipts now update state silently without waking cognition.
+- **Nascent desire planner retries:** Recalling an un-nurtured desire routed directly to the planner instead of nurturing first, failing and retrying seven times in a row. Status-to-stage mapping now lives in one shared policy, and failed runs count toward attempt tracking.
+- **Uncontested parking and cross-body leaks:** Parked goals now require an actual preemption trigger (user speech, voice activity, fault, or low battery) and stay strictly scoped to the active robot and session so physical attic goals never bleed into the simulator.
+
+Next up: cutting vision latency and VRAM by retiring `OWLv2` in favor of [direct `448×336` vision and `MoGe-2` pointing](/posts/2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing/).

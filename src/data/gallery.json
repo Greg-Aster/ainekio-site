@@ -1,5 +1,14 @@
 [
   {
+    "id": "v2-unscripted-motion-test",
+    "kind": "physical-video",
+    "title": "Ainekio: Unscripted Motion Test & Improvised Movement",
+    "caption": "Testing Ainekio's Freestyle adaptive motion system with random on-the-spot scenarios to see how the physical robot improvises body language, expressions, and spoken responses.",
+    "date": "2026-12-09",
+    "youtubeId": "33VvQdn8W7c",
+    "poster": "/gallery/v2-unscripted-motion-test-poster.webp"
+  },
+  {
     "id": "simulator-sunset-mesa",
     "kind": "design",
     "title": "Browser 3D simulator: Sunset Mesa proving ground",
@@ -875,10 +884,10 @@
   {
     "id": "v2-shake-and-greet-test",
     "kind": "physical-video",
-    "title": "V2 Shake & Greet Test",
-    "caption": "The physical V2 wakes, stretches, chats, and reacts when picked up and shaken.",
-    "date": "2026-11-17",
-    "youtubeId": "dA-GiEBL58I",
+    "title": "Ainekio V2 Shake Test",
+    "caption": "Physical Ainekio V2 shake test—waking, greeting, and reacting when picked up and shaken mid-run.",
+    "date": "2026-12-08",
+    "youtubeId": "D2ivlFV5B_I",
     "poster": "/gallery/v2-shake-and-greet-test-poster.webp"
   },
   {

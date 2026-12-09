@@ -1,0 +1,82 @@
+---
+title: "Going Promptless: Moving System Prompts and Persona Into LoRA Weights"
+published: 2026-12-08T10:30:00-08:00
+updated: 2026-12-08
+description: "Why Ainekio OS retired massive system prompts and persona stuffing in favor of zero-prompt 5 Hz neural autonomy, single-line specialist headers backed by distilled LoRAs, dynamic Persona adapters, selective thinking, and clean speech normalization."
+image: "/assets/ainekio/v2/metahuman-loop-concept.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio OS, Promptless, LoRA, Qwen3.5, KV Cache, Kokoro TTS, Latency, V2 Kanzagroth]
+category: "Ainekio OS"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: metahuman
+  generation: both
+  kind: journal
+  next: 2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes
+  related: ["2026-12-05-subconscious-core-and-retiring-active-operator", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing", "ainekio-os", "voice-loop"]
+---
+
+On a local GPU shared by vision, voice, and a `9B` language model, every token in a system prompt is a tax you pay before the robot can move or answer. Earlier versions of **Ainekio OS** stacked multi-kilobyte instruction rules, capability catalogs, and biography essays on top of every single request.
+
+Over the past week, we pushed Ainekio **promptless** across every hot loop—moving routing rules, tool grammar, autonomy timing, and persona voice out of text prompts and into learned weights.
+
+---
+
+## 1. Four places we cut prompts out of the hot path
+
+Prompt engineering works for prototyping, but it breaks down on an embodied companion where seconds matter. Every time you patch an edge case with another paragraph of rules, prefill grows slower, KV caches churn, and smaller models lose focus.
+
+Here is how each layer shed its prompt overhead across **V1**, **V2 "Kanzagroth"**, and **V3** workflows:
+
+| Layer | Before (Prompt-Heavy) | Now (Promptless / Weight-Driven) | Effect |
+| --- | --- | --- | --- |
+| **Autonomy decisions** | `9B` LLM reading full status dumps every cycle | `5 Hz` CPU `SubconsciousCore` (`usesLLM: false`) | `~8 ms` on CPU, `0` prompt tokens, `0%` idle GPU |
+| **Fast triage & one-shot actions** | Full routing rules and schemas in `messages[0]` | Single-line header + distilled `0.8B` LoRAs | `-68%` to `-93%` prompt tokens; `~310 ms` commands |
+| **Embodied tool loop** | Long tool instructions repeated per step | Immutable 1-line header + distilled `9B` / `0.8B` `v6` LoRAs | Preserves KV-cache prefix reuse and tight `[x, y]` pointing |
+| **Persona & voice** | Full persona biography stuffed into every prompt | Per-request `Qwen3.5-9B` Persona LoRA + `<= 600`-char factual slice | Consistent voice without burning thousands of context tokens |
+
+---
+
+## 2. Single-line headers and distilled specialist LoRAs
+
+Instead of sending a wall of text explaining how to format tool calls, check depth clearance, or emit `448×336` `[x, y]` image points, the system message for our distilled specialists collapses to a single immutable line—such as `Role: embodied_tool_loop_specialist`.
+
+All behavioral contracts live in the LoRA weights trained on real and simulated companion trajectories (`1,710` development and `242` held-out evaluation trajectories for the latest `v6` fit). Because `messages[0]` never changes byte-for-byte, `llama.cpp` keeps the KV prefix hot across multi-step errands.
+
+Our [December 6 vision benchmark](/posts/2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing/) proved why fine-tuning matters here. Without the distilled LoRA, base `Qwen3.5-9B` wrapped tool replies in markdown fences (wasting `~350 ms` of extra tokens), drifted off `[0..1000]` coordinates, and hallucinated objects from goal text even when the lens was blocked. Baking those rules into the LoRA keeps outputs terse, valid, and grounded.
+
+---
+
+## 3. Persona in weights, not prompt stuffing
+
+Stripping prompts completely creates one trap: if you strip away Ainekio's identity along with the boilerplate, the robot starts sounding like a sterile appliance.
+
+Rather than pasting a multi-page persona description into every turn, Ainekio OS loads Ainekio's **Persona LoRA dynamically per request** on the shared `Qwen3.5-9B` worker (`includePersonaSummary: false`). Each turn receives only a tiny factual companion block (`<= 600` characters)—current persona name, active mood facet, standing goals, and foreground mind state—inside `messages[1]`, leaving `messages[0]` 100% cacheable.
+
+We also stopped forcing chain-of-thought reasoning on every interaction. Ordinary conversation and simple motion-plus-speech turns run with **`enableThinking: false`** by default for low latency, switching thinking on dynamically only for multi-step searches, autonomous exploration, or escalated planning.
+
+---
+
+## 4. Cleaning up what Ainekio actually says aloud
+
+Shorter prompts cut input latency, but a December 7 simulator soak caught an equally painful bottleneck on the *output* side: **Kokoro TTS** was spending up to **18 seconds per turn** reading raw system identifiers aloud.
+
+During development, Ainekio's internal reasoning stream routes to a dev-only speaker node so we can hear what the companion is thinking. Watching the logs revealed three leaks:
+
+- **Raw diagnostic strings:** Autonomy intentions spoke literal `id=desire-...`, `conf=87.3%`, and `EVC=0.81` metrics.
+- **32-character hex IDs inside thoughts:** Tool-loop reasoning repeated full camera frame hashes, track IDs, and `[x, y]` coordinate arrays on every step—wasting LLM output tokens *and* TTS synthesis time.
+- **Verbatim emojis and `snake_case`:** Speech filters left Unicode emojis intact and stripped underscores in ways that mashed `inspect_frame` into garbled words.
+
+We fixed all three at the source ([Voice Loop Guide](/posts/voice-loop/)):
+
+1. **Plain-English intentions:** Raw confidence scores and desire IDs stay strictly inside structured JSON metadata; only clean human language reaches the inner dialogue buffer.
+2. **Scrubbed training trajectories (`v6` LoRAs):** Removed camera hashes, track IDs, coordinate arrays, and boolean flags across all **`3,897`** affected reasoning turns and retrained both the `9B` and `0.8B` `v6` adapters so the models think concisely instead of reciting IDs.
+3. **Shared speech normalizer:** A single text normalizer now strips non-phonemic emojis, skips un-speakable emoji-only clips, and splits `snake_case` cleanly before text ever reaches Kokoro.
+
+With prompts shrunk into weights and vision simplified on the software side, our final catch-up post covers the big hardware and simulator push in [`Ainekio-bot`](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/).

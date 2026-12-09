@@ -1,15 +1,15 @@
 ---
 title: "Bounded Robot Autonomy: Reactive, Semi Mode, Full Auto & Hardware Safety Boundaries"
 published: 2026-08-27T07:45:00-07:00
-updated: 2026-11-28
-description: "How Ainekio governs self-initiated robot behavior across Reactive, Semi Mode (5-minute [0, 100] thresholded assessments), and Full Auto, why language models never drive raw servo PWM, and how leases and deterministic reflexes keep physical motion safe."
+updated: 2026-12-08
+description: "How Ainekio governs self-initiated robot behavior with the 5 Hz SubconsciousCore neural governor across Reactive, Semi Mode, and Full Auto, separates three intent horizons, and keeps physical motion safe."
 image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: true
 showToc: true
-tags: [Ainekio, Autonomy, Robot Operator, Active Operator, Ainekio OS, MetaHuman OS]
+tags: [Ainekio, Autonomy, SubconsciousCore, Salience, Ainekio OS, MetaHuman OS]
 category: "Ainekio OS"
 draft: false
 lang: "en"
@@ -19,7 +19,7 @@ reading:
   generation: both
   kind: reference
   next: vision-loop
-  related: ["ainekio-os", "ainekio-companion", "metahuman-integration", "2026-11-11-on-chip-neural-gait-and-ainekio-os"]
+  related: ["ainekio-os", "ainekio-companion", "metahuman-integration", "2026-12-05-subconscious-core-and-retiring-active-operator"]
 ---
 
 Letting a language model initiate physical motion on a walking robot only works if agency and actuator safety have a hard wall between them. In **[Ainekio OS](/posts/ainekio-os/)** ([`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)), every self-initiated action passes through the same [embodied bridge](/posts/metahuman-integration/), trust-tier checks, and onboard `ESP32-P4` geometric and electrical safety gates ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) as a direct human command.
@@ -31,22 +31,22 @@ In embodied mode, Ainekio offers three autonomy levels—alongside a one-click *
 | Operating Mode | Scheduling & Initiative | When to Use It |
 | --- | --- | --- |
 | **Reactive** | Quiet between external triggers. Responds only when spoken to, messaged, or physically jostled (`wake`, `tipped`, `rapid_movement`, `servo_stall`). Switching into **Reactive** immediately terminates any active autonomous run and halts in-flight movement. | Bench calibration, focused desk work, and manual teleoperation |
-| **Semi Mode** | Initializes all drives at **`0%` on boot** (connecting the body never triggers immediate motion), runs LLM assessments every **5 minutes**, applies signed `[-100, +100]` deltas, and fires **strictly when an operation reaches `100%`**. | Everyday room companionship with occasional unprompted check-ins or stretches |
-| **Full Auto** | Continuous companion agency across reflection, curiosity, dreaming, desires, mood, sleep, and embodied tool loops ([Ainekio OS architecture](/posts/ainekio-os/)). | Supervised floor exploration, visual searches, and active room companionship |
+| **Semi Mode** | Initializes all drives at **`0%` on boot** (connecting the body never triggers immediate motion). The `5 Hz` CPU `SubconsciousCore` neural governor smoothly integrates `[0, 100]` salience bars scaled by a 5-minute window and fires **strictly when a drive reaches `100%`**, with zero pre-dispatch LLM polling. | Everyday room companionship with occasional unprompted check-ins or stretches |
+| **Full Auto** | Continuous `5 Hz` CPU `SubconsciousCore` governance (`0%` idle GPU) coordinating parallel social reflexes, live objective steering or park-and-resume, cue-recalled desires, and on-demand `Qwen3.5-9B` tool loops ([SubconsciousCore milestone](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/)). | Supervised floor exploration, visual searches, and active room companionship |
 
-### Semi Mode: 5-minute `[0, 100]` thresholded assessments
+### Semi Mode and `5 Hz` `SubconsciousCore` governance
 
-Rather than polling an LLM in a tight loop while nothing is happening—or startling the room on boot—**Semi Mode** runs on a calm **5-minute (`300 s`) cadence**:
+Ainekio OS retired its old `9B` LLM Active Operator polling loop in favor of **`SubconsciousCore`**, a `15M`-parameter neural governor running at **`5 Hz` (`~8 ms` per tick) on CPU** inside an 11-node non-LLM controller workflow:
 
-1. **Zero-start boot & signed deltas**: All operations initialize at **`0%`**, so connecting the robot never bypasses the timer. Each assessment weighs quiet time, posture health, recent inner dialogue, and open desires, applying model-chosen signed deltas.
-2. **Strict `100%` activation threshold**: Nothing fires until an operation reaches **`100%`** activation—at which point Ainekio starts one purposeful activity (scanning the room, stretching via `NeuralPose`, making a brief comment, or running an inner reflection).
+1. **Zero-start Semi Mode:** All operations initialize at **`0%`**, so connecting the robot never triggers immediate motion. Salience rises and decays continuously from live camera tracks, conversation, and internal state, firing only when a bar reaches **`100%`** and resetting to `0%`.
+2. **Parallel reflexes in Full Auto:** Instead of blocking on a single-track mutex while walking, `SubconsciousCore` emits five parallel heads—shifting LCD expressions, queuing short non-blocking greetings, steering or parking an errand when a person interrupts, and waking `Qwen3.5-9B` only when deliberative reasoning is actually needed.
 
-### Full Auto & 3D spatial affordances
+### Full Auto, 2D visual pointing & 3D spatial affordances
 
 In **Full Auto**, Ainekio pursues multi-step embodied goals across six native tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`):
 
-- **8-sector (`8 × 45°`) spatial curiosity**: Body Control maintains an 8-sector compass map of open floor (`freeFloorMeters`), 3D depth estimates, and person identities ([vision loop guide](/posts/vision-loop/)) so Ainekio knows which room angles remain unvisited and can reacquire briefly occluded targets.
-- **`< 0.30 m` depth corridor braking**: Walking commands run through onboard `MicroDuck` locomotion while enforcing `< 0.30 m` monocular depth braking and rejecting blind `approach` calls (`target_not_visible`) whenever a target is not currently in view.
+- **8-sector (`8 × 45°`) spatial curiosity:** Body Control maintains a heading-relative 8-sector compass map of open floor (`freeFloorMeters`), `MoGe-2` depth clearance, and recognized person identities ([vision loop guide](/posts/vision-loop/)) so Ainekio turns toward unvisited sectors purposefully.
+- **Direct visual pointing & `< 0.30 m` depth braking:** Walking commands run through onboard `MicroDuck` locomotion with `< 0.30 m` monocular depth braking, supporting direct 2D `target_point` approaches projected into `MoGe-2` while rejecting blind target approaches (`target_not_visible`) whenever no target is in view.
 
 <figure className="my-6">
   <img src="/posts/bounded-autonomy/eight-sector-curiosity-and-modes.webp" alt="Bounded robot autonomy diagram comparing Reactive, Semi Mode (300 s [0,100] assessments), Full Auto (15-node 99.7% KV-cached tool loop), and 5 trust tiers alongside the 8-sector (8x45 degree) 3D spatial affordance polar map and <0.30 m MoGe-2 corridor brake ring." width="3200" height="1760" loading="lazy" className="w-full rounded-xl" />
@@ -75,10 +75,10 @@ Physical surprises cannot wait for multi-second LLM re-prompting:
   <figcaption>Physical pickup-and-shake reflex check on carpet: IMU thresholds route jostles to the fast 6-turn deduplicated reflex path without wiping active goal context.</figcaption>
 </figure>
 
-## How longer goals persist safely
+## Three intent horizons and how goals persist safely
 
-Longer autonomous intentions stay bounded so an old idea never turns into an infinite loop:
+Ainekio OS separates long-term identity from room curiosity so a stray prop never turns into an infinite loop:
 
-- **Finite `1–10` step Desire plans**: Candidate desires are scored against real outcomes and must compile into a finite `1–10` step plan with explicit completion criteria before issuing any physical commands.
-- **Verified step checkpoints**: Each step suspends in SQLite until the gateway returns a correlated hardware receipt (`done`, `cancelled`, `nak`, or `outcome_unknown`) and, for visual goals, a fresh post-motion camera frame confirming the result.
-- **Software sleep vs. hardware rest**: Entering the nightly `02:00` sleep cycle pauses autonomous initiative while memory curation, dreaming, and persona review run; independently, the `ESP32-P4` relaxes the legs into low-power `Rest` during extended room quiet.
+- **Three distinct horizons:** Standing Persona Goals (weeks to months, edited only by reflective review), Long-Horizon Agency Desires (days to weeks, nurtured from recurring conversations and dreams, requiring explicit approval before execution), and Short-Term Embodied Goals (seconds to minutes, strictly scoped to the active body and session).
+- **Verified step checkpoints & park-and-resume:** Each embodied step suspends in SQLite until the gateway returns a correlated hardware receipt and, for visual goals, post-motion camera evidence plus `< 20 ms` CPU frame-diff progress telemetry. Interrupted autonomous goals park cleanly and resume once a human turn finishes.
+- **Software sleep vs. hardware rest:** Entering the nightly `02:00` sleep cycle pauses autonomous initiative while memory curation, dreaming, and persona review run; independently, the `ESP32-P4` relaxes the legs into low-power `Rest` during extended room quiet.
