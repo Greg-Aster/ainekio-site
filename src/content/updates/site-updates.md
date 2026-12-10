@@ -10,17 +10,17 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Running a 5 Hz CPU SubconsciousCore neural governor, promptless distilled LoRAs, direct 448×336 VLM pointing into MoGe-2, and ESP32-P4 jam-fuse OTA fixes."
-  location: "Ainekio OS, Body Control & V1/V2 Hardware"
-  updated: 2026-12-08
-  mileage: "5 Hz SubconsciousCore · OWLv2 retired · Promptless v6 LoRAs · P4 jam-fuse OTA"
-  section: "Retiring the LLM Active Operator and OWLv2 in favor of continuous 5 Hz neural autonomy, weight-driven LoRAs, direct vision pointing, and physical V1/V2 reliability."
-  nextStop: "Qualify extended unattended Full Auto sessions on physical V2 Kanzagroth with the updated v6 LoRAs and OTA firmware."
-  note: "Over December 3–8, we retired both the 9B LLM Active Operator and the transitional 1 Hz GRU for a 15M-parameter 5 Hz SubconsciousCore governor, dropped OWLv2 for direct 448×336 Qwen3.5 pointing into MoGe-2 (~3× faster, -944 MiB VRAM), moved system prompts and persona into distilled LoRAs, and shipped ESP32-P4 calibration jam-fuse OTA fixes alongside V1/V2 hardware updates."
+  status: "Running a 16 GB local weight-driven companion stack (5 Hz neural governor + promptless v6 LoRAs) while testing supervised Big Brother code self-repair locally."
+  location: "Ainekio OS, Local AI Stack & V1/V2 Hardware"
+  updated: 2026-12-10
+  mileage: "16 GB local mind · Promptless LoRAs · Big Brother tool & self-repair"
+  section: "Keeping companion identity and 1–2 s embodied responses 100% local in weights while repurposing Big Brother into an outside computer tool and supervised self-repair system."
+  nextStop: "Test Mixture-of-Experts + CPU offloading inside 16 GB VRAM and harden supervised local self-repair runs on V2 Kanzagroth."
+  note: "Following our December 3–8 shift to a 5 Hz neural governor, direct 448×336 MoGe-2 pointing, and promptless LoRA adapters, we outlined why renting cloud AI freezes a companion's evolving soul, what 16 GB home hardware unlocks and costs, and how Big Brother now operates strictly as an invoked tool and experimental self-repair mechanic."
   areas:
-    - label: "5 Hz SubconsciousCore & Promptless LoRAs"
-      status: "Live · 0% idle GPU · v6 adapters"
-      detail: "Replaced Active Operator and the 1 Hz GRU with a 15M-parameter 5 Hz CPU neural governor supporting parallel mid-walk greetings and park/resume, paired with single-line specialist headers, dynamic Persona LoRAs, and clean Kokoro speech normalization."
+    - label: "16 GB Local Mind & Self-Repair"
+      status: "1–2 s local GPU · Experimental repair"
+      detail: "Continuous 5 Hz neural cycle paired with promptless 9B and 0.8B LoRA adapters keeps evolving identity local, while Big Brother runs strictly as an invoked external tool and charter-guided terminal repair agent under observation."
     - label: "Direct 448×336 Vision & MoGe-2 Pointing"
       status: "OWLv2 retired · ~3× faster · -944 MiB VRAM"
       detail: "Switched sense_environment to direct Qwen3.5-9B 448×336 vision with 2D [x, y] pointing projected into MoGe-2 via Body Control pointRanges, backed by < 20 ms CPU frame-diff stall checks and multi-stage ground tracking."
@@ -28,6 +28,12 @@ current:
       status: "P4 jam-fuse OTA · V1 1.8 Hz gait · V2 leg guide"
       detail: "Fixed false ESP32-P4 calibration jam cutoffs via Wi-Fi OTA, retrained V1's 1.8 Hz neural gait, published the illustrated V2 Study-A leg assembly guide, streamlined Body Control startup, and added optional sandbox extras to simulator.ainek.io."
 entries:
+  - title: "Own your companion's soul: why cloud AI is a dead end for personal robots, and where self-improvement fits"
+    date: 2026-12-10
+    location: "Ainekio OS architecture, 16 GB local stack & Big Brother tooling"
+    mileage: "16 GB local mind · Cloud persona retired · Supervised self-repair"
+    summary: "Why Ainekio occupies a local, evolving niche in the AI landscape: how moving past prompted chatbots to trained LoRAs and a 5-per-second cycle broke cloud brains, what 16 GB home hardware costs and unlocks, and how Big Brother became a self-repair tool."
+    url: "/posts/2026-12-10-big-brother-local-minds-and-self-improvement/"
   - title: "Going promptless: moving system prompts and persona into LoRA weights"
     date: 2026-12-08
     location: "Ainekio OS LoRA stack & Kokoro voice pipeline"

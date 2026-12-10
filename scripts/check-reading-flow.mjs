@@ -94,6 +94,7 @@ const journalChain = [
   '2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing',
   '2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes',
   '2026-12-08-going-promptless-distilled-loras-and-clean-speech',
+  '2026-12-10-big-brother-local-minds-and-self-improvement',
   'project-overview',
 ]
 
