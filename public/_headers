@@ -16,8 +16,47 @@
 /gallery/*.mp4
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 
+/models/*.glb
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/models/*.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+
+/posts/*.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/posts/*.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/posts/*.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/posts/*.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/posts/*.mp4
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/posts/*.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+
+/posts/*.csv
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+
+/assets/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/photos/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/thumb/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 /social/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
 /pagefind/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+
+/favicon.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

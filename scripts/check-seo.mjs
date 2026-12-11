@@ -87,6 +87,10 @@ await check('_headers never marks HTML routes or unhashed gallery directories im
   assert.ok(galleryHtml, '_headers must explicitly configure /gallery/ HTML caching')
   assert.match(galleryHtml.headers, /max-age=0.*must-revalidate/i)
   for (const block of blocks) {
+    assert.ok(
+      (block.pattern.match(/\*/g) || []).length <= 1,
+      `Cloudflare Pages _headers allows at most one '*' splat per rule (found ${block.pattern})`
+    )
     if (/immutable/i.test(block.headers)) {
       assert.equal(
         block.pattern,
@@ -98,6 +102,17 @@ await check('_headers never marks HTML routes or unhashed gallery directories im
       block.pattern,
       '/gallery/*',
       'Avoid /gallery/* wildcard in _headers because Cloudflare Pages matches /gallery/ HTML'
+    )
+    assert.notEqual(
+      block.pattern,
+      '/posts/*',
+      'Avoid /posts/* wildcard in _headers because Cloudflare Pages matches /posts/<slug>/ HTML'
+    )
+  }
+  for (const requiredPattern of ['/models/*.glb', '/posts/*.webp', '/assets/*']) {
+    assert.ok(
+      blocks.some(block => block.pattern === requiredPattern),
+      `_headers missing static cache rule for ${requiredPattern}`
     )
   }
 })
