@@ -14,7 +14,7 @@ Ainekio bridges that gap with desktop 3D printing and commodity electronics:
 
 ## Three robot generations
 
-- **[Ainekio V1](/posts/ainekio-v1/)** — Compact 8-servo quadruped with vertical-knee clock-spring arms, concealed leg wiring, and an OLED face, built as an approachable entry point.
+- **[Ainekio V1](/posts/ainekio-v1/)** — Compact 8-servo quadruped with concealed clock-spring leg wiring and an OLED face, built as an approachable entry point that runs on standard 3-wire servos.
 - **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)** — Primary 650 g 12-servo floor robot walking on carpet with closed-loop four-bar legs, a chin camera, and an expressive color visor display.
 - **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)** — Heavy-duty 12-servo chassis designed to carry an onboard Radxa Q6A Linux computer and self-leveling crawler feet, currently live in the browser simulator while physical printing is queued.
 

@@ -1,15 +1,15 @@
 ---
-title: "V1 ESP32-S3 Controller Firmware Reference"
+title: "V1 Controller Firmware & Pinout Reference"
 published: 2026-08-27T09:15:00-07:00
-updated: 2026-11-28
-description: "Technical reference for Ainekio V1 controller firmware: portable C11 core, 50 Hz MCPWM servo engine, 59-expression SSD1306 OLED, OV3660 camera, I2S audio, dual-OTA rollback, ESP32-S3 GPIO table, and unified ESP32-P4 upgrade path."
+updated: 2026-12-10
+description: "Firmware architecture and pinout reference for Ainekio V1: ESP32-P4 on-chip 3-wire/4-wire neural walking and direct 8-channel ADC map, plus the archived ESP32-S3 MCPWM firmware and GPIO table."
 image: "/gallery/20260827_093218-960.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: true
 showToc: true
-tags: [Ainekio, V1, Firmware, ESP-IDF, ESP32-S3, FreeRTOS, Motion]
+tags: [Ainekio, V1, Firmware, ESP-IDF, ESP32-P4, ESP32-S3, FreeRTOS, Motion]
 category: "Physical Robot"
 draft: false
 lang: "en"
@@ -22,65 +22,76 @@ reading:
   related: ["ainekio-v1", "body-design-and-hardware", "v1-original-posts", "protocol-and-safety", "ainekio-v2"]
 ---
 
-On the eight-servo **[Ainekio V1](/posts/ainekio-v1/)** quadruped, a **Freenove `ESP32-S3-WROOM CAM`** (`N16R8`, dual-core `160 MHz` Xtensa LX7, `16 MiB` flash, `8 MiB` octal PSRAM) drives eight `MG90S` servos, an `OV3660` parallel camera, full-duplex `16 kHz` I2S audio (`INMP441` mic + `MAX98357A` speaker amp), and a `0.96"` `SSD1306` OLED face display (**59 expressions**). **[Ainekio OS](/posts/ainekio-os/)** handles conversation, memory, and planning over Wi-Fi while the `ESP32-S3` firmware validates `protocol-v1` commands and owns local safety. *(For the 12-servo `ESP32-P4` stack, see [Protocol & Safety](/posts/protocol-and-safety/) and [Ainekio V2](/posts/ainekio-v2/).)*
+Firmware for **[Ainekio V1](/posts/ainekio-v1/)** handles real-time servo pulses, IMU sensing, 59 OLED facial expressions, camera capture, 16 kHz audio, and local safety watchdogs while **[Ainekio OS](/posts/ainekio-os/)** manages conversation and memory over Wi-Fi.
 
-When asked to `"wave"`, the V1 controller checks battery and lease state in its portable C11 core, applies per-joint trim (`±30°`) and min/max angle clamps, steps all eight `MCPWM` channels through the stored `.amot` clip, captures a correlated post-action `OV3660` JPEG still, and only then emits the final `done` receipt—keeping emergency `stop` and disconnect watchdogs independent of media traffic.
+This reference covers both V1 firmware targets in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot): the active **`ESP32-P4`** controller (`Slave/firmware/esp32p4-wifi6`) and the archived **`ESP32-S3`** carpet prototype (`Slave/firmware/esp32s3`). For shared `protocol-v1` lease rules and jam cutoffs across V2 and V3, see [Protocol & Safety](/posts/protocol-and-safety/).
 
-## Portable C11 `ainekio_core` & `MCPWM` motion engine
+---
 
-V1 splits its **ESP-IDF v5.5.4** codebase in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) into two strict layers:
+## 1. Active `ESP32-P4` firmware and 3-wire / 4-wire neural control
 
-1. **`Slave/software/core` (host-tested C11):** Owns `protocol-v1` validation, state lifecycles, command leases, per-joint calibration, `.amot` / `motion_plan_v1` interpolation, and battery thresholds (`7.2 V` warn / `7.0 V` motion refusal / `6.8 V` critical) with zero FreeRTOS or ESP-IDF headers.
-2. **`Slave/firmware/esp32s3/components/ainekio_platform`:** Owns FreeRTOS tasks, Wi-Fi and single-socket `protocol-v1` WebSocket transport, `MCPWM` timers, `OV3660` DVP camera, `SSD1306` OLED, full-duplex I2S audio, `LittleFS` / `SPIFFS` / `SD_MMC`, SoftAP provisioning, and dual-slot OTA.
+V1's active firmware builds from the shared `ESP32-P4` tree (`body_v1.c`) onto a `Waveshare ESP32-P4-WIFI6` board paired with an `ESP32-C6` Wi-Fi 6 coprocessor:
 
-Eight hardware **`MCPWM`** channels generate `50 Hz` servo pulses (`732–2500 µs`, `1500 µs` = `90°` neutral, staggered in `20 ms` steps at boot) so servo timing never collides with the camera's `LEDC` `XCLK` timer. Both the **38 stored `.amot` assets** (`3` postures, `5` gaits, `8` timed `45°/90°/180°` open-loop turns, and `22` gestures) and dynamic **`motion_plan_v1`** plans (`1–32` keyframes, `≤ 20 s`) pass through the same clamp and instant-preemption pipeline.
+- **On-chip 1.8 Hz neural gait (`v1-microduck-p4`):** Runs a compiled 53.7 KB `int8` walking policy directly on the microcontroller at 50 Hz. Because training masks out joint feedback in half of all episodes, standard **3-wire servo builds** walk using the 208 Hz `GY-LSM6DS3` IMU, commanded action history, and the 1.8 Hz phase clock.
+- **Optional 8-channel direct ADC feedback (no mux):** Because V1 has eight joints rather than twelve, optional **4th-wire potentiometer leads** wire straight into eight native `ESP32-P4` ADC pins instead of an external analog multiplexer. When present, 4th-wire readings feed the policy directly and enable shaft-arrival checks, stall detection, and per-joint thermal cutoff.
+- **Vision, OLED face, and wake word:** Drives the 0.96-inch `128 × 64` `SSD1306` OLED (59 expressions, 303 frames), captures `Arducam B0066` (`OV5647`) MIPI-CSI stills, and streams 16 kHz audio through the onboard `ES8311` codec with on-device `microWakeWord` detection.
+
+### V1 `ESP32-P4` joint and bus pinout
+
+Signed model joint limits span `-45° to +45°` on the hips and `-15° to +115°` on the knees around the `0°` standing pose, calibrated per joint in NVS.
+
+| Joint / Bus | Function | `PCA9685` / Bus Pin | Optional 4th-Wire Direct ADC |
+| --- | --- | --- | --- |
+| **`J0` (`R1`)** | Front-right hip sweep | `PCA9685` `CH0` (`0x40`) | `ADC1_CH4` (`GPIO20`) |
+| **`J1` (`R2`)** | Rear-right hip sweep | `PCA9685` `CH1` (`0x40`) | `ADC1_CH5` (`GPIO21`) |
+| **`J2` (`L1`)** | Front-left hip sweep | `PCA9685` `CH2` (`0x40`) | `ADC1_CH6` (`GPIO22`) |
+| **`J3` (`L2`)** | Rear-left hip sweep | `PCA9685` `CH3` (`0x40`) | `ADC1_CH7` (`GPIO23`) |
+| **`J4` (`R4`)** | Rear-right vertical knee | `PCA9685` `CH4` (`0x40`) | `ADC2_CH0` (`GPIO49`) |
+| **`J5` (`R3`)** | Front-right vertical knee | `PCA9685` `CH5` (`0x40`) | `ADC2_CH1` (`GPIO50`) |
+| **`J6` (`L3`)** | Front-left vertical knee | `PCA9685` `CH6` (`0x40`) | `ADC2_CH2` (`GPIO51`) |
+| **`J7` (`L4`)** | Rear-left vertical knee | `PCA9685` `CH7` (`0x40`) | `ADC2_CH3` (`GPIO52`) |
+| **`I2C1` (Servo PWM)** | `Adafruit PCA9685` 50 Hz driver | `SDA = GPIO2`, `SCL = GPIO3`, `OE = GPIO4` | — |
+| **`I2C0` (IMU & Audio)** | `GY-LSM6DS3` (`0x6A`) + `ES8311` codec | `SDA = GPIO7`, `SCL = GPIO8` | — |
+| **OLED Display** | 0.96-inch `SSD1306` (`128 × 64`, `0x3C`) | `SCL = GPIO26`, `SDA = GPIO27` | Kept clear of `GPIO20–23` `ADC1` |
+
+---
+
+## 2. Archived `ESP32-S3` carpet prototype firmware
+
+Our Summer 2026 physical carpet build ran **ESP-IDF v5.5.4** on a Freenove `ESP32-S3-WROOM CAM` (`N16R8`), split into two strict layers:
+
+1. **Portable C11 core (`Slave/software/core`):** Validates `protocol-v1` payloads, tracks command leases, applies per-joint trims (±30°) and travel clamps, interpolates `.amot` and `motion_plan_v1` keyframes, and formats battery warnings with zero RTOS dependencies.
+2. **`ESP32-S3` platform layer (`ainekio_platform`):** Runs FreeRTOS tasks, Wi-Fi and WebSocket transport, eight hardware `MCPWM` servo channels, `OV3660` camera capture, `SSD1306` OLED rendering, full-duplex I2S audio, SoftAP setup, and dual-slot OTA rollback.
 
 <figure className="my-6">
   <video controls playsinline preload="none" width="1280" height="720" poster="/gallery/early-bench-poster.webp" className="w-full rounded-xl">
     <source src="/gallery/early-bench.mp4" type="video/mp4" />
     <a href="/gallery/early-bench.mp4">Download July 29, 2026 V1 electronics and servo bench bring-up video (MP4)</a>
   </video>
-  <figcaption>July 29, 2026 workbench bring-up of the initial V1 <code>ESP32-S3</code> firmware, <code>MCPWM</code> servo channels, and <code>0.96"</code> <code>SSD1306</code> OLED face before final chassis assembly.</figcaption>
+  <figcaption>July 29, 2026 workbench bring-up of the initial V1 <code>ESP32-S3</code> firmware, <code>MCPWM</code> servo channels, and 0.96-inch <code>SSD1306</code> OLED face before chassis assembly.</figcaption>
 </figure>
 
-## `OV3660` vision, 59 `SSD1306` OLED expressions, and I2S audio
-
-- **Manual-exposure `OV3660` stills before `done`:** Delivered Freenove `N16R8` boards ship with an **`OV3660`** sensor. Firmware captures `XGA` (`1024 × 768`, JPEG `q=10`) stills using a manual **`72`-line (`~1/60 s`) indoor exposure profile** (`gainceiling=2x`) to prevent motion blur, transmitting correlated post-action frames (`0x02` binary WebSocket prefix) before sending the motion's `done` receipt.
-- **`59` `SSD1306` OLED expressions (`303` frames) & `GPIO43` handoff:** Because free pins are scarce, the `0.96"` `128 × 64` OLED (`0x3C`) uses `GPIO0` (`SDA`) and `GPIO43` (`SCL` / `UART0 TX`). After early boot logs finish, firmware hands `GPIO43` to `400 kHz` I2C—automatically reverting to `UART0` logging if no `0x3C` panel responds. Onboard `LittleFS` stores **59 1-bit animated expressions (`303` frames)** with idle blinking and a speech mouth overlay, matching V2's full expression vocabulary over `protocol-v1`.
-- **Full-duplex `16 kHz` I2S audio & neural VAD:** Assigning `GPIO19/20` to the `INMP441` mic and `MAX98357A` speaker amp trades native USB-OTG (`D-/D+`) for clean digital audio while keeping the board's `CH343` USB-UART port for flashing. Incoming audio runs through Espressif's **`vadnet1_medium`** neural VAD (loaded from `/srmodels` `SPIFFS` with a `200 ms` PSRAM pre-roll ring; see [Listening & Speech](/posts/voice-loop/)).
+- **Non-colliding `MCPWM` servo drive:** Eight hardware `MCPWM` timers generate 50 Hz pulses (732–2500 µs, staggered in 20 ms steps at boot) so motor timing never collides with the camera clock. Stored `.amot` clips (3 stances, 5 gaits, 8 timed open-loop turns, and 22 gestures) and live 1-to-32 keyframe plans share the same instant `stop` preemption path.
+- **Post-action `OV3660` stills before `done`:** Firmware captures `1024 × 768` JPEG stills with a fixed ~1/60 s indoor exposure to prevent motion blur, transmitting the verification photo over the WebSocket before emitting the final `done` receipt.
+- **`GPIO43` OLED handoff and 16 kHz I2S audio:** After early boot logs finish, firmware hands `GPIO43` (`UART0 TX`) over to 400 kHz I2C for the `SSD1306` OLED, reverting to serial logging if no display responds. Assigning `GPIO19/20` to the `INMP441` mic and `MAX98357A` amp provides clean 16 kHz voice streaming with on-chip neural voice-activity detection ([Listening & Speech](/posts/voice-loop/)).
+- **SoftAP setup and dual-OTA rollback:** Unprovisioned boards host a WPA2 `Ainekio-Setup` portal (`192.168.4.1`) that stores Wi-Fi credentials in a separate NVS namespace from servo trims. The 16 MiB flash splits into two 3 MiB OTA slots, 9.375 MiB LittleFS for faces and motions, and 512 KiB SPIFFS for voice detection; new OTA images roll back automatically unless they complete an authenticated gateway handshake.
 
 <figure className="my-6">
-  <img src="/posts/ainekio-v1/v1-esp32s3-firmware-architecture.webp" alt="Architecture diagram of Ainekio V1's ESP32-S3 controller firmware showing the 16 MiB flash and 8 MiB octal PSRAM layout, portable C11 ainekio_core, isolated MCPWM/LEDC/I2C/I2S hardware timers, and the Scene 'v1' ESP32-P4 4-wire clock-spring closed-loop upgrade path." width="3200" height="1920" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Ainekio V1 controller firmware architecture: <code>16 MiB</code> flash &amp; <code>8 MiB</code> PSRAM layout (left), portable C11 <code>ainekio_core</code> and non-colliding hardware buses (center), and <code>protocol-v1</code> parity with the <code>ESP32-P4</code> upgrade path (right).</figcaption>
+  <img src="/posts/ainekio-v1/v1-esp32s3-firmware-architecture.webp" alt="Architecture diagram of Ainekio V1 controller firmware showing the 16 MiB flash and 8 MiB octal PSRAM layout, portable C11 core, isolated MCPWM/LEDC/I2C/I2S hardware timers, and the ESP32-P4 clock-spring upgrade path." width="3200" height="1920" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>V1 firmware architecture: 16 MiB flash and 8 MiB PSRAM layout on S3 (left), portable C11 core and hardware buses (center), and <code>protocol-v1</code> parity with the <code>ESP32-P4</code> target (right).</figcaption>
 </figure>
 
-## Unified `ESP32-P4` upgrade path
+### Archived `ESP32-S3 N16R8` GPIO map
 
-Alongside the `ESP32-S3` floor firmware above, `Slave/firmware/esp32p4-wifi6` compiles across all three Ainekio bodies from one shared codebase:
+> **Warning:** This GPIO table applies **only** to the Summer 2026 Freenove `ESP32-S3 N16R8` prototype ([`pin_map.h`](https://github.com/Greg-Aster/Ainekio-bot/blob/main/Slave/firmware/esp32s3/components/ainekio_platform/include/ainekio/platform/pin_map.h)). Do **not** use these pin numbers on `Waveshare ESP32-P4-WIFI6` builds—use the `ESP32-P4` table in Section 1 above (or [V2 Hardware & Pinout](/posts/ainekio-v2/) for 12-servo V2).
 
-- **V1 `ESP32-P4` target (`body_v1.c`):** Pairs `PCA9685` servo PWM, `GY-LSM6DS3` IMU, and the `0.96"` `SSD1306` OLED (`SCL=GPIO26`, `SDA=GPIO27`) with **8 direct `ESP32-P4` ADC channels** (`GPIO20–23` + `GPIO49–52`, no analog mux needed) routed through `Frame8`'s under-arm 4-wire clock-springs, plus `microWakeWord` audio and neural gait support in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v1).
-- **V2 & V3 targets:** The same firmware tree also builds the 12-servo targets for **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)** and **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)**.
-
-## SoftAP provisioning, `16 MiB` flash layout & dual-OTA rollback
-
-On an unprovisioned boot, V1 hosts a WPA2 **`Ainekio-Setup`** SoftAP (`192.168.4.1`) with a per-device key, saving Wi-Fi credentials in A/B `NVS` namespaces so network resets never erase servo trims or battery constants.
-
-Flash (`16 MiB`) is split into **two `3 MiB` OTA slots (`ota_0` / `ota_1`)**, **`9.375 MiB` `LittleFS` (`/assets`)**, and **`512 KiB` `SPIFFS` (`/srmodels`)**, backed by optional 1-bit `SD_MMC` rolling CRC logs on microSD. Every newly flashed OTA image remains tentative until it completes an authenticated `protocol-v1` gateway handshake, rolling back automatically on a bad boot.
-
-## V1 `ESP32-S3 N16R8` GPIO & peripheral map
-
-> **Warning:** This GPIO table applies **only** to the V1 Freenove `ESP32-S3 N16R8` build. Do **not** copy these pin numbers onto the V2 `Waveshare ESP32-P4-WIFI6` body (see [V2 Hardware & Pinout](/posts/ainekio-v2/)).
-
-Verified against **ESP-IDF v5.5.4 on `ESP32-S3 N16R8`** in [`pin_map.h`](https://github.com/Greg-Aster/Ainekio-bot/blob/main/Slave/firmware/esp32s3/components/ainekio_platform/include/ainekio/platform/pin_map.h) and the September 2, 2026 [ESP32-S3 Build Reference](https://docs.google.com/document/d/1JZMMG3J96v6cnw2YupPp9OF9fiw0H4j0tS8t8fsplJk/edit):
-
-| V1 Subsystem | `ESP32-S3` GPIOs | Notes |
+| V1 `ESP32-S3` Subsystem | `ESP32-S3` GPIOs | Notes |
 | --- | --- | --- |
-| Eight `MG90S` servos (`MCPWM` `50 Hz`) | `1`, `2`, `14`, `21` (hips `R1,R2,L1,L2`) · `47`, `48`, `45`, `46` (knees `R4,R3,L3,L4`) | `732–2500 µs`; remapped off `GPIO33/34` |
-| `0.96"` `SSD1306` OLED (`I2C` `400 kHz`) | `SDA 0`, `SCL 43` (`0x3C`) | Runtime handoff from `UART0 TX` (`GPIO43`) |
-| `OV3660` DVP camera | `XCLK 15`, `SIOD 4`, `SIOC 5`, `D0–D7: 11,9,8,10,12,18,17,16`, `VSYNC 6`, `HREF 7`, `PCLK 13` | `XGA` `1024×768` JPEG `q=10`, `72`-line exposure |
-| `INMP441` mic & `MAX98357A` amp (`I2S`) | `DIN 19`, `DOUT 20`, `BCLK 41`, `WS 42` | `16 kHz` mono PCM; trades native USB-OTG `D-/D+` |
-| `2S` Battery voltage divider (`ADC1`) | `3` | `100 kΩ / 47 kΩ` (`7.2 V / 7.0 V / 6.8 V` alerts) |
-| microSD slot (`SD_MMC` 1-bit) | `CMD 38`, `CLK 39`, `DAT0 40` | Optional rolling CRC diagnostic logs |
-| Octal PSRAM (internal, reserved) | `33–37` | `8 MiB` @ `80 MHz` — reserved; do not use for GPIO |
-
-**Related V1 references:** [Ainekio V1 Systems Guide](/posts/ainekio-v1/) · [V1 Body & Hardware BOM](/posts/body-design-and-hardware/) · [July 2026 Early Planning Notes](/posts/v1-original-posts/)
+| **Hip servos (`R1, R2, L1, L2`)** | `GPIO1`, `GPIO2`, `GPIO14`, `GPIO21` | Hardware `MCPWM` (50 Hz, 732–2500 µs) |
+| **Knee servos (`R4, R3, L3, L4`)** | `GPIO47`, `GPIO48`, `GPIO45`, `GPIO46` | Remapped off `GPIO33/34` to avoid octal PSRAM |
+| **0.96-inch `SSD1306` OLED (`I2C`)** | `SDA = GPIO0`, `SCL = GPIO43` (`0x3C`) | Runtime handoff from `UART0 TX` at 400 kHz |
+| **`OV3660` DVP camera** | `XCLK 15`, `SIOD 4`, `SIOC 5`, `D0–D7: 11,9,8,10,12,18,17,16`, `VSYNC 6`, `HREF 7`, `PCLK 13` | `1024 × 768` JPEG (`q=10`), 72-line (~1/60 s) exposure |
+| **`INMP441` mic & `MAX98357A` amp** | `DIN 19`, `DOUT 20`, `BCLK 41`, `WS 42` | 16 kHz mono I2S PCM; keeps `CH343` USB-UART active |
+| **2S battery voltage divider** | `GPIO3` (`ADC1`) | `100 kΩ / 47 kΩ`; warning-only telemetry (`7.2 V` recovered, `7.0 V` low, `6.8 V` critical—never blocks motion) |
+| **microSD slot (`SD_MMC` 1-bit)** | `CMD 38`, `CLK 39`, `DAT0 40` | Optional rolling CRC diagnostic logs |
+| **Octal PSRAM (internal)** | `GPIO33–37` | 8 MiB @ 80 MHz — reserved internally; do not wire |

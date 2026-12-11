@@ -1,15 +1,15 @@
 ---
 title: "V1 Eight-Servo Body & Hardware Reference"
 published: 2026-08-27T09:30:00-07:00
-updated: 2026-11-28
-description: "Mechanical, CAD, power, and bill-of-materials reference for the eight-servo Ainekio V1 quadruped: ESP32-S3 floor build, Frame8 vertical-knee CAD, clock-spring wire routing, and dual-buck 2S power isolation."
+updated: 2026-12-10
+description: "Mechanical CAD, bill of materials, clock-spring leg assembly, and 2S power isolation reference for the eight-servo Ainekio V1 quadruped."
 image: "/gallery/20260827_093250-960.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: true
 showToc: true
-tags: [Ainekio, V1, CAD, Blender, Hardware, 3D Printing, ESP32-S3]
+tags: [Ainekio, V1, CAD, Blender, Hardware, 3D Printing, ESP32-P4, ESP32-S3]
 category: "Physical Robot"
 draft: false
 lang: "en"
@@ -22,59 +22,56 @@ reading:
   related: ["ainekio-v1", "controller-firmware", "v1-original-posts", "v1-v2-comparison"]
 ---
 
-**Ainekio V1** is an eight-degree-of-freedom (`4 legs × 2 DOF`) spider-stance quadruped built around a **Freenove `ESP32-S3-WROOM CAM`** (`N16R8`) and eight **`MG90S`** micro servos, with a modernized **`Frame8`** CAD assembly that upgrades the legs and moves the body controller to a unified **`ESP32-P4`**. Each corner leg uses an inboard hip-yaw servo (`R1, R2, L1, L2`) sweeping an upper `R2V10` arm horizontally and a knee-pitch servo (`R4, R3, L3, L4`) lifting the lower leg vertically. For the interactive 3D viewer, full systems overview, and software loop, start with the **[Ainekio V1 Systems Guide](/posts/ainekio-v1/)**.
+This reference covers the mechanical frame, clock-spring leg hardware, bill of materials, and 2S power wiring for **Ainekio V1**. For the interactive 3D CAD viewer, system architecture, and neural walking benchmarks, start with the **[Ainekio V1 Systems Guide](/posts/ainekio-v1/)**.
 
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure>
     <img src="/gallery/20260827_093221-960.webp" alt="Three-quarter floor view of the physical August 2026 Ainekio V1 prototype showing its printed red frame, black servo brackets, front OLED and camera housing, and jumper harness." width="911" height="1214" loading="lazy" />
-    <figcaption>Physical August 2026 V1 prototype on carpet: printed red frame, black servo brackets, front <code>0.96"</code> <code>SSD1306</code> OLED, and <code>OV3660</code> camera box.</figcaption>
+    <figcaption>Physical August 2026 V1 prototype on carpet with its 0.96-inch OLED face and front camera housing.</figcaption>
   </figure>
   <figure>
     <img src="/gallery/20260827_092219-960.webp" alt="Wide spider-stance floor photo of the August 2026 Ainekio V1 eight-servo build showing all four 2-DOF corner legs extended horizontally." width="960" height="720" loading="lazy" />
-    <figcaption>Extended spider-stance floor geometry on the August 2026 8-servo build, showing full horizontal hip sweep across all four 2-DOF corner brackets.</figcaption>
+    <figcaption>Extended spider-stance floor geometry showing full horizontal hip sweep across all four two-joint legs.</figcaption>
   </figure>
 </div>
 
-## Mechanical structure & `Frame8` CAD evolution
+## 1. Chassis, vertical-knee arms, and clock-springs
 
-Modeled in Blender and tracked in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot), V1's printed enclosure evolved from `FrameV1` through `Frame6`, `Frame7`, and `Frame8` alongside `Bottom-Housing1`, `oled-box1`, `R2V10` upper arms, under-arm clock-springs, sculpted lower legs, and internal board mounts (`Board-hold1..3`).
+Tracked in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot), V1 pairs a 122 × 92 mm central hull with four corner legs splayed at 45° diagonals (174.8 × 155.5 × 84.1 mm standing envelope, 56.7 mm standing hip height). Estimated assembled mass from CAD volumes and part datasheets is **~376 g** (270 g torso, four 22 g upper arms, and four 4.5 g lower blades; physical scale measurement of the `ESP32-P4` assembly is pending).
 
-- **Summer 2026 `ESP32-S3` floor build (open-loop):** Wired all eight `MG90S` signal leads directly to `ESP32-S3` `MCPWM` pins and played 38 stored `.amot` keyframe clips (`walk_forward`, `walk_backward`, turns, and 22 gestures). Because this first physical build carries neither an IMU nor potentiometer feedback, its `45°`, `90°`, and `180°` turns are open-loop timed estimates sensitive to carpet friction and battery voltage.
-- **Stationary vertical-knee `R2V10` arms & sculpted lower legs:** The updated **`Scene 'v1'`** CAD (`174.8 × 155.5 × 84.1 mm` neutral envelope) squares off each upper arm (`36.17 × 36.17 × 37.50 mm`) and mounts the knee `MG90S` stationarily inside it so only the `4.5 g` spiked lower leg (`39.30 × 5.30 × 79.17 mm`) swings—keeping knee wiring stationary and leaving only Hip-Z as a moving cable pivot ([Don't Skip Leg Day, Bro](/posts/2026-11-28-dont-skip-leg-day-bro/)). Four **`683ZZ`** counter-bearings support the hip axes.
-- **Concentric under-arm clock-springs:** Replaces earlier airborne wire arches and snap-clips with a three-part rotary clock-spring beneath each hip (`Rotor Cup`, `Snout Stator`, and a coiled `4-Wire Spiral Harness` carrying `PWM + 5V + GND + 4th-wire ADC` so hip sweep winds internally without snagging).
-- **`Frame8` top cap & `ESP32-P4` internal deck:** A lowered top shell with four corner clock-spring clearance bays seats over a deepened `Frame7` hull, fitting the `Waveshare ESP32-P4-WIFI6`, `Adafruit PCA9685`, 8× direct 4th-wire ADC sense leads (`J0–J7`), `GY-LSM6DS3` IMU, `Arducam B0066` CSI camera, `20 × 30 mm` speaker cradle, dual `2S 14500` flank packs, master rocker switch, and `Mini560` buck.
+- **Stationary vertical-knee arms:** Each squared upper arm holds its knee `MG90S` servo fixed vertically inside the bracket so only the 4.5 g spiked lower blade swings ([Don't Skip Leg Day, Bro](/posts/2026-11-28-dont-skip-leg-day-bro/)). Keeping the knee motor still lowers distal leg inertia and leaves the hip as the only joint that flexes a wire.
+- **Bearings and under-arm clock-springs:** All four hip axes ride on `683ZZ` counter-bearings above a concentric three-part rotary clock-spring (rotor cup on the arm, stationary snout stator on the hip servo, and an internal coiled harness).
+- **3-wire or 4-wire servo routing:** The internal clock-spring channel accepts either standard 3-wire `MG90S` leads (`PWM`, `5V`, `GND`) or a 4-conductor harness adding an internal potentiometer wiper lead for direct `ESP32-P4` ADC sensing.
+- **Enclosed `ESP32-P4` deck:** A scalloped top cap with four corner clock-spring clearance bays closes over the `Waveshare ESP32-P4-WIFI6`, `PCA9685` PWM driver, `GY-LSM6DS3` IMU, front `Arducam B0066` camera, 20 × 30 mm speaker cradle, dual `2S 14500` flank battery bays, master rocker switch, and `Mini560` 5 V buck.
 
 <figure className="my-6">
-  <img src="/posts/ainekio-v1/v1-frame8-orthographic-sheet.webp" alt="Four-view orthographic Blender CAD sheet of Ainekio V1 (Scene 'v1') showing Top, Front, Right Side, and Bottom Underside elevations with Frame8 clock-spring bays, 84.1 mm neutral height, 2S 14500 flank vents, and 4x 683ZZ hip counter-bearings." width="1600" height="1080" loading="lazy" />
-  <figcaption>Four-view orthographic CAD sheet of <code>Scene 'v1'</code> (<code>174.8 × 155.5 × 84.1 mm</code>): <code>Frame8</code> clock-spring clearance bays (top), front <code>SSD1306</code> + <code>B0066</code> CSI mount (front), <code>2S 14500</code> flank vents (side), and <code>4× 683ZZ</code> hip counter-bearings (underside).</figcaption>
+  <img src="/posts/ainekio-v1/v1-frame8-orthographic-sheet.webp" alt="Four-view orthographic CAD sheet of Ainekio V1 showing Top, Front, Right Side, and Bottom Underside elevations with corner clock-spring bays, 84.1 mm neutral height, 2S 14500 flank vents, and 4x 683ZZ hip counter-bearings." width="1600" height="1080" loading="lazy" />
+  <figcaption>Four-view orthographic CAD sheet (174.8 × 155.5 × 84.1 mm): corner clock-spring bays (top), front <code>SSD1306</code> OLED and <code>Arducam B0066</code> mount (front), 2S 14500 flank vents (side), and four <code>683ZZ</code> hip counter-bearings (underside).</figcaption>
 </figure>
 
-## Complete V1 bill of materials
+## 2. Complete V1 bill of materials
 
-Compiled from `docs/v1-8servo/SPECIFICATIONS.md`, the September 2, 2026 [ESP32-S3 Build & Firmware Reference](https://docs.google.com/document/d/1JZMMG3J96v6cnw2YupPp9OF9fiw0H4j0tS8t8fsplJk/edit), and the `Scene 'v1'` CAD assembly:
+The table below lists the active `ESP32-P4` hardware target alongside the Summer 2026 `ESP32-S3` carpet prototype (documented in the September 2, 2026 [ESP32-S3 Build Reference](https://docs.google.com/document/d/1JZMMG3J96v6cnw2YupPp9OF9fiw0H4j0tS8t8fsplJk/edit)).
 
-| Subsystem | Documented V1 Part & Specification |
-| --- | --- |
-| **Body controller** | **Summer 2026 S3 build:** Freenove `ESP32-S3-WROOM CAM` (`FNK0085`, `N16R8`: dual-core `160 MHz` Xtensa LX7, `16 MiB` flash, `8 MiB` octal PSRAM) · **`Frame8` CAD:** `Waveshare ESP32-P4-WIFI6` + `Adafruit PCA9685` (`I2C1 + OE`) + `GY-LSM6DS3` IMU (`I2C0`) |
-| **Joint actuators & bearings (8 DOF)** | 8× **`MG90S`** metal-gear micro servos (`4 legs × 2 DOF`: `R1, R2, L1, L2` hip yaw + `R4, R3, L3, L4` knee pitch; `50 Hz`, `732–2500 µs`), paired in `Frame8` CAD with `4× 683ZZ` hip counter-bearings, concentric under-arm 4-wire clock-springs, and 8× 4th-wire `J0–J7` feedback leads |
-| **Face display** | **`0.96"` `SSD1306`** I2C monochrome OLED (`128 × 64`, `0x3C`) displaying `59` 1-bit expressions (`303` frames) plus idle blink and speech mouth overlays |
-| **Camera** | Delivered **`OV3660`** DVP parallel camera (`XGA` `1024 × 768` JPEG `q=10`, manual `~1/60 s` indoor exposure; superseded early `OV2640` notes; **`Arducam B0066`** MIPI-CSI in `Frame8` CAD) |
-| **Audio** | External **`INMP441`** I2S MEMS microphone + **`MAX98357A`** I2S Class-D amplifier driving an **`8 Ω 2 W`** cavity speaker (`16 kHz` full-duplex; `20 × 30 mm` speaker cradle in `Frame8` CAD) |
-| **Battery & USB-C charging** | **Sea Jump `2S` (`7.4 V` nom / `8.4 V` full) `1000 mAh` `10C`** Li-ion pack (`2× 14500`, `SM-3P`; dual flank packs in `Frame8` CAD) + **`HiLetgo 2S`** USB-C boost charger + master rocker switch (`KCD1`) |
-| **`5 V` power rails** | **S3 build:** 2× `MINI560 PRO` `5 V / 5 A` buck converters (Buck #1 + `1000 µF` bulk cap for 8 servos; Buck #2 for `ESP32-S3` logic & `MAX98357A` audio) · **`Frame8` CAD:** `Mini560` `5 V / 5 A` buck feeding `PCA9685` |
-| **Battery sense & storage** | **`100 kΩ / 47 kΩ`** voltage divider into `GPIO3` (`ADC1` on S3) + `9.375 MiB` `LittleFS` (`/assets`), `512 KiB` `SPIFFS` (`vadnet1_medium`), and 1-bit `SD_MMC` rolling CRC logs |
+| Subsystem | Active `ESP32-P4` V1 Target | Summer 2026 `ESP32-S3` Carpet Prototype |
+| --- | --- | --- |
+| **Body controller** | `Waveshare ESP32-P4-WIFI6` (dual-core 360 MHz RISC-V + onboard `ESP32-C6` Wi-Fi 6, 32 MB flash, 32 MB PSRAM) | Freenove `ESP32-S3-WROOM CAM` (`FNK0085`, `N16R8`, dual-core 160 MHz, 16 MiB flash, 8 MiB PSRAM) |
+| **Servo driver & IMU** | `Adafruit PCA9685` 16-ch PWM driver (`I2C1`) + `GY-LSM6DS3` 6-axis IMU (`I2C0`, 208 Hz) | 8× direct `ESP32-S3` `MCPWM` pins; no onboard IMU |
+| **Actuators & mechanics** | 8× `MG90S` metal-gear micro servos (standard 3-wire or optional 4th-wire pot tap), 4× `683ZZ` hip bearings, under-arm rotary clock-springs | 8× unmodified 3-wire `MG90S` servos in open-wire two-axis brackets |
+| **Joint position sense** | Optional: 8 direct `ESP32-P4` ADC channels (`GPIO20–23`, `GPIO49–52`; no analog multiplexer) | None (open-loop keyframe playback) |
+| **Face display** | 0.96-inch `SSD1306` monochrome I2C OLED (`128 × 64`, `0x3C`, 59 expressions / 303 frames) | Same 0.96-inch `SSD1306` I2C OLED (`128 × 64`, `0x3C`, 59 expressions) |
+| **Front camera** | `Arducam B0066` (`OV5647`) MIPI-CSI camera | `OV3660` DVP parallel camera (`1024 × 768` JPEG, ~1/60 s indoor exposure) |
+| **Audio & wake word** | Onboard `ES8311` codec + `NS4150B` amp + 20 × 30 mm 8 Ω 2 W speaker + `microWakeWord` | `INMP441` I2S MEMS mic + `MAX98357A` I2S Class-D amp + 8 Ω 2 W speaker |
+| **Battery & charging** | Sea Jump 2S (`7.4 V` nom / `8.4 V` full) 1000 mAh 10C Li-ion (`2× 14500`, dual flank bays) + `HiLetgo 2S` USB-C boost charger + `KCD1` master rocker switch | Single 2S 1000 mAh `14500` Li-ion pack + `HiLetgo 2S` USB-C charger + master rocker switch |
+| **5 V power regulation** | Separate 5 V buck rails for the `PCA9685` servo bus (`Mini560` 5 V / 5 A + 1000 µF bulk capacitor) and electronics logic on common ground | Two `MINI560 PRO` 5 V / 5 A bucks (Buck #1 + 1000 µF cap for servos; Buck #2 for `ESP32-S3` logic and audio) |
+| **Storage** | Onboard microSD slot + internal LittleFS and NVS | Internal LittleFS + SPIFFS + optional 1-bit `SD_MMC` microSD log slot |
 
-Notably, the **`1000 mAh` `2S` `14500`** pack replaced an earlier `2600 mAh` `18650` shopping-list proposal that proved too bulky for the V1 hull cavity.
+The compact 2S `14500` pack replaced an early July 2026 `18650` shopping-list draft that was too wide to fit inside the V1 hull.
 
-## V1 wiring & power isolation
+## 3. Power isolation and battery telemetry
 
-The authoritative `ESP32-S3` pin map lives in [`Slave/firmware/esp32s3/components/ainekio_platform/include/ainekio/platform/pin_map.h`](https://github.com/Greg-Aster/Ainekio-bot/blob/main/Slave/firmware/esp32s3/components/ainekio_platform/include/ainekio/platform/pin_map.h). Because `GPIO33–37` are occupied internally by octal PSRAM on the `N16R8` module, early provisional `GPIO33/34` servo pins were retired in favor of `GPIO47/48`; see the [V1 ESP32-S3 Firmware Reference](/posts/controller-firmware/) for the complete GPIO table.
+Eight `MG90S` servos reversing together draw sharp current spikes that will brown out Wi-Fi or camera DMA if motors and logic share a single regulator. V1 therefore splits its 2S battery output across separate 5 V buck rails for the servo bus (buffered by a 1000 µF bulk capacitor) and the controller electronics, tied together at a single common ground.
 
-Splitting `2S` battery power across **two separate `MINI560 PRO` `5 V / 5 A` buck regulators** (common ground, with a `1000 µF` bulk capacitor across the servo bus) prevented simultaneous 8-servo stall spikes from browning out the `ESP32-S3` during Wi-Fi bursts or camera capture. Battery telemetry sampled through the `100 kΩ / 47 kΩ` divider on `GPIO3` warns at `7.2 V`, refuses new motion commands below `7.0 V`, and flags a critical alert at `6.8 V`, relying on the pack's inline BMS and master rocker switch for hard cutoff.
+On the `ESP32-S3` build, a `100 kΩ / 47 kΩ` voltage divider into `GPIO3` reports warning-only pack voltage telemetry (`7.2 V` recovered, `7.0 V` low warning, and `6.8 V` critical warning). Firmware never refuses or locks out motion from battery ADC readings alone; hard under-voltage cutoff is handled by the battery pack's inline BMS and the rear master rocker switch. Loaded current draw and voltage-drop measurements on the `ESP32-P4` deck remain pending physical bench bring-up.
 
-## Where V1 led next
-
-Running V1 on real floors proved out the voice, vision, and `protocol-v1` loop while exposing the limits of two-joint open-loop legs: no lateral hip roll for side-stepping or balance, no stall detection on carpet, and tight `ESP32-S3` GPIO contention. Those lessons drove V1's own `Frame8` + `ESP32-P4` upgrade and two 12-servo successors:
-
-- **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)**: Active `650 g` 12-servo `ESP32-P4` quadruped adding lateral hip roll, 4th-wire potentiometer feedback, a `208 Hz` IMU, `1.9"` color LCD, thermal fuse, and on-chip `50 Hz` neural walking. See [V1 vs. V2 Comparison](/posts/v1-v2-comparison/) for side-by-side deltas.
-- **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)**: Heavy-duty `~3 kg` `DS3225 PRO` HV build with self-leveling crawler feet, recessed `2.8"` vault TFT, and an onboard `Radxa Dragon Q6A` Linux SBC. All three robots are also drivable live in **[`simulator.ainek.io`](https://simulator.ainek.io/)**.
+For complete `ESP32-P4` and `ESP32-S3` GPIO assignments, continue to the **[V1 Controller Firmware & Pinout Reference](/posts/controller-firmware/)**.

@@ -1,7 +1,7 @@
 ---
 title: "Ainekio: Quadruped Robot & Ainekio OS Overview"
 published: 2026-08-27T09:45:00-07:00
-updated: 2026-12-08
+updated: 2026-12-10
 description: "High-level architecture overview of Ainekio: how the 3D-printed quadruped bodies (V1, V2 Kanzagroth, V3 Killdozer), Body Control gateway, browser simulator, and Ainekio OS fit together."
 image: "/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -85,10 +85,10 @@ Work is divided across three layers so real-time motor control and stall protect
 
 | Feature | [V1](/posts/ainekio-v1/) | [V2 "Kanzagroth"](/posts/ainekio-v2/) | [V3 "Killdozer"](/posts/ainekio-v3-preview/) |
 | --- | --- | --- | --- |
-| **Status** | Active physical robot + sim | Primary physical robot + sim | Live in simulator (print pending) |
-| **Actuators** | 8× MG90S (2 DOF/leg) | 12× MG90S with 4th-wire feedback | 12× DS3225 PRO HV coreless |
-| **Compute** | ESP32-S3 / ESP32-P4 | ESP32-P4 + host gateway | Onboard Radxa Q6A + ESP32-P4 |
-| **Mechanics** | Vertical-knee clock-spring arms | Study A four-bar legs (650 g) | Option A-1 legs + self-leveling feet |
+| **Status** | Physical prototype + P4 sim | Primary physical robot + sim | Live in simulator (print pending) |
+| **Actuators** | 8× MG90S (3-wire or 4th-wire) | 12× MG90S with 4th-wire feedback | 12× DS3225 PRO HV coreless |
+| **Compute** | ESP32-P4 (earlier S3 build) | ESP32-P4 + host gateway | Onboard Radxa Q6A + ESP32-P4 |
+| **Mechanics** | Clock-spring arms (~376 g CAD) | Study A four-bar legs (650 g) | Option A-1 legs + self-leveling feet |
 | **Face & Camera** | 0.96" OLED + front camera | 1.9" color LCD + chin camera | 2.8" panoramic Cyclops + brow cams |
 | **Power** | Dual 2S 14500 bays | Modular rear 2S carrier | Belly 4× 21700 pack |
 

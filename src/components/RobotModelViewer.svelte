@@ -301,7 +301,7 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     motionPath: '/models/ainekio-v1-motions.json',
     clipCount: 16,
     envelope: '174.8 × 155.5 × 84.1 mm',
-    actuators: '8× 4th-Wire MG90S · Under-Arm Clock-Springs',
+    actuators: '8× MG90S (3- or 4-Wire) · Clock-Spring Arms',
     compute: 'ESP32-P4 · 0.96" OLED',
     guideHref: '/posts/ainekio-v1/',
     guideLabel: 'V1 Systems Guide',
