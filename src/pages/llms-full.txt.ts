@@ -45,8 +45,9 @@ export const GET: APIRoute = async ({ site }) => {
       }
       const ra = getReading(a)
       const rb = getReading(b)
+      const kindOrder = { reference: 0, theory: 1, journal: 2, original: 3 }
       if (ra.kind !== rb.kind) {
-        return ra.kind === 'reference' ? -1 : 1
+        return kindOrder[ra.kind] - kindOrder[rb.kind]
       }
       return b.data.published.getTime() - a.data.published.getTime()
     })

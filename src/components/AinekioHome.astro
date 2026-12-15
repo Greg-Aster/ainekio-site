@@ -32,6 +32,34 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 })
 
 const referenceCount = posts.filter(p => getReading(p).kind === 'reference').length
+const theoryCount = posts.filter(p => getReading(p).kind === 'theory').length
+
+const mindChapters = [
+  {
+    num: '01',
+    title: 'Ainekio OS Architecture',
+    summary: 'Visual cognitive workflows, provenance-tagged SQLite memory, and an 8-stage overnight Sleep cycle.',
+    href: '/posts/ainekio-os/',
+  },
+  {
+    num: '02',
+    title: '5 Hz Subconscious Core',
+    summary: 'A CPU neural governor ticking five times a second for parallel reflexes and watchful idle presence.',
+    href: '/posts/2026-12-05-subconscious-core-and-retiring-active-operator/',
+  },
+  {
+    num: '03',
+    title: '24 GB MoE & Self-Coding Weights',
+    summary: 'One resident Qwen 4 MoE brain carrying personality, task, and self-coding LoRAs, with nightly training on the same machine.',
+    href: '/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/',
+  },
+  {
+    num: '04',
+    title: 'Beyond the Patch Loop',
+    summary: 'Moving from fixing hardware edge cases to refining one continuous, context-aware mind.',
+    href: '/posts/2026-12-14-from-code-churn-to-consciousness-refinement/',
+  },
+]
 
 const featuredVideos = ['v2-unscripted-motion-test', 'v2-shake-and-greet-test', 'floor-test']
 
@@ -204,7 +232,59 @@ const subsystemIndex = [
     </div>
   </section>
 
-  <!-- 02 / ARCHITECTURE: LIFTED BRUSHED-SLATE CHAPTER BAND WITH INTERACTIVE SCHEMATIC + LIVE VISOR -->
+  <!-- 02 / THE PERSISTENT MIND (AINEKIO OS) -->
+  <section id="ainekio-os" class="home-section" aria-labelledby="home-os-title">
+    <div class="section-rule-bar">
+      <span class="section-index">02 <span aria-hidden="true">/</span> AINEKIO OS</span>
+      <div class="section-links">
+        <a class="section-link" href={url('/mind/')}>Mind &amp; Theory ({theoryCount} essays) →</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+
+    <div class="mind-header">
+      <h2 id="home-os-title" class="section-heading">The persistent mind</h2>
+      <p class="mind-intro">
+        A local-first AI operating system for memory, voice, and evolving identity—running privately inside 24 GB of home hardware.
+      </p>
+    </div>
+
+    <div class="mind-grid">
+      <div class="mind-plate">
+        <div class="mind-plate-surface">
+          <a class="mind-thumb" href={url('/posts/ainekio-os/')} aria-label="Open Ainekio OS architecture guide">
+            <img
+              src={url('/posts/ainekio-os/ainekio-os-ui.webp')}
+              alt="Ainekio OS web workbench showing live conversation, Body Control bridge status, and local model placement."
+              width="1717"
+              height="934"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="mind-plate-stamp">AINEKIO OS // 24 GB LOCAL</span>
+          </a>
+        </div>
+      </div>
+
+      <ol class="mind-chapters">
+        {mindChapters.map(item => (
+          <li class="mind-chapter-row">
+            <a class="mind-chapter-link" href={url(item.href)}>
+              <span class="mind-chapter-num">{item.num}</span>
+              <div class="mind-chapter-copy">
+                <h3>{item.title}</h3>
+                <p>{item.summary}</p>
+              </div>
+              <span class="mind-chapter-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 03 / ARCHITECTURE: LIFTED BRUSHED-SLATE CHAPTER BAND WITH INTERACTIVE SCHEMATIC + LIVE VISOR -->
   <section id="architecture" class="home-section arch-chapter" aria-labelledby="home-arch-title">
     <div class="arch-chapter-surface">
       <span class="reg-mark is-tl" aria-hidden="true">+</span>
@@ -213,14 +293,14 @@ const subsystemIndex = [
       <span class="reg-mark is-br" aria-hidden="true">+</span>
 
       <div class="section-rule-bar is-inset">
-        <span class="section-index">02 <span aria-hidden="true">/</span> SYSTEM ARCHITECTURE</span>
+        <span class="section-index">03 <span aria-hidden="true">/</span> SYSTEM ARCHITECTURE</span>
         <div class="section-links">
-          <a class="section-link" href={url('/posts/ainekio-os/')}>Ainekio OS →</a>
+          <a class="section-link" href={url('/posts/project-overview/')}>System overview →</a>
           <span class="section-link-sep" aria-hidden="true">·</span>
           <a class="section-link is-muted" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides</a>
         </div>
       </div>
-      <h2 id="home-arch-title" class="section-heading">Body, motion &amp; persistent mind</h2>
+      <h2 id="home-arch-title" class="section-heading">How body and mind connect</h2>
 
       <SystemArchitectureStage client:visible />
 
@@ -244,10 +324,10 @@ const subsystemIndex = [
     </div>
   </section>
 
-  <!-- 03 / BENCH & MOTION -->
+  <!-- 04 / BENCH & MOTION -->
   <div class="home-section">
     <div class="section-rule-bar">
-      <span class="section-index">03 <span aria-hidden="true">/</span> BENCH &amp; MOTION</span>
+      <span class="section-index">04 <span aria-hidden="true">/</span> BENCH &amp; MOTION</span>
       <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
     </div>
     <GalleryMediaRail id="home-media" title="Real hardware & simulator" fit>
@@ -259,12 +339,12 @@ const subsystemIndex = [
     </div>
   </div>
 
-  <!-- 04 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
+  <!-- 05 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
   <section class="home-section" aria-labelledby="home-updates-title">
     <div class="section-rule-bar">
-      <span class="section-index">04 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
+      <span class="section-index">05 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
       <div class="section-links">
-        <a class="section-link" href={url('/archive/?kind=journal')}>All build logs →</a>
+        <a class="section-link" href={url('/updates/')}>All updates →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href={url('/archive/')}>All articles ({posts.length})</a>
       </div>
@@ -622,7 +702,149 @@ const subsystemIndex = [
   .gen-link span:last-child { transition: transform 150ms ease; }
   .gen-plate:hover .gen-link span:last-child { transform: translateX(3px); }
 
-  /* 02 / ARCHITECTURE: LIFTED BRUSHED-SLATE CHAPTER BAND */
+  /* 02 / THE PERSISTENT MIND (AINEKIO OS) */
+  .mind-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 2.5rem;
+    margin-bottom: 2rem;
+  }
+  .mind-header .section-heading {
+    margin: 0;
+  }
+  .mind-intro {
+    margin: 0;
+    max-width: 48ch;
+    font-size: 0.96rem;
+    line-height: 1.58;
+    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+  }
+
+  .mind-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 2rem 3rem;
+    align-items: center;
+  }
+
+  .mind-plate {
+    padding: 1px;
+    clip-path: var(--chamfer-sm-outer);
+    background: var(--chamfer-border-subtle);
+    transition: background 180ms ease;
+    min-width: 0;
+  }
+  .mind-plate:hover {
+    background: var(--chamfer-border);
+  }
+  .mind-plate-surface {
+    clip-path: var(--chamfer-sm-inner);
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    overflow: hidden;
+  }
+  .mind-thumb {
+    position: relative;
+    display: block;
+    background: var(--surface-recessed);
+    overflow: hidden;
+  }
+  .mind-thumb img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top center;
+    transition: transform 260ms ease;
+  }
+  .mind-plate:hover .mind-thumb img {
+    transform: scale(1.02);
+  }
+  .mind-plate-stamp {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.55rem;
+    background: rgb(7 11 16 / 0.88);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 2px;
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgb(226 232 240 / 0.94);
+  }
+
+  .mind-chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--hairline);
+    min-width: 0;
+  }
+  .mind-chapter-row {
+    border-bottom: 1px solid var(--hairline);
+    min-width: 0;
+  }
+  .mind-chapter-link {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.875rem;
+    padding: 1.125rem 0.375rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 140ms ease;
+  }
+  .mind-chapter-link:hover {
+    text-decoration: none;
+    background: rgb(255 255 255 / 0.03);
+  }
+  .mind-chapter-num {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-color-muted);
+    padding-top: 0.18rem;
+  }
+  .mind-chapter-copy { min-width: 0; }
+  .mind-chapter-copy h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 620;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: #f8fafc;
+    transition: color 140ms ease;
+  }
+  .mind-chapter-link:hover .mind-chapter-copy h3 {
+    color: var(--primary);
+  }
+  .mind-chapter-copy p {
+    margin: 0.35rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--text-color) 74%, transparent);
+  }
+  .mind-chapter-arrow {
+    color: var(--text-color-muted);
+    font-size: 0.95rem;
+    padding-top: 0.08rem;
+    transition: color 140ms ease, transform 140ms ease;
+  }
+  .mind-chapter-link:hover .mind-chapter-arrow {
+    color: var(--primary);
+    transform: translateX(4px);
+  }
+
+  /* 03 / ARCHITECTURE: LIFTED BRUSHED-SLATE CHAPTER BAND */
   .arch-chapter {
     padding: 1px;
     clip-path: var(--chamfer-outer);
@@ -809,6 +1031,7 @@ const subsystemIndex = [
 
   @media (max-width: 980px) {
     .generations-grid { grid-template-columns: 1fr; }
+    .mind-grid { grid-template-columns: 1fr; }
     .arch-index { grid-template-columns: 1fr; }
     .journal-row {
       grid-template-columns: 10rem minmax(0, 1fr);

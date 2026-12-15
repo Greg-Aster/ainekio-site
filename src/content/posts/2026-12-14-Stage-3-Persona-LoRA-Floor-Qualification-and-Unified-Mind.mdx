@@ -1,0 +1,88 @@
+---
+title: "Graduating Stage-3 Persona Weights, Floor Trials, and Retiring Scripted Reflexes"
+published: 2026-12-14T09:00:00-08:00
+updated: 2026-12-14
+description: "Four days of physical V2 Kanzagroth floor trials and Ainekio OS milestones: graduating the first live Stage-3 Persona LoRA during Sleep, upgrading ESP32-P4 low-light vision and pure-turn walking over OTA, adding 3D floor-plane depth, and retiring separate wake-up and body-jolt scripts."
+image: "/posts/2026-12-14-stage-3-persona-lora/stage3-persona-floor-hero.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio OS, Persona LoRA, Sleep Cycle, V2 Kanzagroth, ESP32-P4, MoGe-2, MicroDuck, Floor Trials]
+category: "Ainekio OS"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: metahuman
+  generation: both
+  kind: journal
+  next: 2026-12-14-from-code-churn-to-consciousness-refinement
+  related: ["2026-12-14-from-code-churn-to-consciousness-refinement", "2026-12-10-big-brother-local-minds-and-self-improvement", "2026-12-08-going-promptless-distilled-loras-and-clean-speech", "ainekio-os", "bounded-autonomy"]
+---
+
+Over the last four days, **Ainekio V2 "Kanzagroth"** moved off the bench and onto live carpet floor runs across **V1**, **V2**, and **V3** software stacks—testing the full loop from low-light camera capture and on-chip turning to overnight Sleep training and human interruption.
+
+Four major pieces landed together: Ainekio graduated its first live **Stage-3 Persona LoRA** inside an 8-stage Sleep cycle, received a Wi-Fi OTA update for low-light vision and pure-turn carpet walking, gained 3D floor-plane depth filtering, and retired its separate wake-up and body-jolt scripts in favor of one continuous mind.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-14-stage-3-persona-lora/stage3-persona-floor-hero.webp" alt="Editorial workshop illustration of crimson-and-graphite Ainekio V2 Kanzagroth standing on dark charcoal carpet, projecting a cyan 3D floor-plane depth mesh forward around a wooden table leg while a local desktop workstation glows warmly in the background." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Floor trials meet local learning:</strong> 3D floor-plane depth geometry and a sharper low-light camera on physical V2, backed by a newly graduated Stage-3 Persona LoRA running on home hardware.</figcaption>
+</figure>
+
+---
+
+## 1. Graduating the first live Stage-3 Persona LoRA in Sleep
+
+A companion turned on for the first time has no lived history to train on. Identity in **[Ainekio OS](/posts/ainekio-os/)** therefore progresses through four stages instead of staying stuck in a static biography prompt:
+
+| Stage | How Identity Runs | What Changes |
+| --- | --- | --- |
+| **1. Bootstrap seed** | Formatted persona summary injected into chat and embodied turns | Gives a fresh install its initial voice and values |
+| **2. Accumulating memory** | Prompt injection stays active while attributed conversations and sightings collect | Sleep organizes memories and builds an independent evaluation split |
+| **3. Persona LoRA graduation** | Sleep trains a local `Qwen3.5-9B` adapter and flips prompt injection **off** | Identity moves into weights co-loaded alongside the `tool-loop` specialist |
+| **4. Continual Sleep evolution** | Overnight Sleep retrains and promotes improved adapters indefinitely | Psychotherapist reflection feeds new curated samples into future runs |
+
+This week's full 8-stage Sleep run completed all stages in **10 minutes 49 seconds** on a local 16 GB GPU (`8.45 GB` peak VRAM, running offline against cached local weights). The trained `55.5 MB` Persona LoRA lowered independent held-out loss by **29.32%** (from `2.95` to `2.09`), registered beside the `tool-loop` adapter on the shared `Qwen3.5-9B` worker, and automatically disabled persona prompt stuffing.
+
+On subsequent floor tests with zero persona text injected into the prompt, Ainekio kept its warm companion voice from weights alone while recalling multi-turn details and executing physical gestures.
+
+---
+
+## 2. Low-light camera ISP, `microduck-v21` turning, and 3D floor depth
+
+Live runs in a dim attic room exposed three physical bottlenecks that simulation alone never caught: motion-blurred dark snapshots, forward drift during pure in-place turns on carpet, and flat carpet tripping the close-obstacle guard.
+
+### Sharper low-light vision on ESP32-P4
+
+- **Shadow-lifting gamma and floor-weighted exposure:** Replaced the static OV5647 gamma curve with a 5-point adaptive curve and weighted auto-exposure toward the lower floor and horizon rows instead of bright ceiling fixtures.
+- **`2×2` box-binning and anti-blur shutter cap:** Replaced nearest-neighbor downsampling with integer area averaging (`+6 dB` low-light signal-to-noise ratio) and capped shutter time at `1/40 s` at `3 FPS`. Captures stay sharp while pointing straight into a sunlit window or peering under a dark desk.
+
+### Cleaner in-place turns with `microduck-v21`
+
+Retraining the onboard walking policy with dedicated pure-turn episodes and swing-foot snag clearance cut forward drift during pure turns by **40% to 55%** in MuJoCo benchmarks while boosting forward distance by **12%** and reverse tracking by **45%**. The quantized policy shipped to physical V2 over Wi-Fi OTA with zero hardware faults.
+
+### Distinguishing flat carpet from real obstacles
+
+Earlier depth checks read raw optical-axis distance on the bottom rows of the `8×8` `MoGe-2` grid. Because V2's chin camera sits roughly `14 cm` off the floor, the bottom rows hit open carpet at `0.19–0.29 m`—triggering false obstacle halts before a single step.
+
+Projecting each depth cell through the calibrated camera matrix into **3D body coordinates** solved the false blocks immediately. Flat carpet stays passable across pitch and roll tilts, while thin table legs and low boxes protruding `3 cm` or more above the floor still halt or steer around obstacles mid-stride.
+
+---
+
+## 3. Cleaning up live floor behavior and retiring separate scripts
+
+Running physical V2 in both Reactive and Full Auto exposed several subtle runtime seams that we repaired at their source:
+
+- **Instant human preemption:** Speaking through the robot's onboard microphone or web chat now cancels any running autonomous turn in under `20 ms`, parks the interrupted goal in working memory, and answers immediately.
+- **Silent private thoughts by default:** Background workflows (`train-of-thought`, `reflector`, `dreamer`, and `desire-executor`) now keep their `TTS Output` nodes visibly wired on the canvas with a non-destructive `muted` toggle set on—stopping private reflections from speaking aloud into the robot's own microphone while letting a builder unmute them anytime.
+- **Awake curiosity vs. Sleep desires:** Turning on an embodied robot in Full Auto no longer triggers batch Desire Generator synthesis (`0` awake dispatches across live sessions). Long-horizon desire nurturing runs strictly during Sleep or offline downtime.
+- **Standing-hold safety on stops:** Routine stops and stall recoveries always hold powered standing posture rather than cutting servo power; full servo release is admitted only on an explicit human request to relax or power down.
+
+Two retirements mattered even more than the fixes above:
+
+1. **Removed separate wake-up and body-jolt workflows:** Instead of isolated scripts that recite a canned startup greeting or read out gyroscope numbers when picked up, every physical event (`wake`, pickup, tip, or stall) now enters the same context-aware embodied mind (`environment-mode`) with live vision, conversation history, and active goals intact.
+2. **Removed blind C-firmware snag-reversal macros:** Firmware no longer triggers hidden reverse-and-ram loops behind the mind's back. It executes one requested physical primitive at a time, stops cleanly in standing hold when impeded, and reports honest telemetry back to Ainekio OS.
+
+Those two deletions mark a turning point. Sixteen straight cycles of turn-on, test, patch, retrain, and retest proved the foundation holds—and also made it clear that piling on more reactive patches is the wrong way forward. In the companion essay right after this log, we look at that shift directly: [moving from endless code churn to consciousness refinement](/posts/2026-12-14-from-code-churn-to-consciousness-refinement/).

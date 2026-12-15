@@ -11,9 +11,10 @@ export const GET: APIRoute = async ({ site }) => {
   )
 
   const references = posts.filter((p) => getReading(p).kind === 'reference')
+  const theories = posts.filter((p) => getReading(p).kind === 'theory')
   const journals = posts.filter((p) => getReading(p).kind === 'journal')
   const others = posts.filter(
-    (p) => !['reference', 'journal'].includes(getReading(p).kind),
+    (p) => !['reference', 'theory', 'journal'].includes(getReading(p).kind),
   )
 
   const formatEntry = (p: (typeof posts)[number]) => {
@@ -32,7 +33,7 @@ export const GET: APIRoute = async ({ site }) => {
     'Key technical facts and licensing:',
     '- **Active physical bodies**: 8-servo V1 (~376 g CAD `ESP32-P4` clock-spring design supporting standard 3-wire or optional 4th-wire servos + earlier `ESP32-S3` carpet prototype), `650 g` 12-servo V2 "Kanzagroth" (`ESP32-P4`, Study A four-bar legs, 4th-wire servo feedback, `8–10 s` per-joint `I²t` thermal fuse, `1.9"` 59-expression LCD, `OV5647` CSI camera, `microWakeWord` + WebRTC VAD), and V3 "Killdozer" (`DS3225 PRO` HV, self-leveling crawler ankles, `2.8"` Cyclops TFT, onboard Linux SBC).',
     '- **Three-system neural motion**: System 1 on-chip `50 Hz` `MicroDuck` neural walking (`ESP32-P4` L2 cache), System 2 host `50 Hz` `NeuralPose` closed-loop Freestyle postures, and System 3 `50 Hz` `NeuralPosePresence` speech nods and motor-silent listening.',
-    '- **Ainekio OS cognitive stack**: 23 live-editable cognitive workflows, `5 Hz` CPU `SubconsciousCore` neural governor (`0%` idle GPU, retiring the old LLM Active Operator), prompt-distilled `Qwen3.5-0.8B` & `9B` LoRAs with dynamic Persona LoRA in `6.56 GiB` VRAM, direct `448×336` `Qwen3.5` vision + 2D pointing into `MoGe-2` depth (retiring `OWLv2`), `< 20 ms` CPU frame-diff stall checks, SQLite durable execution, and an 8-stage `02:00` sleep and dream consolidation cycle.',
+    '- **Ainekio OS cognitive stack**: 21 live-editable cognitive workflows (with separate wake-up scripts, body-event macros, and small GPU pre-routers retired into one context-aware mind), `5 Hz` CPU `SubconsciousCore` neural governor (`0%` idle GPU), one resident Qwen 4 35B Mixture-of-Experts model (3B active parameters per token) in 24 GB of local dual-GPU VRAM mounting three plug-in LoRAs (4-stage Persona, Embodied Tasks, and Self-Coding trained on months of development history), CPU gesture synthesis, direct camera vision + 2D pointing into 3D floor-plane `MoGe-2` depth, SQLite durable execution, and an 8-stage `02:00` Sleep cycle with automatic VRAM unloading for local training.',
     '- **Licensing**: Hardware, CAD, and docs under `CC BY-NC-SA 4.0`; firmware, policies, and Ainekio OS under `PolyForm-Noncommercial-1.0.0` (free for personal, hobbyist, and academic builds); shared 3D ECS engine `@ainekio/engine` under `MIT`.',
     '',
     '## Live Applications & Source Repositories',
@@ -43,6 +44,7 @@ export const GET: APIRoute = async ({ site }) => {
     '- [Greg-Aster/Ainekio-bot (GitHub)](https://github.com/Greg-Aster/Ainekio-bot): Quadruped CAD/STLs, ESP32-P4 & ESP32-S3 firmware, MuJoCo/MJX RL pipelines, Body Control gateway, and browser simulator.',
     '- [Greg-Aster/ainekio-os (GitHub)](https://github.com/Greg-Aster/ainekio-os): Local-first AI companion operating system—durable cognitive workflows, episodic vector memory, Whisper/Kokoro voice I/O, LoRA training, and embodied bridge.',
     '- [Greg-Aster/ainekio-engine (GitHub, MIT)](https://github.com/Greg-Aster/ainekio-engine): Framework-neutral TypeScript 3D simulation & game ECS engine with Three.js, Rapier3D, and PeerJS multiplayer adapters.',
+    `- [Mind & Theory (Ainekio OS Philosophy & Cognition)](${abs('/mind/')}): Dedicated hub for essays on companion consciousness, intentional agency, local weight evolution, and Ainekio OS architecture.`,
     `- [Photos, Floor Walking Videos & Wiring Gallery](${abs('/gallery/')}): Hardware photos, carpet walking videos, 59-expression LCD/OLED sheets, and pinout schematics.`,
     `- [Build Journal & Workbench Status](${abs('/updates/')}): Chronological engineering milestones and current workbench status.`,
     `- [Full Article Archive](${abs('/archive/')}): Searchable library of all ${posts.length} technical guides and build reports.`,
@@ -55,6 +57,10 @@ export const GET: APIRoute = async ({ site }) => {
     '## Hardware, Mechanics, Firmware & Safety Reference Guides',
     '',
     ...refByTopic(['body', 'v1', 'legs', 'control', 'perception']).map(formatEntry),
+    '',
+    '## Mind & Theory Essays (Companion Cognition & Philosophy)',
+    '',
+    ...theories.map(formatEntry),
     '',
     '## Chronological Build Journal Milestones',
     '',

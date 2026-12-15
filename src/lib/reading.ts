@@ -11,12 +11,17 @@ export const topics = {
   v1: { title: 'Ainekio V1 (8-servo)', description: 'The 8-servo Ainekio V1 quadruped: hardware, clock-spring leg wiring, OLED faces, and firmware.', reference: 'ainekio-v1' },
 } satisfies Record<typeof topicIds[number], { title: string; description: string; reference: string }>
 export const generations = { v1: 'V1 · 8 servos', v2: 'V2 "Kanzagroth" · 12 servos', v3: 'V3 "Killdozer" · DS3225 PRO', both: 'V1 · V2 · V3' }
-export const kinds = { journal: 'Dated experiment', reference: 'Build reference', original: 'Early planning note' }
+export const kinds = {
+  reference: 'Build reference',
+  theory: 'Mind & theory',
+  journal: 'Dated experiment',
+  original: 'Early planning note',
+}
 
 export const readingSchema = z.object({
   topic: z.enum(topicIds),
   generation: z.enum(['v1', 'v2', 'v3', 'both']),
-  kind: z.enum(['journal', 'reference', 'original']),
+  kind: z.enum(['journal', 'reference', 'theory', 'original']),
   next: z.string().min(1).optional(),
   related: z.array(z.string().min(1)).default([]),
 })

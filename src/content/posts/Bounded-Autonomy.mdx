@@ -1,7 +1,7 @@
 ---
 title: "Bounded Robot Autonomy: Reactive, Semi Mode, Full Auto & Hardware Safety Boundaries"
 published: 2026-08-27T07:45:00-07:00
-updated: 2026-12-08
+updated: 2026-12-15
 description: "How Ainekio governs self-initiated robot behavior with the 5 Hz SubconsciousCore neural governor across Reactive, Semi Mode, and Full Auto, separates three intent horizons, and keeps physical motion safe."
 image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -32,14 +32,14 @@ In embodied mode, Ainekio offers three autonomy levels—alongside a one-click *
 | --- | --- | --- |
 | **Reactive** | Quiet between external triggers. Responds only when spoken to, messaged, or physically jostled (`wake`, `tipped`, `rapid_movement`, `servo_stall`). Switching into **Reactive** immediately terminates any active autonomous run and halts in-flight movement. | Bench calibration, focused desk work, and manual teleoperation |
 | **Semi Mode** | Initializes all drives at **`0%` on boot** (connecting the body never triggers immediate motion). The `5 Hz` CPU `SubconsciousCore` neural governor smoothly integrates `[0, 100]` salience bars scaled by a 5-minute window and fires **strictly when a drive reaches `100%`**, with zero pre-dispatch LLM polling. | Everyday room companionship with occasional unprompted check-ins or stretches |
-| **Full Auto** | Continuous `5 Hz` CPU `SubconsciousCore` governance (`0%` idle GPU) coordinating parallel social reflexes, live objective steering or park-and-resume, cue-recalled desires, and on-demand `Qwen3.5-9B` tool loops ([SubconsciousCore milestone](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/)). | Supervised floor exploration, visual searches, and active room companionship |
+| **Full Auto** | Continuous `5 Hz` CPU `SubconsciousCore` governance (`0%` idle GPU) coordinating parallel social reflexes, live objective steering or park-and-resume, cue-recalled desires, and on-demand Qwen 4 MoE tool loops ([SubconsciousCore milestone](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/)). | Supervised floor exploration, visual searches, and active room companionship |
 
 ### Semi Mode and `5 Hz` `SubconsciousCore` governance
 
 Ainekio OS retired its old `9B` LLM Active Operator polling loop in favor of **`SubconsciousCore`**, a `15M`-parameter neural governor running at **`5 Hz` (`~8 ms` per tick) on CPU** inside an 11-node non-LLM controller workflow:
 
 1. **Zero-start Semi Mode:** All operations initialize at **`0%`**, so connecting the robot never triggers immediate motion. Salience rises and decays continuously from live camera tracks, conversation, and internal state, firing only when a bar reaches **`100%`** and resetting to `0%`.
-2. **Parallel reflexes in Full Auto:** Instead of blocking on a single-track mutex while walking, `SubconsciousCore` emits five parallel heads—shifting LCD expressions, queuing short non-blocking greetings, steering or parking an errand when a person interrupts, and waking `Qwen3.5-9B` only when deliberative reasoning is actually needed.
+2. **Parallel reflexes in Full Auto:** Instead of blocking on a single-track mutex while walking, `SubconsciousCore` emits five parallel heads—shifting LCD expressions, queuing short non-blocking greetings, steering or parking an errand when a person interrupts, and waking the main Qwen 4 MoE brain only when deliberative reasoning is actually needed.
 
 ### Full Auto, 2D visual pointing & 3D spatial affordances
 

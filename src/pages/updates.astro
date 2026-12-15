@@ -15,10 +15,11 @@ validateReadingPaths(posts)
 const subsystemTopics = Object.entries(topics).filter(([id]) => id !== 'overview').map(([id, topic]) => {
   const count = posts.filter(post => {
     const r = getReading(post)
-    return r.topic === id && r.kind === 'journal'
+    return r.topic === id && (r.kind === 'journal' || r.kind === 'theory')
   }).length
   return { id, ...topic, count }
 }).filter(topic => topic.count > 0)
+const theoryCount = posts.filter(post => getReading(post).kind === 'theory').length
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const updatesJsonLd = {
   '@context': 'https://schema.org',
@@ -37,6 +38,8 @@ const updatesJsonLd = {
         <div class="journal-rule-bar">
           <span class="journal-index">BUILD JOURNAL // {feed.entries.length} DATED MILESTONES</span>
           <nav class="journal-shortcuts" aria-label="Journal shortcuts">
+            <a href={url('/mind/')}>Mind &amp; Theory →</a>
+            <span aria-hidden="true">·</span>
             <a href={url('/posts/project-overview/')}>System Overview →</a>
             <span aria-hidden="true">·</span>
             <a href={url('/archive/?kind=reference')}>Reference Library →</a>
@@ -55,10 +58,13 @@ const updatesJsonLd = {
         <span class="quick-label">Subsystem</span>
         <div class="quick-tabs">
           <a class="quick-tab" href={url('/archive/?kind=journal')}>
-            All journal logs <span class="tab-count">{feed.entries.length}</span>
+            Build logs <span class="tab-count">{feed.entries.length - theoryCount}</span>
+          </a>
+          <a class="quick-tab" href={url('/mind/')}>
+            Mind &amp; Theory <span class="tab-count">{theoryCount}</span>
           </a>
           {subsystemTopics.map(topic => (
-            <a class="quick-tab" href={url(`/archive/?topic=${topic.id}&kind=journal`)}>
+            <a class="quick-tab" href={url(`/archive/?topic=${topic.id}`)}>
               {topic.title} <span class="tab-count">{topic.count}</span>
             </a>
           ))}

@@ -44,7 +44,7 @@ const posts = allPosts.filter(post =>
 ).sort((a, b) => {
   const readA = getReading(a)
   const readB = getReading(b)
-  const kindRank = { reference: 0, journal: 1, original: 2 }
+  const kindRank = { reference: 0, theory: 1, journal: 2, original: 3 }
   if (kindRank[readA.kind] !== kindRank[readB.kind]) {
     return kindRank[readA.kind] - kindRank[readB.kind]
   }
@@ -88,13 +88,15 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
       <div class="library-rule-bar">
         <span class="library-index">LIBRARY // {posts.length} TECHNICAL DOCUMENTS</span>
         <nav class="library-shortcuts" aria-label="Library shortcuts">
+          <a href={url('/mind/')}>Mind &amp; Theory →</a>
+          <span aria-hidden="true">·</span>
           <a href={url('/posts/project-overview/')}>System Overview →</a>
           <span aria-hidden="true">·</span>
           <a href={url('/gallery/')}>Media Gallery →</a>
         </nav>
       </div>
       <h1 data-library-title data-default-heading={heading}>{heading}</h1>
-      <p class="library-lead">Reference guides, dated progress entries, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
+      <p class="library-lead">Reference guides, Mind &amp; Theory essays, dated build logs, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
       {scope && <p class="library-scope">{scope} · <a href={url('/archive/')}>Browse complete library</a></p>}
     </header>
 
@@ -162,7 +164,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
 
     <div class="library-status-bar">
       <p class="library-results" aria-live="polite" aria-atomic="true" data-library-results>{posts.length} articles</p>
-      <p class="library-topic-note" data-library-topic-note>Reference guides first, followed by dated build journal logs and archived July 2026 planning notes.</p>
+      <p class="library-topic-note" data-library-topic-note>Reference guides first, followed by Mind &amp; Theory essays, dated build journal logs, and archived July 2026 planning notes.</p>
     </div>
 
     <div class="library-list">
@@ -211,7 +213,12 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
     const title = root.querySelector<HTMLElement>('[data-library-title]')!
     const note = root.querySelector<HTMLElement>('[data-library-topic-note]')!
     const empty = root.querySelector<HTMLElement>('[data-library-empty]')!
-    const kindTitles: Record<string,string> = { reference: 'System reference guides', journal: 'Dated build journal entries', original: 'July 2026 early planning notes' }
+    const kindTitles: Record<string,string> = {
+      reference: 'System reference guides',
+      theory: 'Mind & theory essays',
+      journal: 'Dated build journal entries',
+      original: 'July 2026 early planning notes',
+    }
 
     function syncQuickTabs() {
       for (const btn of quickButtons) {
@@ -240,9 +247,11 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
       title.textContent = topic ? topicControl.selectedOptions[0].text : kindTitles[kind] || title.dataset.defaultHeading || 'Article library'
       note.textContent = kind === 'reference'
         ? 'Start-here overview & active V1, V2, and V3 system reference guides.'
-        : generation === 'v1' || generation === 'v2' || generation === 'v3'
-          ? 'Includes cross-version comparison and architecture guides.'
-          : 'Ordered with active V1/V2/V3 reference guides first, followed by dated journal logs and early July 2026 planning notes.'
+        : kind === 'theory'
+          ? 'Essays and theoretical reflections on Ainekio OS, companion cognition, local weights, and consciousness refinement.'
+          : generation === 'v1' || generation === 'v2' || generation === 'v3'
+            ? 'Includes cross-version comparison and architecture guides.'
+            : 'Ordered with active V1/V2/V3 reference guides first, followed by Mind & Theory essays, dated journal logs, and early July 2026 planning notes.'
       syncQuickTabs()
       if (historyMode) {
         const address = new URL(location.href)

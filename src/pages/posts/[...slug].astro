@@ -127,7 +127,13 @@ const hasMobileToc = topContents.length >= 2
           <ShareBar title={post.data.title} description={post.data.description} url={Astro.url.href} />
         </div>
 
-        {reading.kind !== 'reference' && (
+        {reading.kind === 'theory' ? (
+          <p class="article-period is-theory">
+            <span class="period-tag">MIND &amp; THEORY //</span>
+            <span>Theoretical essay and design reflection on Ainekio OS and companion cognition.</span>
+            <a href={url('/mind/')}>Explore Mind &amp; Theory →</a>
+          </p>
+        ) : reading.kind !== 'reference' && (
           <p class="article-period">
             <span class="period-tag">HISTORICAL LOG //</span>
             <span>Workbench snapshot as recorded on this date.</span>
@@ -166,7 +172,7 @@ const hasMobileToc = topContents.length >= 2
             )}
             {nextPost && (
               <div class="article-next">
-                <p class="reading-label">{reading.kind === 'reference' ? 'NEXT REFERENCE GUIDE' : 'NEXT IN BUILD JOURNAL'}</p>
+                <p class="reading-label">{reading.kind === 'reference' ? 'NEXT REFERENCE GUIDE' : reading.kind === 'theory' ? 'NEXT IN MIND & JOURNAL' : 'NEXT IN BUILD JOURNAL'}</p>
                 <a data-reading-next href={getPostUrlBySlug(nextPost.id)}>{nextPost.data.title} →</a>
                 <p>{nextPost.data.description}</p>
               </div>
@@ -368,6 +374,12 @@ const hasMobileToc = topContents.length >= 2
     font-weight: 600;
     letter-spacing: 0.08em;
     color: var(--text-color-muted);
+  }
+  .article-period.is-theory {
+    border-left-color: var(--primary);
+  }
+  .article-period.is-theory .period-tag {
+    color: var(--primary);
   }
   .article-period a { font-weight: 600; }
 

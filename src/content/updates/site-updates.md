@@ -10,24 +10,42 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Running a 16 GB local weight-driven companion stack (5 Hz neural governor + promptless v6 LoRAs) while testing supervised Big Brother code self-repair locally."
-  location: "Ainekio OS, Local AI Stack & V1/V2 Hardware"
-  updated: 2026-12-10
-  mileage: "16 GB local mind · Promptless LoRAs · Big Brother tool & self-repair"
-  section: "Keeping companion identity and 1–2 s embodied responses 100% local in weights while repurposing Big Brother into an outside computer tool and supervised self-repair system."
-  nextStop: "Test Mixture-of-Experts + CPU offloading inside 16 GB VRAM and harden supervised local self-repair runs on V2 Kanzagroth."
-  note: "Following our December 3–8 shift to a 5 Hz neural governor, direct 448×336 MoGe-2 pointing, and promptless LoRA adapters, we outlined why renting cloud AI freezes a companion's evolving soul, what 16 GB home hardware unlocks and costs, and how Big Brother now operates strictly as an invoked tool and experimental self-repair mechanic."
+  status: "Consolidated Ainekio OS onto one resident Qwen 4 MoE brain in 24 GB of local VRAM—retiring the 9B and 0.8B models, adding a self-coding LoRA trained on months of development history, and running nightly training on one machine."
+  location: "Ainekio OS 24 GB MoE Stack · Self-Coding LoRA · Nightly Sleep"
+  updated: 2026-12-15
+  mileage: "Qwen 4 MoE · Zero model swaps · Self-coding LoRA · Nightly self-training"
+  section: "Keeping one 35B MoE brain loaded by day with personality, task, and coding LoRAs, then clearing VRAM automatically at night to train weights and gaits on the same machine."
+  nextStop: "Self-maintenance trials, nightly LoRA and gait training cycles, and further Mind & Theory essays on local self-sufficiency."
+  note: "Retired the split 9B and 0.8B models in favor of one always-loaded Qwen 4 Mixture-of-Experts brain across 24 GB of local VRAM, eliminating model-swap delays and small-model routing detours. Alongside personality and physical task adapters, the brain now carries a coding LoRA trained on months of system engineering work—and unloads VRAM automatically during overnight sleep so one machine trains personality, coding, tasks, and gaits."
   areas:
-    - label: "16 GB Local Mind & Self-Repair"
-      status: "1–2 s local GPU · Experimental repair"
-      detail: "Continuous 5 Hz neural cycle paired with promptless 9B and 0.8B LoRA adapters keeps evolving identity local, while Big Brother runs strictly as an invoked external tool and charter-guided terminal repair agent under observation."
-    - label: "Direct 448×336 Vision & MoGe-2 Pointing"
-      status: "OWLv2 retired · ~3× faster · -944 MiB VRAM"
-      detail: "Switched sense_environment to direct Qwen3.5-9B 448×336 vision with 2D [x, y] pointing projected into MoGe-2 via Body Control pointRanges, backed by < 20 ms CPU frame-diff stall checks and multi-stage ground tracking."
-    - label: "V1/V2 Hardware, Firmware & Simulator"
-      status: "P4 jam-fuse OTA · V1 1.8 Hz gait · V2 leg guide"
-      detail: "Fixed false ESP32-P4 calibration jam cutoffs via Wi-Fi OTA, retrained V1's 1.8 Hz neural gait, published the illustrated V2 Study-A leg assembly guide, streamlined Body Control startup, and added optional sandbox extras to simulator.ainek.io."
+    - label: "24 GB Qwen 4 MoE Brain"
+      status: "9B & 0.8B retired · Always loaded"
+      detail: "Replaced the split two-model stack with one resident 35B Mixture-of-Experts brain across 24 GB of dual-GPU VRAM, removing daytime loading swaps and routing detours."
+    - label: "Self-Coding LoRA"
+      status: "Trained on system history"
+      detail: "Trained a plug-in coding adapter on months of real development and bug-fix sessions so Ainekio OS understands its own architecture and can inspect and patch its own code locally."
+    - label: "Nightly Self-Sufficiency"
+      status: "One machine day and night"
+      detail: "Automatic overnight VRAM unloading frees both graphics cards during sleep so the same desktop trains personality LoRAs, task skills, coding updates, and walking gaits with less oversight."
 entries:
+  - title: "One 24 GB MoE brain, a self-coding LoRA, and moving toward nightly self-sufficiency"
+    date: 2026-12-15
+    location: "Ainekio OS & Local Training Stack"
+    mileage: "Qwen 4 MoE · 9B & 0.8B retired · Self-coding LoRA · Nightly self-training"
+    summary: "Retired the 9B and 0.8B models for one resident Qwen 4 Mixture-of-Experts brain in 24 GB of local VRAM, trained a coding LoRA on months of engineering work so the OS understands its own architecture, and set up nightly cycles to train personality, coding, tasks, and gaits on one machine."
+    url: "/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/"
+  - title: "Beyond the patch loop: shifting from making a robot work to refining consciousness"
+    date: 2026-12-14
+    location: "Mind & Theory · Ainekio OS Philosophy"
+    mileage: "6-tier mind architecture · Threshold of the 'why' · New /mind/ section"
+    summary: "Defining Ainekio's unconscious and conscious mind: crossing from programmed functions to the threshold of the 'why', separating six cognitive tiers from raw reflex to overnight sleep, and why even humble responsive creatures cast real ripples in our lives."
+    url: "/posts/2026-12-14-from-code-churn-to-consciousness-refinement/"
+  - title: "Graduating Stage-3 Persona weights, floor trials, and retiring scripted reflexes"
+    date: 2026-12-14
+    location: "Ainekio OS Sleep, ESP32-P4 OTA & V2 Kanzagroth"
+    mileage: "Stage-3 Persona LoRA · P4 low-light ISP · MicroDuck v21 · 3D floor depth"
+    summary: "Graduated Ainekio's first live Stage-3 Persona LoRA during Sleep, shipped ESP32-P4 low-light vision and pure-turn walking over OTA, added 3D floor-plane MoGe-2 depth, and retired separate wake-up and body-jolt scripts."
+    url: "/posts/2026-12-14-stage-3-persona-lora-floor-qualification-and-unified-mind/"
   - title: "Own your companion's soul: why cloud AI is a dead end for personal robots, and where self-improvement fits"
     date: 2026-12-10
     location: "Ainekio OS architecture, 16 GB local stack & Big Brother tooling"

@@ -95,6 +95,9 @@ const journalChain = [
   '2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes',
   '2026-12-08-going-promptless-distilled-loras-and-clean-speech',
   '2026-12-10-big-brother-local-minds-and-self-improvement',
+  '2026-12-14-stage-3-persona-lora-floor-qualification-and-unified-mind',
+  '2026-12-14-from-code-churn-to-consciousness-refinement',
+  '2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency',
   'project-overview',
 ]
 
@@ -110,8 +113,15 @@ for (const slug of ['firmware', 'software', 'discussion', 'robot-familiar-parts-
 const home = page('')
 assert.doesNotMatch(home, /home-library-entry/, 'Homepage must not repeat the entire archive')
 assert.ok(links(home).includes(`${base}archive/`), 'Homepage must expose the article library')
+assert.ok(links(home).includes(`${base}mind/`), 'Homepage must expose the Mind & Theory hub')
+assert.ok(links(home).includes(route('ainekio-os')), 'Ainekio OS guide must remain prominent on homepage')
 assert.ok(links(home).includes(route('ainekio-v1')), 'Ainekio V1 guide must remain prominent on homepage')
 assert.ok(links(home).includes(route('project-overview')), 'System overview must be reachable from homepage')
+
+const mindHtml = page('mind')
+assert.ok(links(mindHtml).includes(route('ainekio-os')), 'Mind hub must link to Ainekio OS architecture guide')
+assert.ok(links(mindHtml).includes(route('2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency')), 'Mind hub must surface latest Mind & Theory essay')
+assert.ok(links(mindHtml).includes(route('2026-12-14-from-code-churn-to-consciousness-refinement')), 'Mind hub must retain consciousness refinement essay')
 
 const library = page('archive')
 assert.equal((library.match(/<article\b[^>]*data-library-entry/g) || []).length, articles.length, 'Library must include every published article')

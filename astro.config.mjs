@@ -174,7 +174,7 @@ function matchRedirectRule(pathname, rules) {
 function createPagesParityMiddleware({ serveDevSitemap }) {
   const publicDir = join(__dirname, 'public')
   const distDir = join(__dirname, 'dist')
-  const devStaticRoutes = ['/', '/about/', '/archive/', '/gallery/', '/updates/']
+  const devStaticRoutes = ['/', '/about/', '/archive/', '/gallery/', '/mind/', '/updates/']
 
   return (req, res, next) => {
     if (!req.url || (req.method !== 'GET' && req.method !== 'HEAD')) {

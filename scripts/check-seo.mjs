@@ -22,17 +22,19 @@ await check('404 is a real page, excluded from indexing', () => {
   assert.match(robotsTags[0].content, /noindex/)
   assert.match(html, /Page not found/)
 })
-await check('indexable pages advertise max-image-preview:large and /archive/ emits CollectionPage JSON-LD', () => {
+await check('indexable pages advertise max-image-preview:large and /archive/ & /mind/ emit CollectionPage JSON-LD', () => {
   const home = read('index.html')
   assert.match(meta(home, 'robots') || '', /max-image-preview:large/)
-  const archive = read('archive/index.html')
-  assert.match(meta(archive, 'robots') || '', /max-image-preview:large/)
-  const ldBlocks = [...archive.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
-    .flatMap(([, raw]) => {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed : [parsed]
-    })
-  assert.ok(ldBlocks.some(item => item['@type'] === 'CollectionPage'), '/archive/ missing CollectionPage JSON-LD')
+  for (const route of ['archive', 'mind']) {
+    const html = read(`${route}/index.html`)
+    assert.match(meta(html, 'robots') || '', /max-image-preview:large/)
+    const ldBlocks = [...html.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
+      .flatMap(([, raw]) => {
+        const parsed = JSON.parse(raw)
+        return Array.isArray(parsed) ? parsed : [parsed]
+      })
+    assert.ok(ldBlocks.some(item => item['@type'] === 'CollectionPage'), `/${route}/ missing CollectionPage JSON-LD`)
+  }
 })
 await check('one XML sitemap owner with an HTTP redirect for the alias', () => {
   const robots = read('robots.txt')

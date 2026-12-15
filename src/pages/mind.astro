@@ -1,0 +1,465 @@
+---
+import { getCollection } from 'astro:content'
+import MainGridLayout from '../layouts/MainGridLayout.astro'
+import { getReading, validateReadingPaths } from '../lib/reading'
+import { url, getPostUrlBySlug } from '../utils/url-utils'
+
+const posts = await getCollection('posts', ({ data }) => !data.draft)
+validateReadingPaths(posts)
+
+const theoryPosts = posts
+  .filter(post => getReading(post).kind === 'theory')
+  .sort((a, b) => b.data.published.getTime() - a.data.published.getTime())
+
+const osRefPriority: Record<string, number> = {
+  'ainekio-os': 1,
+  'bounded-autonomy': 2,
+  'ainekio-companion': 3,
+  'metahuman-integration': 4,
+}
+
+const osReferences = posts
+  .filter(post => {
+    const r = getReading(post)
+    return r.topic === 'metahuman' && r.kind === 'reference'
+  })
+  .sort((a, b) => (osRefPriority[a.id] ?? 50) - (osRefPriority[b.id] ?? 50))
+
+const [leadEssay, ...olderEssays] = theoryPosts
+
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+const siteOrigin = Astro.site ?? new URL('https://ainek.io')
+const mindJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'The Persistent Mind — Ainekio OS & Mind & Theory',
+  description:
+    'Essays and technical architecture behind Ainekio OS—exploring consciousness refinement, intentional agency, and local companion minds.',
+  url: Astro.url.href,
+  publisher: { '@id': new URL('/#organization', siteOrigin).href },
+}
+---
+
+<MainGridLayout
+  title="The Persistent Mind — Ainekio OS & Mind & Theory"
+  description="Essays and technical architecture behind Ainekio OS—exploring consciousness refinement, intentional agency, and local companion minds."
+  oneColumn={true}
+>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(mindJsonLd)}></script>
+
+  <div class="mind-shell">
+    <article class="mind-hub" data-pagefind-body>
+      <header class="mind-header">
+        <div class="mind-rule-bar">
+          <span class="mind-index">AINEKIO OS // MIND &amp; THEORY · {theoryPosts.length} ESSAYS</span>
+          <nav class="mind-shortcuts" aria-label="Mind hub shortcuts">
+            <a href={url('/posts/ainekio-os/')}>Architecture Guide →</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </nav>
+        </div>
+
+        <h1>The persistent mind</h1>
+        <p class="mind-lead">
+          Once the hardware walks and sees reliably, the work shifts from patching edge cases to refining a companion mind—exploring intentional agency, local weights, and consciousness inside Ainekio OS.
+        </p>
+      </header>
+
+      <!-- 01 / FEATURED ESSAY -->
+      {leadEssay && (
+        <section class="mind-section" aria-labelledby="mind-lead-title">
+          <div class="section-rule-bar">
+            <span class="section-index">01 <span aria-hidden="true">/</span> LATEST ESSAY</span>
+            <a class="section-link" href={url('/archive/?kind=theory')}>Filter in library →</a>
+          </div>
+          <h2 id="mind-lead-title" class="sr-only">Latest Mind &amp; Theory essay</h2>
+
+          <div class="lead-frame">
+            <div class="lead-surface">
+              {leadEssay.data.image && (
+                <a class="lead-media" href={getPostUrlBySlug(leadEssay.id)} tabindex="-1" aria-hidden="true">
+                  <img src={url(leadEssay.data.image)} alt="" loading="eager" decoding="async" />
+                </a>
+              )}
+              <div class="lead-body">
+                <time class="lead-date" datetime={leadEssay.data.published.toISOString()}>
+                  {dateFormat.format(leadEssay.data.published)}
+                </time>
+                <h3>
+                  <a href={getPostUrlBySlug(leadEssay.id)}>{leadEssay.data.title}</a>
+                </h3>
+                <p>{leadEssay.data.description}</p>
+                <a class="lead-cta" href={getPostUrlBySlug(leadEssay.id)}>
+                  <span>Read essay</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <!-- 02 / MIND & THEORY THREAD -->
+      {olderEssays.length > 0 && (
+        <section class="mind-section" aria-labelledby="mind-essays-title">
+          <div class="section-rule-bar">
+            <span class="section-index">02 <span aria-hidden="true">/</span> MIND &amp; THEORY</span>
+            <span class="section-count">{theoryPosts.length} ESSAYS</span>
+          </div>
+          <h2 id="mind-essays-title" class="section-heading">Earlier reflections</h2>
+
+          <ol class="essay-list">
+            {olderEssays.map(post => {
+              const href = getPostUrlBySlug(post.id)
+              return (
+                <li class="essay-row">
+                  <time class="essay-date" datetime={post.data.published.toISOString()}>
+                    {dateFormat.format(post.data.published)}
+                  </time>
+                  {post.data.image && (
+                    <a class="essay-thumb" href={href} tabindex="-1" aria-hidden="true">
+                      <img src={url(post.data.image)} alt="" loading="lazy" decoding="async" />
+                    </a>
+                  )}
+                  <div class="essay-body">
+                    <h3><a href={href}>{post.data.title}</a></h3>
+                    <p>{post.data.description}</p>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      )}
+
+      <!-- 03 / AINEKIO OS REFERENCE GUIDES -->
+      <section class="mind-section" aria-labelledby="mind-refs-title">
+        <div class="section-rule-bar">
+          <span class="section-index">03 <span aria-hidden="true">/</span> AINEKIO OS REFERENCE</span>
+          <a class="section-link" href={url('/archive/?topic=metahuman')}>All Ainekio OS notes →</a>
+        </div>
+        <h2 id="mind-refs-title" class="section-heading">Technical architecture</h2>
+
+        <ol class="ref-grid">
+          {osReferences.map((post, idx) => (
+            <li class="ref-row">
+              <a class="ref-link" href={getPostUrlBySlug(post.id)}>
+                <span class="ref-num">0{idx + 1}</span>
+                <div class="ref-copy">
+                  <h3>{post.data.title}</h3>
+                  <p>{post.data.description}</p>
+                </div>
+                <span class="ref-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </article>
+  </div>
+</MainGridLayout>
+
+<style>
+  .mind-shell { width: 100%; margin: 0; min-width: 0; }
+  .mind-hub {
+    padding: 0.5rem 0 2.5rem;
+    color: var(--text-color);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.5rem;
+    min-width: 0;
+  }
+  .mind-hub > * { min-width: 0; }
+
+  .mind-header { margin: 0; }
+  .mind-rule-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-bottom: 0.875rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .mind-index {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  .mind-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+  .mind-shortcuts span { color: rgb(255 255 255 / 0.22); }
+
+  h1 {
+    font-size: clamp(2.15rem, 4vw, 3.1rem);
+    font-weight: 700;
+    margin: 0 0 0.875rem;
+    line-height: 1.06;
+    letter-spacing: -0.038em;
+    color: #f8fafc;
+  }
+  .mind-lead {
+    max-width: 62ch;
+    font-size: 1.025rem;
+    line-height: 1.62;
+    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+    margin: 0;
+  }
+
+  h2.section-heading {
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
+    color: #f8fafc;
+    margin: 0 0 1.5rem;
+  }
+  a { color: var(--primary); text-underline-offset: 0.22em; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  .section-rule-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-top: 1rem;
+    margin-bottom: 1rem;
+    border-top: 1px solid var(--hairline-strong);
+  }
+  .section-index,
+  .section-count {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  .section-index span { color: rgb(255 255 255 / 0.24); }
+  .section-link { font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+
+  /* 01 / FEATURED ESSAY PLATE */
+  .lead-frame {
+    padding: 1px;
+    clip-path: var(--chamfer-outer);
+    background: var(--chamfer-border);
+  }
+  .lead-surface {
+    clip-path: var(--chamfer-inner);
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .lead-media {
+    display: block;
+    background: var(--surface-recessed);
+    border-right: 1px solid var(--hairline);
+    overflow: hidden;
+  }
+  .lead-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    transition: transform 280ms ease;
+  }
+  .lead-frame:hover .lead-media img { transform: scale(1.02); }
+  .lead-body {
+    padding: clamp(1.5rem, 2.8vw, 2.25rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.875rem;
+    min-width: 0;
+  }
+  .lead-date {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
+  }
+  .lead-body h3 {
+    margin: 0;
+    font-size: clamp(1.3rem, 2.1vw, 1.65rem);
+    font-weight: 680;
+    line-height: 1.2;
+    letter-spacing: -0.024em;
+  }
+  .lead-body h3 a { color: #f8fafc; text-decoration: none; }
+  .lead-body h3 a:hover { color: var(--primary); }
+  .lead-body p {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+  }
+  .lead-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    align-self: flex-start;
+    margin-top: 0.25rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lead-cta:hover { text-decoration: underline; }
+
+  /* 02 / ESSAY LIST */
+  .essay-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--hairline);
+  }
+  .essay-row {
+    display: grid;
+    grid-template-columns: 8.5rem 11rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.375rem 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .essay-date {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .essay-thumb {
+    display: block;
+    overflow: hidden;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-recessed);
+  }
+  .essay-thumb img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 240ms ease;
+  }
+  .essay-row:hover .essay-thumb img { transform: scale(1.03); }
+  .essay-body { min-width: 0; }
+  .essay-body h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1.08rem;
+    font-weight: 650;
+    line-height: 1.32;
+    letter-spacing: -0.015em;
+  }
+  .essay-body h3 a { color: #f8fafc; }
+  .essay-body h3 a:hover { color: var(--primary); }
+  .essay-body p {
+    margin: 0;
+    font-size: 0.89rem;
+    line-height: 1.56;
+    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+    max-width: 66ch;
+  }
+
+  /* 03 / REFERENCE DIRECTORY */
+  .ref-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2.5rem;
+    border-top: 1px solid var(--hairline);
+  }
+  .ref-row {
+    border-bottom: 1px solid var(--hairline);
+    min-width: 0;
+  }
+  .ref-link {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    gap: 0.875rem;
+    align-items: start;
+    padding: 1.125rem 0.375rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 140ms ease;
+  }
+  .ref-link:hover {
+    text-decoration: none;
+    background: rgb(255 255 255 / 0.03);
+  }
+  .ref-num {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-color-muted);
+    padding-top: 0.15rem;
+  }
+  .ref-copy { min-width: 0; }
+  .ref-copy h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #f8fafc;
+    line-height: 1.32;
+    transition: color 140ms ease;
+  }
+  .ref-link:hover .ref-copy h3 { color: var(--primary); }
+  .ref-copy p {
+    margin: 0.35rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: color-mix(in srgb, var(--text-color) 75%, transparent);
+  }
+  .ref-arrow {
+    color: var(--text-color-muted);
+    font-size: 0.92rem;
+    transition: color 140ms ease, transform 140ms ease;
+  }
+  .ref-link:hover .ref-arrow {
+    color: var(--primary);
+    transform: translateX(3px);
+  }
+
+  @media (max-width: 900px) {
+    .lead-surface { grid-template-columns: 1fr; }
+    .lead-media { border-right: 0; border-bottom: 1px solid var(--hairline); }
+    .essay-row { grid-template-columns: 8rem minmax(0, 1fr); }
+    .essay-thumb { grid-column: 2; max-width: 15rem; }
+    .ref-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .essay-row { grid-template-columns: 1fr; gap: 0.75rem; }
+    .essay-thumb { grid-column: 1; max-width: none; }
+  }
+</style>

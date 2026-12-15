@@ -1,7 +1,7 @@
 ---
 title: "Ainekio: Quadruped Robot & Ainekio OS Overview"
 published: 2026-08-27T09:45:00-07:00
-updated: 2026-12-10
+updated: 2026-12-15
 description: "High-level architecture overview of Ainekio: how the 3D-printed quadruped bodies (V1, V2 Kanzagroth, V3 Killdozer), Body Control gateway, browser simulator, and Ainekio OS fit together."
 image: "/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -64,7 +64,7 @@ Work is divided across three layers so real-time motor control and stall protect
 ### 3. Ainekio OS (The Mind)
 
 - **Standalone local-first AI:** Runs on your own hardware via web UI, CLI, or mobile app, and connects to the robot over Wi-Fi when the body is powered on.
-- **Local models & workflows:** Combines fast local specialist models with a larger main model for conversation and tool use, backed by durable SQLite checkpoints so multi-step tasks survive disconnects ([Ainekio OS guide](/posts/ainekio-os/)).
+- **Local MoE brain & durable workflows:** Runs one resident Qwen 4 Mixture-of-Experts model inside 24 GB of local VRAM with plug-in personality, physical task, and self-coding LoRA adapters, backed by durable SQLite checkpoints so multi-step tasks survive disconnects ([Ainekio OS guide](/posts/ainekio-os/)).
 
 ## Three robot generations at a glance
 
@@ -97,12 +97,13 @@ For detailed dimensions, wiring pinouts, and CAD breakdowns, open the dedicated 
 ## How a spoken request becomes physical motion
 
 1. **Sense:** A spoken request (via wake word or Cockpit), a camera observation, or a physical event like a tilt or stalled leg reaches the Host Gateway and forwards to Ainekio OS.
-2. **Decide:** Ainekio OS routes sudden jostles to a fast reflex path, or sends multi-step requests through its local models to pick bounded motion commands and spoken replies.
+2. **Decide:** One continuous context-aware mind in Ainekio OS interprets conversation, wake-up, pickup, and room vision together through its resident Qwen 4 MoE model with co-loaded personality and task LoRA weights.
 3. **Move & Verify:** The gateway sends checked motion targets to the robot. Onboard firmware enforces workspace limits, executes the walking policy or posture controller, checks joint arrival via position feedback, and cuts power to any stalled servo.
 4. **Confirm:** Action receipts, joint status, and a fresh camera frame return to Ainekio OS so it verifies what actually happened before taking the next step.
 
 ## Where to go next
 
+- **[Mind & Theory](/mind/)** — Essays on consciousness refinement, salience, local weights, and Ainekio OS philosophy.
 - **[What Ainekio Can Do](/posts/what-ainekio-can-do/)** — Practical tour of working capabilities in a room.
 - **[Ainekio OS Architecture](/posts/ainekio-os/)** — How memory, workflows, voice, and local models work.
 - **[Gateway & 3D Simulator](/posts/gateway-and-simulator/)** — Running Body Control and driving all three robots in the browser.

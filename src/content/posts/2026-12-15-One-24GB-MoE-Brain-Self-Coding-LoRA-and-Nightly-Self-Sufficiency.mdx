@@ -1,0 +1,87 @@
+---
+title: "One 24 GB MoE Brain, a Self-Coding LoRA, and Moving Toward Nightly Self-Sufficiency"
+published: 2026-12-15T11:30:00-08:00
+updated: 2026-12-15
+description: "Retiring the split 9B and 0.8B models for one resident Qwen 4 Mixture-of-Experts brain in 24 GB of local VRAM, training a coding LoRA on months of system development, and running nightly training for personality, coding, tasks, and gaits on one machine."
+image: "/posts/2026-12-15-qwen4-moe-and-self-coding-lora/qwen4-moe-self-coding-hero.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Mind & Theory, Ainekio OS, Qwen 4, Mixture of Experts, LoRA, Self-Sufficiency]
+category: "Mind & Theory"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: metahuman
+  generation: both
+  kind: theory
+  next: project-overview
+  related: ["2026-12-14-from-code-churn-to-consciousness-refinement", "2026-12-10-big-brother-local-minds-and-self-improvement", "2026-12-14-stage-3-persona-lora-floor-qualification-and-unified-mind", "2026-12-08-going-promptless-distilled-loras-and-clean-speech", "ainekio-os"]
+---
+
+Across **V1**, **V2**, and **V3**, **[Ainekio OS](/posts/ainekio-os/)** is retiring both its 9B main language model and its smaller 0.8B helper model. In their place, the system now runs **Qwen 4**, a Mixture-of-Experts model that is significantly more intelligent and barely fits inside **24 GB of local video memory**.
+
+Alongside the model upgrade, we trained a **coding LoRA** on the last several months of development work done on the robot and its operating system. The local brain now understands how its own architecture fits together and can, in principle, write and test code on itself when needed.
+
+Both changes serve one practical goal: **moving toward self-sufficiency with less human oversight.** Keeping one capable model loaded all day removes loading delays and routing detours, while nightly sleep cycles free the same home machine to train personality LoRAs, coding skills, physical tasks, and walking gaits under one roof.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-15-qwen4-moe-and-self-coding-lora/qwen4-moe-self-coding-hero.webp" alt="Late-night home workbench showing a dual-GPU desktop tower on the left, an ultrawide monitor running Ainekio OS visual workflows, code inspection, a 3D quadruped gait simulation, and a LoRA training curve in the center, and Ainekio V2 tucked flat on its belly in a sleeping crouch on the desk mat with closed cyan visor eyes." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>One 24 GB desktop day and night:</strong> Running one resident Qwen 4 MoE brain while Ainekio is awake, then clearing both graphics cards during overnight sleep to train personality weights, self-coding skills, tasks, and walking gaits on the same machine.</figcaption>
+</figure>
+
+---
+
+## 1. Retiring 9B and 0.8B for one Mixture-of-Experts brain
+
+Running a persistent mind on home hardware has always been a squeeze between reasoning strength and response speed. Until this week, Ainekio split its thinking across two models: a tiny 0.8B model handled quick triage and simple commands, while a 9B model handled conversation, camera vision, and multi-step decisions.
+
+That split got the system working inside 16 GB, yet the seams kept showing. Passing every turn through a tiny routing model added extra steps whenever an ordinary moment turned out to need deeper room context. Juggling models and roles wasted time loading and unloading weights, and the 9B model itself hit a ceiling on harder reasoning and software problems.
+
+Moving to **Qwen 4** solves both problems through a **Mixture-of-Experts (MoE)** design. Standard dense models fire every single parameter on every word, making large models slow on consumer hardware. An MoE model stores a much larger pool of knowledge—35 billion parameters in total—while activating only a 3-billion-parameter slice for each word it generates.
+
+On a dual-card desktop totaling **24 GB of VRAM** (16 GB paired with 8 GB), the entire model fits with very little margin to spare. Shifting lightweight gesture generation onto the main processor alongside the [five-per-second unconscious governor](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/) cleared the last stretch of video memory needed to keep Qwen 4 permanently loaded.
+
+| Area | Previous Two-Model Setup | Current Qwen 4 MoE Setup |
+| --- | --- | --- |
+| **Active brain** | Separate 9B main model and 0.8B helper | One resident 35B MoE model (3B active per word) |
+| **Video memory** | 16 GB single graphics card | 24 GB across two local graphics cards |
+| **Model loading** | Swapped weights across different roles | Stays loaded all day with zero swaps |
+| **Turn routing** | Small model filtered requests first | Speech, vision, and body events enter directly |
+| **Mounted LoRAs** | Personality and physical task adapters | Personality, physical tasks, and self-coding adapters |
+
+With one fast MoE brain resident at all times, loading and unloading stalls disappear. Spoken remarks, camera looks, and physical bumps enter the main model directly without playing telephone through a smaller router first.
+
+---
+
+## 2. Teaching the brain its own architecture
+
+In *[Own Your Companion's Soul](/posts/2026-12-10-big-brother-local-minds-and-self-improvement/)*, automated code repair still relied on calling outside cloud coding tools guided by a written design charter. Local models were too small for multi-file software work, and off-the-shelf models did not understand how a physical companion robot is put together.
+
+Even a strong open model only knows general programming languages out of the box. Point it at a custom robot stack and it has to wander through folders guessing how memory, voice, motor control, and hardware safety boundaries connect. On harder bugs, an unadapted model often burns through its entire turn budget reading files in circles without making a fix.
+
+Rather than pasting long architecture manuals into a prompt, we trained a **coding LoRA** on the last few months of real engineering sessions spent building Ainekio and Ainekio OS:
+
+- **Real work, including mistakes and fixes:** After stripping out credentials and unrelated projects, we kept not just clean final edits, but also the real troubleshooting loops where a build or test failed, got diagnosed, and was repaired.
+- **Read before editing:** Training windows only reward code edits when the target code was actually inspected in context first, teaching the adapter to read real files before patching instead of guessing from memory.
+- **Zero extra base-model memory:** The finished adapter sits dormant at zero weight during everyday room life and switches on immediately whenever the system needs to inspect or repair its own code.
+
+In isolated sandbox tests across real broken tasks in both repositories, the coding LoRA stopped wandering blindly through directories, cut repair times, and solved multi-step hardware-bridge bugs where the unadapted base model timed out.
+
+---
+
+## 3. Nightly cycles and the push toward self-sufficiency
+
+Retiring the multi-model juggle and teaching the brain its own codebase are both aimed at the same target: **needing less human intervention to keep the robot running and improving.**
+
+Up to now, daily companionship and ongoing training competed for the same machine. Keeping the robot awake occupied video memory, while training new weights or repairing code meant a human stepping in to stop services, clear memory, or supervise external tools.
+
+Now the operating system manages that handoff automatically across a twenty-four-hour rhythm:
+
+1. **Waking hours:** Qwen 4 stays pinned in the 24 GB cards all day—handling conversation, perception, physical tasks, and local code inspection without model swaps while background timing runs on the CPU.
+2. **Nightly sleep cycles:** When the robot enters overnight sleep, the server unloads the main model automatically so all 24 GB of video memory open up for local training.
+
+With both graphics cards clear overnight, **one home machine** can train every plastic layer of the robot in sequence—updating **personality LoRAs** from the day's memories, refining **physical task adapters** from real action logs, refreshing the **coding system** as the software evolves, and training **walking and posture gaits** in simulation. Before morning, the updated adapters load back onto Qwen 4, moving Ainekio another step closer to maintaining and growing itself on its own hardware.
