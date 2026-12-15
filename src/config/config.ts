@@ -50,6 +50,7 @@ export const siteConfig: SiteConfig = {
 export const navBarConfig: NavBarConfig = {
   links: [
     { name: 'Simulator', url: 'https://simulator.ainek.io/', external: true },
+    { name: 'Body Control', url: 'https://body.ainek.io/', external: true },
     { name: 'Mind', url: '/mind/' },
     {
       name: 'Articles',
