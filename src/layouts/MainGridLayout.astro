@@ -1,12 +1,12 @@
 ---
+import type { SocialImageMetadata } from '@/types/config'
 import Footer from '@components/Footer.astro'
 import Navbar from '@components/Navbar.astro'
 import PageAnimations from '@components/client/PageAnimations.svelte'
 import BackToTop from '@components/control/BackToTop.astro'
 import type { MarkdownHeading } from 'astro'
-import type { SocialImageMetadata } from '@/types/config'
 import { getPageSocialImage } from '../lib/social-images'
-import { pathsEqual, url } from '../utils/url-utils'
+import { url, pathsEqual } from '../utils/url-utils'
 import Layout from './Layout.astro'
 
 import '../styles/variables.css'
@@ -39,8 +39,11 @@ const {
   homeLayout = 'default',
   robots,
 } = Astro.props
-const socialImage: SocialImageMetadata | undefined = await getPageSocialImage(Astro.props)
-const llmsHref = new URL(url('/llms.txt'), Astro.site ?? 'https://ainek.io').href
+const socialImage: SocialImageMetadata | undefined = await getPageSocialImage(
+  Astro.props,
+)
+const llmsHref = new URL(url('/llms.txt'), Astro.site ?? 'https://ainek.io')
+  .href
 const isHomePage = pathsEqual(Astro.url.pathname, url('/'))
 ---
 
@@ -89,13 +92,10 @@ const isHomePage = pathsEqual(Astro.url.pathname, url('/'))
         <main id="main" class="col-span-1 overflow-hidden">
           <div id="main-content-wrapper" class="onload-animation">
             <slot />
-            <div class="footer onload-animation hidden md:block">
-              <Footer />
-            </div>
           </div>
         </main>
 
-        <div class="footer col-span-1 onload-animation block md:hidden 2xl:hidden">
+        <div class="footer col-span-1 onload-animation">
           <Footer />
         </div>
       </div>

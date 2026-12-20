@@ -1,7 +1,7 @@
 ---
 title: "Bounded Robot Autonomy: Reactive, Semi Mode, Full Auto & Hardware Safety Boundaries"
 published: 2026-08-27T07:45:00-07:00
-updated: 2026-12-15
+updated: 2026-12-20
 description: "How Ainekio governs self-initiated robot behavior with the 5 Hz SubconsciousCore neural governor across Reactive, Semi Mode, and Full Auto, separates three intent horizons, and keeps physical motion safe."
 image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -68,7 +68,7 @@ Physical surprises cannot wait for multi-second LLM re-prompting:
 
 - **Millisecond hardware detection**: Comparing `208 Hz` IMU attitude and full-span `[1..4094]` 4th-wire potentiometer readings against commanded trajectories lets the `ESP32-P4` catch falls, pickups, shakes, and rug snags immediately.
 - **Deterministic compliance, reverse unsnag & `I²t` thermal fuse**: Carpet posture alignment (`NeuralPose`), `1.8 s` walking reverse unsnag (`MicroDuck`), and the `8–10 s` per-joint `I²t` winding thermal fuse (`outputs_released: true`) all run deterministically without LLM replanning—cutting power only to a genuinely locked servo so healthy legs hold stance ([jam & thermal safety](/posts/jam-protection-and-thermal-safety/), [3-system neural motion](/posts/three-system-neural-architecture/)).
-- **Varied 6-turn vocal & facial reactions**: Tip, shake, and stall events trigger a matching face on the `1.9"` LCD alongside a quick vocal remark deduplicated against the last 6 reactions—without wiping out a paused multi-step goal.
+- **Context-aware body events**: Confirmed wake, tip, pickup, and stall events cancel in-flight walking cleanly, park any interrupted objective in working memory, and enter the `Environment Mode` loop with live vision and conversation continuity rather than firing isolated reflex scripts.
 
 <figure className="my-6">
   <img src="/posts/2026-11-16-progress/cap-test-strip-shake.webp" alt="Eight-frame sequence of physical Ainekio V2 on carpet booting, stretching, getting picked up and shaken mid-turn, firing a snarky vocal and LCD reaction, and resuming friendly interaction." width="1440" height="810" loading="lazy" />

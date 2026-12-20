@@ -1,8 +1,8 @@
 ---
 title: "Embodied Robot Integration: Bridging Ainekio OS to the Physical ESP32-P4 Body"
 published: 2026-08-27T08:00:00-07:00
-updated: 2026-11-28
-description: "How the embodied bridge carries camera snapshots, IMU and 4th-wire joint telemetry, voice transcripts, and body-contact events up into Ainekio OS with zero-pinning auto-following across physical and virtual robots, and dispatches bounded intents back down."
+updated: 2026-12-20
+description: "How the embodied bridge carries camera snapshots, live body stance and 4th-wire telemetry, duplex voice state, and body-contact events into Ainekio OS with zero-pinning auto-following, and dispatches bounded intents back down."
 image: "/assets/ainekio/v2/metahuman-loop-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -33,7 +33,7 @@ Instead of letting a language model poll sensors or stream raw servo angles over
   <figcaption>Live embodied turn across the bridge in <code>Environment Mode</code>: Ainekio snaps correlated <code>OV5647</code> frames on request, grounds what it sees in the room, and answers in one Standing Persona voice while <code>Body Control</code> holds the live session.</figcaption>
 </figure>
 
-The bridge links Ainekio OS to the robot's **Host Gateway** ([gateway guide](/posts/gateway-and-simulator/)) over local loopback, home Wi-Fi LAN, an edge `Radxa Dragon Q6A`, an SSH tunnel, or a remote tunnel:
+The bridge links Ainekio OS to the robot's **Host Gateway** ([gateway guide](/posts/gateway-and-simulator/)) over local loopback, home Wi-Fi LAN, an edge `Radxa Dragon Q6A`, an SSH tunnel, or the 24/7 **Body Control Online** relay (`wss://body.ainek.io/environment`):
 
 - **Zero-pinning robot auto-following**: Body Control solely owns robot attachment. Ainekio OS automatically follows whichever physical robot (12-servo V2 "Kanzagroth" or 8-servo V1) or virtual simulator body (`V1`, `V2`, or `V3 "Killdozer"` from [`simulator.ainek.io`](https://simulator.ainek.io/)) is currently active on one stream—with zero bridge restart and a `1,000 ms` base / `2,500 ms` capped reconnect backoff.
 - **Instant operator override**: A top-bar switch in Body Control and [Cockpit HUD](/posts/ainekio-cockpit/) pauses or resumes Ainekio OS control immediately without dropping telemetry or manual teleoperation.
@@ -44,26 +44,24 @@ Not every hardware reading should trigger a language-model call. The bridge sepa
 
 | Upward Signal | Source on Body & Gateway | How Ainekio OS Consumes It |
 | --- | --- | --- |
-| **Live Robot Status** | `208 Hz` IMU attitude, active posture, and 12-channel 4th-wire servo tracking & thermal health (`battery_available` reported on V1) | Updates live context quietly in the background without firing redundant turns |
-| **Voice Transcripts** | `microWakeWord` + WebRTC VAD (or Cockpit `Tap to Talk`) `16 kHz` audio while `NeuralPosePresence` holds motor-silent, transcribed by Whisper ([voice guide](/posts/voice-loop/)) | Enters the workflow as an attributed spoken turn, optionally paired with a camera still taken at utterance end |
-| **Correlated Camera Snapshots** | `OV5647` MIPI-CSI stills (explicit captures, post-motion verification frames, or tracked crops; [vision guide](/posts/vision-loop/)) | Tagged with `action_id`, `command_sequence_id`, or `utterance_id` so vision grounding knows *when* and *why* the frame was taken |
-| **Spatial & Obstacle Metrics** | Optical flow, `< 0.30 m` monocular depth clearance, 8-sector spatial curiosity map, and object/person tracks | Supplies measured forward progress, heading change, and approach clearance during locomotion goals |
-| **Body-Contact Events** | Thresholded `tipped`, `shaken`, confirmed thermal-cutoff `servo_stall` (`joints`, `reason`, `outputs_released`, `release_error`), and `boot` events | Routes sudden jostles and thermal stalls to the fast reflex path, and routes `boot` transitions to full orientation |
+| **Live Robot Status & Stance** | `208 Hz` IMU attitude, derived stance (`stand`, `sit`, `crouch`, `prone`, `released`), camera readiness, and 12-channel 4th-wire servo tracking (`battery_available` on V1) | Updates robot-scoped status quietly in the background without firing redundant turns |
+| **Voice Transcripts** | `microWakeWord` + WebRTC VAD (or Cockpit `Tap to Talk`) `16 kHz` audio transcribed by Whisper, filtered against active browser and robot playback windows ([voice guide](/posts/voice-loop/)) | Replaces older queued observations and enters `Environment Mode` immediately, paired with an utterance-end photo when the camera is online |
+| **Freshness-Checked Camera Frames** | `OV5647` MIPI-CSI frames (`<= 2.5 s` gateway freshness ceiling with live readiness updates; [vision guide](/posts/vision-loop/)) | Tagged with action, sequence, or utterance IDs; offline or expired frames return an explicit offline/stale notice rather than old cached JPEGs |
+| **Spatial & Obstacle Metrics** | Optical correspondence, `< 0.30 m` 3D floor-plane `MoGe-2` clearance, 8-sector spatial curiosity map, and `5 Hz` person/object tracks | Supplies measured along-track travel, heading change, and obstacle braking during walk goals |
+| **Context-Aware Body Events** | Thresholded `wake`, pickup/jolt, `tipped`, and thermal-cutoff `servo_stall` events | Enters `Environment Mode` with full conversation, inner dialogue, and camera context while parking any interrupted motion goal |
 
-## Downward flow: two-speed dispatch & motion separation
+## Downward flow: direct 6-tool dispatch & motion separation
 
-Downward commands use a two-speed architecture ([Ainekio OS architecture](/posts/ainekio-os/)) while enforcing a strict **three-part physical motion separation**—keeping (1) one-shot Freestyle choreography generation, (2) continuous `50 Hz` `NeuralPose` / `NeuralPosePresence` execution, and (3) onboard `ESP32-P4` `I²t` winding protection completely decoupled:
+Downward commands enter directly from the 35B Qwen 4 embodied reasoning loop ([Ainekio OS architecture](/posts/ainekio-os/))—with zero `0.8B` GPU pre-router—while keeping three physical motion boundaries separate: (1) `< 2 ms` posture compilation or one-shot CPU `0.8B` `Q8_0` Freestyle choreography, (2) continuous `50 Hz` `NeuralPose` / `MicroDuck` control, and (3) onboard `ESP32-P4` `I²t` winding protection:
 
-1. **Fast single-step lane (`~310 ms`)**: Simple physical commands (*"wave"*, *"sit"*, *"stand"*) classify and dispatch directly through lightweight `0.8B` adapters without waking the main `9B` model.
-2. **Multi-step native 6-tool loop**: Longer searches (*"find my keys"*), visual grounding, and autonomous intentions run through six capability-gated tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`), accepting mid-task user steering without breaking active reasoning.
-3. **Closed-loop locomotion & episode telemetry**: Active walking tasks stream bounded velocity goals to onboard `MicroDuck` with target coasting, yaw-scan reacquisition, and a `5.5 s` unsnag-aligned stall window, logging correlated receipts, yaw, and 4th-wire tracking error together.
-4. **Two-stage audio & expression output**: Spoken replies route through explicit TTS output nodes and a two-stage destination switch (`Ainekio OS: Off / Browser / Body Control` → `Body Control: robot speaker / host`) paired with 59 LCD expressions and `NeuralPosePresence` sagittal nods.
+1. **Direct 6-tool loop & concurrent emotes**: All turns share six capability-gated tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`). When a spoken reply pairs with a social gesture or LCD expression, the `< 2 ms` posture intent (`orient`, `head_tilt`, `nod`, `wave`, `bow`, `stretch`, `shrug`, or 6-DoF torso offset) fires concurrently without blocking speech.
+2. **Sit-aware postures & free-form Freestyle**: Structured intents preserve a seated or crouched stance rather than forcing a stand-up, while open-ended choreography prompts compile once on CPU (`Qwen3.5-0.8B` `Q8_0` at `:8794/generate`) and stream at `50 Hz` through `NeuralPose`.
+3. **Closed-loop locomotion & standing-hold stops**: Active walking tasks stream bounded goals to onboard `MicroDuck` with `< 0.30 m` 3D floor-plane `MoGe-2` braking and a `3.5 s` zero-progress stall stop in powered standing hold, reserving full servo PWM release strictly for explicit human requests.
+4. **Two-stage audio & browser echo leases**: Spoken replies route through visible `TTS Output` nodes (`Ainekio OS: Off / Browser / Body Control` → `Body Control: robot speaker / computer`) paired with 59 LCD expressions. Browser Web Audio playback reports half-duplex speech windows (`650 ms` room-reverb guard plus `90 s` self-cleaning gateway leases) so open robot mics ignore browser echo.
 
-## Fast body-contact reflexes vs. durable multi-step tasks
+## Context-grounded body events vs. crash-safe receipts
 
-Physical contact and multi-step errands run on different timescales, so the bridge separates them:
-
-- **Sub-second jostle & stall reflexes**: Confirmed `tipped`, `shaken`, and thermal-cutoff `servo_stall` events route to a lightweight single-call reflex path instead of full task planning. Checking the **last 6 body-event remarks** keeps reactions varied and dry rather than repeating canned lines, without derailing an in-progress goal.
-- **Crash-safe receipts across Wi-Fi drops**: Multi-step errands suspend cleanly in SQLite while the body moves. Before dispatching over `protocol-v1` ([protocol guide](/posts/protocol-and-safety/)), the adapter persists the action ID, payload hash, epoch, and sequence number so every command settles to an explicit terminal state (`done`, `cancelled`, `nak`, or `outcome_unknown`)—never blindly replaying a physical movement twice on reconnect.
+- **Context-grounded physical events**: Separate wake-up and fast-body-event side graphs are retired. Confirmed wake, pickup, tip, and thermal-stall events cancel in-flight walking cleanly, park any interrupted objective in working memory, and enter `Environment Mode` so Ainekio reacts in situational context.
+- **Crash-safe receipts across Wi-Fi drops**: Multi-step errands commit each step checkpoint to SQLite while the body moves. Before dispatching over `protocol-v1` ([protocol guide](/posts/protocol-and-safety/)), the adapter records the action ID, payload hash, epoch, and sequence number so every command settles to an explicit terminal state (`done`, `cancelled`, `nak`, or `outcome_unknown`)—never replaying a physical movement twice on reconnect.
 
 **Related:** [Ainekio OS Architecture](/posts/ainekio-os/) · [Bounded Autonomy](/posts/bounded-autonomy/) · [Gateway & Simulator](/posts/gateway-and-simulator/) · [Protocol & Safety](/posts/protocol-and-safety/)

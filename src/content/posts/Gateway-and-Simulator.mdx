@@ -1,8 +1,8 @@
 ---
 title: "Body Control Gateway, 3D Web Simulator & MuJoCo Twins"
 published: 2026-08-27T08:45:00-07:00
-updated: 2026-12-08
-description: "How Ainekio's Body Control host gateway, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual V1, V2, and V3 robots."
+updated: 2026-12-20
+description: "How Ainekio's Body Control host gateway, 24/7 body.ainek.io Cloud Uplink, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual V1, V2, and V3 robots."
 image: "/posts/gateway-sim/megameal-sim-bridge-architecture.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -30,7 +30,7 @@ Four connected pieces in [`Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-b
 3. **Body Control Workbench & Cockpit HUD:** Provides manual driving, live camera overlays, automated servo calibration, IMU leveling, Freestyle authoring, virtual simulation management, and wireless firmware updates ([Cockpit HUD guide](/posts/ainekio-cockpit/)).
 4. **Live Browser 3D Simulator & GPU Twins:** Runs hot-switchable V1, V2 "Kanzagroth", and V3 "Killdozer" robots on real browser physics with compiled `ESP32-P4` firmware and multiplayer rooms, alongside `4,096` parallel GPU environments for locomotion training.
 
-The gateway runs on a desktop PC or a compact Linux SBC (such as a Radxa Dragon Q6A) via `Master/start.sh` and `Master/stop.sh`, supporting local LAN, automatic robot Wi-Fi hotspot fallback, or an optional remote tunnel. When both a physical robot and a simulator are online, robot selection defaults to the connected physical body first.
+The gateway runs on a desktop PC or a compact Linux SBC (such as a Radxa Dragon Q6A) via `Master/start.sh` and `Master/stop.sh`, supporting local LAN, automatic robot Wi-Fi hotspot fallback, or a 24/7 headless **Cloud Uplink** through **Body Control Online** (`body.ainek.io`, backed by a Cloudflare Worker + Durable Object). When both a physical robot and a simulator are online, robot selection defaults to the connected physical body first.
 
 ## Body Control workbench overview
 
@@ -38,12 +38,12 @@ For screenshots and a walkthrough of the live camera HUD, see the **[Ainekio Coc
 
 | Workspace | What It Covers |
 | --- | --- |
-| **Cockpit HUD** | Full-viewport live camera overlay with object detection, obstacle braking, one-tap Tap-to-Talk, a translucent Ainekio OS message stream, joystick driving, and an instant Ainekio OS pause switch. |
+| **Cockpit HUD & 5-Skin Faces** | Full-viewport live camera overlay with obstacle braking, Tap-to-Talk, translucent Ainekio OS message stream, joystick driving, and bit-exact `83 KB` WASM 5-skin procedural face theme controls ([vision & face guide](/posts/vision-loop/)). |
 | **Locomotion & Postures** | Direct controls and speed/stride sliders for Stand, Walk, Run, Crawl, Crab, and 24 named gestures. |
 | **Servo Feedback & Auto-Calibration** | Live commanded-vs-measured joint tracking across all 12 servos, automated floor and legs-free calibration with a `25°` tilt abort guard, and [per-joint thermal jam protection](/posts/jam-protection-and-thermal-safety/). |
 | **IMU & Leveling** | Live roll/pitch telemetry, one-click level-reference capture, stationary gyro bias calibration, and leveling gain tuning. |
-| **Freestyle & Neural Motion** | Editable choreography library, local Freestyle generator, and controls for neural posture and presence ([neural motion guide](/posts/three-system-neural-architecture/)). |
-| **Simulation & Maintenance** | Local browser-simulator hosting, Quick Pair links, headless virtual robot runner, episode diagnostics, microSD clips, and Wi-Fi OTA firmware updates. |
+| **Freestyle & Neural Motion** | Editable choreography library, `< 2 ms` RAM-sensor `PoseManifold` intent compiler, `Qwen3.5-0.8B` `Q8_0` (`:8794/generate`, smallest-fit GPU/CPU) Freestyle generator, and `50 Hz` `NeuralPose` controls ([neural motion guide](/posts/three-system-neural-architecture/)). |
+| **Simulation & Maintenance** | Local browser-simulator hosting, Quick Pair links, `body.ainek.io` Cloud Uplink, headless virtual robot runner, episode diagnostics, microSD clips, and Wi-Fi OTA firmware updates. |
 
 ## Command translation & idempotent receipts
 
@@ -51,14 +51,14 @@ When Ainekio OS sends an intent across the bridge, the gateway adapter maps it t
 
 | Cognitive Intent / Event | Gateway Execution Path |
 | --- | --- |
-| **Postures & Locomotion** | Dispatches checked stances, gestures, or measured walk/turn goals with obstacle braking, target coasting, and orphan-walk timeout safety until completion. |
-| **Freestyle Programs** | Selects or generates choreography and tracks joint targets closed-loop at `50 Hz`, interrupting active moves only on a genuine hardware thermal cutoff. |
-| **Correlated Snapshots** | Captures an on-demand still—or attaches a post-motion verification photo immediately before `done`—so Ainekio OS checks the real outcome. |
-| **Robot Speech (TTS)** | Paces `16 kHz` speech audio to the robot speaker, echoes spoken text into Cockpit and simulator chat, drives gentle speaking nods, and suppresses self-wake echoes. |
-| **Spoken Utterances (STT)** | Packages wake-word or Tap-to-Talk voice segments for local Whisper transcription while holding motors silent. |
-| **Body-Contact Events** | Forwards thresholded `tipped`, `shaken`, and hardware `servo_stall` events to Ainekio OS's fast reflex path. |
+| **Postures & Locomotion** | Dispatches checked stances, gestures, or measured walk/turn goals with `< 0.30 m` 3D floor-plane `MoGe-2` obstacle braking and an `8.0 s` orphan-walk timeout lease until completion. |
+| **Parameterized & Freestyle Motion** | Solves structured posture and 6-DoF gaze intents locally in `< 2 ms` from cached RAM sensor state, or translates free-form movement prompts once on CPU `0.8B` `Q8_0`, tracking targets closed-loop at `50 Hz` and aborting only on a real `I²t` thermal cutoff. |
+| **Freshness-Checked Snapshots** | Pushes live camera-readiness transitions, rejects cached frames when offline or `> 2.5 s` old, and captures action-correlated stills immediately before `done` so Ainekio OS verifies the real outcome. |
+| **Robot & Browser Speech Leases** | Paces `16 kHz` speech audio to the robot speaker or host computer, echoes spoken text into Cockpit and simulator chat, and tracks per-socket browser speech leases (`90 s` cap with disconnect cleanup) to block self-wake echoes. |
+| **Spoken Utterances (STT)** | Packages wake-word or Tap-to-Talk voice segments for local Whisper transcription while holding idle motors quiet. |
+| **Body-Contact Events** | Forwards thresholded wake, pickup, tip, and hardware servo-stall events into Ainekio OS's context-aware `Environment Mode` graph. |
 
-Every dispatched action is written to SQLite with its action ID, payload hash, epoch, and sequence number *before* transmission—so a brief Wi-Fi drop never replays a physical move twice. Because Ainekio OS uses zero-pinning auto-following, Body Control can switch seamlessly between physical V1/V2 robots and simulated bodies without restarting the bridge.
+Every dispatched action is written to SQLite with its action ID, payload hash, epoch, and sequence number *before* transmission—so a brief Wi-Fi drop never replays a physical move twice. Because Ainekio OS uses zero-pinning auto-following, Body Control switches directly between physical V1/V2 robots and simulated bodies without restarting the bridge.
 
 <a id="game-megameal-simulator"></a>
 
@@ -73,7 +73,7 @@ Every dispatched action is written to SQLite with its action ID, payload hash, e
 Powered by [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine), **[simulator.ainek.io](https://simulator.ainek.io/)** compiles a `500 Hz` MuJoCo physics plant and real `ESP32-P4` C firmware (faces, `protocol-v1`, 4th-wire ADC, IMU, and per-joint thermal fuse) directly into a browser Web Worker alongside Three.js:
 
 - **Hot-switchable Ainekio V1, V2 & V3 (`?model=v1|v2|v3`):** Drive **V1** (with its retrained `1.8 Hz` neural gait and clock-spring legs), **V2 "Kanzagroth"** (Study A four-bar linkages), and **V3 "Killdozer"** (Option A-1 crawler-ankle rig) using their actual compiled firmware and trained policies.
-- **Interactive 3D proving grounds:** Explore **Robotics Lab**, **Sunset Mesa**, **Burning Ruined City**, **Humanity's Graveyard**, **Yggdrasil**, **Observatory**, **Miranda Wreck**, **Solitude**, and **Astral House**—with real heightfields, movable props, and physics-driven achievements.
+- **Interactive 3D proving grounds & single-portal World Transit:** Explore **Robotics Lab**, **Sunset Mesa**, **Burning Ruined City**, **Humanity's Graveyard**, **Yggdrasil**, **Observatory**, **Miranda Wreck**, **Solitude**, and **Astral House**—linked by a hub-and-spoke **World Transit** portal system with real heightfields, movable props, and physics-driven achievements.
 - **Follow-first driving, mobile UX & moderated multiplayer:** Boots in `Follow` view (pitching up to `~65°` while clamping above terrain) with `WASD`/Arrows, touch controls, and passive **PS4, PS5, Xbox, and Switch** gamepads, plus a bottom icon emote bar, side-by-side mobile chat, inline audio mixer, and shareable `?room=` PeerJS multiplayer with passcodes and host moderation.
 - **Optional sandbox extras:** Alongside Ainekio's own robots and worlds, the model and level menus include a side collection of lazy-loaded public-domain/open-source MuJoCo models (rovers, quadrupeds, bipeds, and rotorcraft) and an experimental Mars Jezero Crater terrain with per-level gravity ([hardware & simulator extras note](/posts/2026-12-08-mars-jezero-crater-open-robots-and-hardware-fixes/)).
 - **Fault testing & co-driving:** Simultaneous Cockpit + **Ainekio OS** co-driving, surface-matched footsteps, sandbox push perturbations, `Pick Up & Shake` IMU reflexes, and per-servo jam simulation.

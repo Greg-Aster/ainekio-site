@@ -1,7 +1,7 @@
 ---
 title: "How Does Ainekio Stack Up? Robot Leaderboard & Comparison"
 published: 2026-11-06T14:30:00-08:00
-updated: 2026-11-28
+updated: 2026-12-20
 description: "A comparison of Ainekio (~$80–$100 BOM for V2 Kanzagroth, alongside V1 and V3 Killdozer) and Ainekio OS against a Furby, Roomba, Stanford Pupper V3, Microduck, Unitree Go2, Spot, Electric Atlas, and a 75-ton bipedal mech."
 image: "/posts/comparison/robot-scale-blueprint-cover.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -66,7 +66,7 @@ Both **Stanford Pupper V3** and **OpenDuck Microduck** rely on `50 Hz` reinforce
 
 Where Ainekio diverges sharply from both platforms is what happens when the robot stops walking in a straight line and needs to express itself or recover from a snagged foot. OpenDuck Microduck has no pose or emote system beyond its walking policy. Stanford Pupper V3 plays four fixed open-loop CSV recordings (`sit`, `shake`, `downward_dog`, `superman`), and its LLM bridge can only call `move` or `change_gait`—it cannot invent a new posture or recover if a leg catches on the floor.
 
-Ainekio pairs a **`Qwen3.5-0.8B` Freestyle LoRA** choreography model with closed-loop **`50 Hz` `NeuralPose v8`** and **`NeuralPosePresence`** (see the [3-System Neural Architecture](/posts/three-system-neural-architecture/)). When asked in plain English to *"shift weight left, lift one front foot, and wave"*, Freestyle synthesizes a multi-step spatial program tracked closed-loop at `50 Hz`—shifting weight over a stable tripod, lifting each foot cleanly clear of carpet pile, and backing every joint with an onboard **`8–10 s` `I²t` thermal fuse** that cuts power only to a genuinely locked servo while the other eleven hold stance.
+Ainekio pairs `< 2 ms` parameterized **`PoseManifold` posture/gaze intents** and a CPU-isolated **`Qwen3.5-0.8B` (`Q8_0`) Freestyle** choreography model with closed-loop **`50 Hz` `NeuralPoseActor`** (see [Three-Path 50 Hz Neural Motion](/posts/three-system-neural-architecture/)). When asked in plain English to *"shift weight left, lift one front foot, and wave"*, Freestyle synthesizes a multi-step spatial program tracked closed-loop at `50 Hz`—shifting weight over a stable tripod, lifting each foot cleanly clear of carpet pile, and backing every joint with an onboard **`8–10 s` `I²t` thermal fuse** that cuts power only to a genuinely locked servo while the other eleven hold stance.
 
 ---
 
@@ -74,12 +74,12 @@ Ainekio pairs a **`Qwen3.5-0.8B` Freestyle LoRA** choreography model with closed
 
 If you open the software repository of almost any legged robot—consumer, academic, or industrial—the "brain" is either a state machine or a stateless cloud API wrapper that forgets who you are the moment the power switch flips.
 
-Because Ainekio is wired into **[Ainekio OS](https://github.com/Greg-Aster/ainekio-os)** ([architecture guide](/posts/ainekio-os/)), this `$85` plastic crab-dog carries around an unusually heavy psychological and existential workload. Its identity is governed by an **Evolving Persona** with Big Five traits, values, goals, and five trust tiers, running across local `llama.cpp` models (a fast `0.8B` router with hot-swapped specialist LoRAs alongside a `9B` main mind with a live Persona LoRA), on-chip `microWakeWord` + WebRTC VAD listening, Whisper STT, Kokoro TTS with custom voicepacks, 3D depth vision, and "**Big Brother**" CLI delegation (`codex`, `claude-code`, and Gemini) that can use a desktop terminal and self-heal Ainekio's own source code (getting dangerously close to recursive self improvement here).
+Because Ainekio is wired into **[Ainekio OS](https://github.com/Greg-Aster/ainekio-os)** ([architecture guide](/posts/ainekio-os/)), this `$85` plastic crab-dog carries around an unusually heavy psychological and existential workload. Its identity is governed by a **4-stage Evolving Persona LoRA** with Big Five traits, values, goals, and five trust tiers, running on one resident **35B Qwen 4 Mixture-of-Experts** brain in 24 GB of local VRAM mounting personality, physical task, and self-coding LoRAs—paired with on-chip `microWakeWord` + WebRTC VAD listening, Whisper STT, Kokoro TTS with custom voicepacks, 3D floor-plane `MoGe-2` depth vision, local bubblewrap-sandboxed code repair, and optional **Big Brother** CLI fallback (`codex`, `claude-code`, and Gemini).
 
 ![59-expression 1.9-inch ST7789 LCD face contact sheet](/posts/comparison/lcd-face-cosmic-horror.webp)
 *Ainekio V2's 1.9-inch `ST7789` IPS LCD (`320×170` landscape at `15 fps`) renders 59 procedural expressions and live audio-synced voice bars.*
 
-When no one is talking to it, Ainekio does not simply sit in an idle loop. In **Semi** and **Full Auto** autonomy modes, internal curiosity and reflection drives prompt it to scan unvisited room sectors with its 3D spatial map, stretch its legs, or run autonomous self-Q&A and associative reasoning chains **pondering its own existence**, its mechanical body, and unfinished conversations. At `02:00 AM`, it enters an 8-stage software **Sleep Cycle**: curating memories, fitting new LoRA adapters on reviewed interactions, running a **Dreamer** pass that weaves lifetime memories into symbolic dreams and nightmares, and handing those dreams to an internal **Psychotherapist** agent that conducts motivational interviewing and updates its evolving persona.
+When no one is talking to it, Ainekio does not simply sit in an idle loop. In **Semi** and **Full Auto** autonomy modes, a `5 Hz` CPU `SubconsciousCore` neural governor and internal curiosity drives prompt it to scan unvisited room sectors with its 3D spatial map, stretch its legs, or run autonomous self-Q&A and associative reasoning chains **pondering its own existence**, its mechanical body, and unfinished conversations. At `02:00 AM`, it unloads daytime inference VRAM and enters a 10-stage software **Sleep Cycle**: organizing memories, running an internal **Psychotherapist** review, fitting updated Persona, Task, and Self-Coding LoRA adapters on reviewed history, nurturing long-horizon desires, and running a **Dreamer** pass that weaves lifetime memories into symbolic dreams.
 
 ![Logarithmic scatter chart comparing hardware cost against companion brain, memory, and generative motion capability](/posts/comparison/cost-vs-autonomy-chart.webp)
 *Figure 2: Hardware cost (logarithmic USD axis) vs. autonomous companion, memory, and generative motion capability (`/100`).*

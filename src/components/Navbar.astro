@@ -1,13 +1,17 @@
 ---
-import { Icon } from 'astro-icon/components'
-import DisplaySettings from './widget/DisplaySettings.svelte'
-import NavMenuPanel from './widget/NavMenuPanel.astro'
 import { navBarConfig, siteConfig } from '@/config/config'
 import { LinkPresets } from '@/constants/link-presets'
-import { LinkPreset, type NavBarIconLink, type NavBarLink } from '@/types/config'
+import {
+  LinkPreset,
+  type NavBarIconLink,
+  type NavBarLink,
+} from '@/types/config'
 import { url } from '@/utils/url-utils'
+import { Icon } from 'astro-icon/components'
 import AinekioMark from './AinekioMark.astro'
 import Search from './Search.svelte'
+import DisplaySettings from './widget/DisplaySettings.svelte'
+import NavMenuPanel from './widget/NavMenuPanel.astro'
 
 const className = Astro.props.class
 
@@ -48,7 +52,9 @@ function isExactRoute(rawUrl: string, external?: boolean): boolean {
 function matchesPrefix(prefix: string): boolean {
   const normalizedPrefix = normalizePath(prefix)
   if (normalizedPrefix === '/') return currentPath === '/'
-  return currentPath === normalizedPrefix || currentPath.startsWith(normalizedPrefix)
+  return (
+    currentPath === normalizedPrefix || currentPath.startsWith(normalizedPrefix)
+  )
 }
 
 function isLinkActive(link: NavBarLink): boolean {
@@ -61,7 +67,10 @@ function isLinkActive(link: NavBarLink): boolean {
   }
   if (
     link.dropdown?.some(
-      item => !item.external && !hasQueryOrHash(item.url) && normalizePath(item.url) === currentPath,
+      item =>
+        !item.external &&
+        !hasQueryOrHash(item.url) &&
+        normalizePath(item.url) === currentPath,
     )
   ) {
     return true
@@ -199,7 +208,10 @@ function isLinkActive(link: NavBarLink): boolean {
         ))}
         {!siteConfig.themeColor.fixed && (
           <button
-            aria-label="Display Settings"
+            type="button"
+            aria-label="Accent Color"
+            aria-expanded="false"
+            aria-controls="display-setting"
             title="Accent Color"
             class="dock-icon-btn"
             id="display-settings-switch"
@@ -208,7 +220,10 @@ function isLinkActive(link: NavBarLink): boolean {
           </button>
         )}
         <button
-          aria-label="Menu"
+          type="button"
+          aria-label="Navigation Menu"
+          aria-expanded="false"
+          aria-controls="nav-menu-panel"
           name="Nav Menu"
           class="dock-icon-btn md:!hidden"
           id="nav-menu-switch"
@@ -219,7 +234,7 @@ function isLinkActive(link: NavBarLink): boolean {
     </div>
 
     <NavMenuPanel links={links} />
-    {!siteConfig.themeColor.fixed && <DisplaySettings client:only="svelte" />}
+    {!siteConfig.themeColor.fixed && <DisplaySettings client:load />}
   </div>
 </div>
 
@@ -436,22 +451,51 @@ function isLinkActive(link: NavBarLink): boolean {
     transform: scale(0.92);
   }
 
+  @media (min-width: 768px) and (max-width: 960px) {
+    .dock-inner {
+      gap: 0.45rem;
+      padding: 0 0.75rem;
+    }
+
+    .dock-nav-list {
+      gap: 0.125rem;
+    }
+
+    .dock-nav-link {
+      padding: 0 0.58rem;
+      font-size: 0.835rem;
+    }
+
+    .dock-divider {
+      margin-right: 0.2rem;
+    }
+  }
+
   @media (max-width: 767px) {
     .ainekio-navbar {
       padding-top: 0.4rem;
     }
 
     .ainekio-dock {
-      height: 3.35rem;
+      height: 52px;
     }
 
     .dock-inner {
-      padding: 0 0.75rem;
+      padding: 0 0.5rem;
     }
 
     .dock-wordmark {
       font-size: 0.84rem;
       letter-spacing: 0.14em;
+    }
+
+    .dock-utilities {
+      gap: 2px;
+    }
+
+    .dock-icon-btn {
+      width: 44px;
+      height: 44px;
     }
   }
 </style>
@@ -550,19 +594,12 @@ function initAinekioNavbar() {
       mobileNav.querySelectorAll('a[data-nav-child="true"]').forEach((child) => {
         const rawUrl = child.getAttribute('data-nav-url') || '';
         const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
-        const label = child.querySelector('[data-nav-label]');
         if (exact) {
           child.setAttribute('aria-current', 'page');
         } else {
           child.removeAttribute('aria-current');
         }
-        child.classList.toggle('bg-[var(--btn-plain-bg-hover)]', exact);
-        if (label) {
-          label.classList.toggle('text-[var(--primary)]', exact);
-          label.classList.toggle('font-semibold', exact);
-          label.classList.toggle('text-black/75', !exact);
-          label.classList.toggle('dark:text-white/75', !exact);
-        }
+        child.classList.toggle('is-active', exact);
       });
 
       mobileNav.querySelectorAll('a[data-nav-top="true"]').forEach((link) => {
@@ -579,50 +616,136 @@ function initAinekioNavbar() {
             hasActiveChild
           )
         );
-        const label = link.querySelector('[data-nav-label]');
         if (exact) {
           link.setAttribute('aria-current', 'page');
         } else {
           link.removeAttribute('aria-current');
         }
-        link.classList.toggle('bg-[var(--btn-plain-bg-hover)]', active);
-        if (label) {
-          label.classList.toggle('text-[var(--primary)]', active);
-          label.classList.toggle('text-black/75', !active);
-          label.classList.toggle('dark:text-white/75', !active);
-        }
+        link.classList.toggle('is-active', active);
       });
 
-      mobileNav.classList.add('float-panel-closed');
+      closeFloatPanel('nav-menu-panel', 'nav-menu-switch', true);
     }
   }
 
-  function toggleFloatPanel(panel) {
+  const hideTimers = new Map();
+
+  function setTriggerExpanded(triggerId, expanded) {
+    const trigger = document.getElementById(triggerId);
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+  }
+
+  function closeFloatPanel(panelId, triggerId, immediate = false) {
+    const panel = document.getElementById(panelId);
+    setTriggerExpanded(triggerId, false);
     if (!panel) return;
-    const isClosed = panel.classList.contains('float-panel-closed');
+    panel.classList.add('float-panel-closed');
+    const prevTimer = hideTimers.get(panelId);
+    if (prevTimer) window.clearTimeout(prevTimer);
+    if (immediate) {
+      panel.hidden = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (panel.classList.contains('float-panel-closed')) {
+        panel.hidden = true;
+      }
+      hideTimers.delete(panelId);
+    }, 180);
+    hideTimers.set(panelId, timer);
+  }
+
+  function openFloatPanel(panelId, triggerId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const prevTimer = hideTimers.get(panelId);
+    if (prevTimer) {
+      window.clearTimeout(prevTimer);
+      hideTimers.delete(panelId);
+    }
+    panel.hidden = false;
+    setTriggerExpanded(triggerId, true);
+    requestAnimationFrame(() => {
+      panel.classList.remove('float-panel-closed');
+    });
+  }
+
+  function toggleFloatPanel(panelId, triggerId, peerPanelId, peerTriggerId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const isClosed = panel.hidden || panel.classList.contains('float-panel-closed');
     if (isClosed) {
-      panel.hidden = false;
-      requestAnimationFrame(() => {
-        panel.classList.remove('float-panel-closed');
-      });
+      if (peerPanelId && peerTriggerId) {
+        closeFloatPanel(peerPanelId, peerTriggerId, true);
+      }
+      openFloatPanel(panelId, triggerId);
     } else {
-      panel.classList.add('float-panel-closed');
+      closeFloatPanel(panelId, triggerId);
     }
   }
 
   const settingBtn = document.getElementById('display-settings-switch');
   if (settingBtn) {
     settingBtn.addEventListener('click', () => {
-      toggleFloatPanel(document.getElementById('display-setting'));
+      toggleFloatPanel('display-setting', 'display-settings-switch', 'nav-menu-panel', 'nav-menu-switch');
     });
   }
 
   const menuBtn = document.getElementById('nav-menu-switch');
   if (menuBtn) {
     menuBtn.addEventListener('click', () => {
-      toggleFloatPanel(document.getElementById('nav-menu-panel'));
+      toggleFloatPanel('nav-menu-panel', 'nav-menu-switch', 'display-setting', 'display-settings-switch');
     });
   }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+
+    const checkOutside = (panelId, triggerId) => {
+      const panel = document.getElementById(panelId);
+      if (!panel || panel.hidden || panel.classList.contains('float-panel-closed')) return;
+      const trigger = document.getElementById(triggerId);
+      if (panel.contains(target) || trigger?.contains(target)) return;
+      closeFloatPanel(panelId, triggerId);
+    };
+
+    checkOutside('display-setting', 'display-settings-switch');
+    checkOutside('nav-menu-panel', 'nav-menu-switch');
+
+    const mobilePanel = document.getElementById('nav-menu-panel');
+    if (
+      mobilePanel &&
+      !mobilePanel.hidden &&
+      target instanceof Element &&
+      target.closest('#nav-menu-panel a')
+    ) {
+      closeFloatPanel('nav-menu-panel', 'nav-menu-switch');
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const displayPanel = document.getElementById('display-setting');
+    if (displayPanel && !displayPanel.hidden && !displayPanel.classList.contains('float-panel-closed')) {
+      closeFloatPanel('display-setting', 'display-settings-switch');
+      document.getElementById('display-settings-switch')?.focus();
+    }
+    const navPanel = document.getElementById('nav-menu-panel');
+    if (navPanel && !navPanel.hidden && !navPanel.classList.contains('float-panel-closed')) {
+      closeFloatPanel('nav-menu-panel', 'nav-menu-switch');
+      document.getElementById('nav-menu-switch')?.focus();
+    }
+  });
+
+  const desktopMql = window.matchMedia('(min-width: 768px)');
+  desktopMql.addEventListener('change', (e) => {
+    if (e.matches) {
+      closeFloatPanel('nav-menu-panel', 'nav-menu-switch', true);
+    }
+  });
 
   syncActiveNavState();
   document.addEventListener('astro:page-load', syncActiveNavState);

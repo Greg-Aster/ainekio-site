@@ -1,7 +1,7 @@
 ---
 title: "Ainekio Cockpit: Full-Screen Camera HUD, Tap-to-Talk & Live AI Stream"
 published: 2026-11-16T09:00:00-08:00
-updated: 2026-11-30
+updated: 2026-12-20
 description: "Operator guide to Ainekio Cockpit and Body Control: full-viewport camera HUD, one-tap Tap-to-Talk, live Ainekio OS stream, 10 instant runtime switches, joystick and Freestyle driving, and calibration tools."
 image: "/posts/cockpit/cockpit-hud-architecture.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -90,6 +90,7 @@ Alongside manual driving, Body Control fuses camera object detections, monocular
 
 Outside the full-screen Cockpit overlay, Body Control's engineering tabs provide three key operator tools:
 
+- **5-Skin WASM Face Theme Console:** Live `83 KB` C-firmware WebAssembly previewer and wire theme picker across all five procedural skins (`Visor`, `Cyclops`, `Retro OLED`, `Mecha Slit`, `Aperture`), `0°–359°` HSV hue presets, and `Identity` vs. `Monochrome` phosphor modes saved to onboard NVS flash ([vision & face guide](/posts/vision-loop/)).
 - **Automated Servo Calibration:** Automates 12-channel servo zeroing and load-balanced leg alignment in either `floor` or `legs_free` mode, protected by a `25°` tilt abort guard.
 - **Episode Telemetry Inspector:** Joins action receipts, Freestyle metadata, IMU turns, and peak 4th-wire tracking error into one chronological audit view for floor and simulator runs.
 - **Virtual Simulation Manager:** Hosts `simulator.ainek.io` locally, issues Quick Pair links, and supervises headless virtual robots ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).

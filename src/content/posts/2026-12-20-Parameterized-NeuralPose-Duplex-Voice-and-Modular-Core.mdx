@@ -1,0 +1,80 @@
+---
+title: "Fast Conversational Posture, Browser Echo Guards, Honest Camera State, and a Modular Core"
+published: 2026-12-20T12:45:00-08:00
+updated: 2026-12-20
+description: "Retiring automatic speech-shiver bobbing for sub-2 ms model-chosen posture and gaze, blocking browser-speaker echo on open robot microphones, rejecting stale camera photos, and splitting Ainekio OS monoliths."
+image: "/posts/2026-12-20-parameterized-neuralpose-and-duplex-voice/neuralpose-duplex-voice-hero.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio, Ainekio OS, NeuralPose, Freestyle, Voice Loop, Vision, Architecture]
+category: "Ainekio OS"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: metahuman
+  generation: both
+  kind: journal
+  next: 2026-12-20-five-skin-procedural-face-engine-and-smallest-fit-vision-compute
+  related: ["2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency", "three-system-neural-architecture", "ainekio-os", "voice-loop", "metahuman-integration"]
+---
+
+Over the past five days, work across [`Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) and **[Ainekio OS](/posts/ainekio-os/)** retired the robot's last automatic motion script. Postures, glances, and nods during conversation now come from explicit model choices instead of audio-driven bobbing.
+
+In the same pass, we fixed browser-speaker echo on open robot microphones and blocked stale photos from offline cameras. We also split eight oversized runtime and web UI files into smaller layered modules.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-20-parameterized-neuralpose-and-duplex-voice/neuralpose-duplex-voice-hero.webp" alt="Ainekio V3 Killdozer (V-003) crouched in a seated haunch posture beside 1:1-scale clock-spring Ainekio V1 on a living-room rug and hardwood floor, both pitching upward toward an armchair while a translucent cyan echo-guard arc blocks sound waves from an open laptop on the coffee table." width="1600" height="900" loading="eager" className="w-full" />
+  <figcaption><strong>Sit-aware gaze and browser echo guards across the fleet:</strong> V3 Killdozer and clock-spring V1 hold an attentive seated orientation while ignoring nearby laptop-speaker playback.</figcaption>
+</figure>
+
+## 1. Replacing automatic speech-shiver with sub-2 ms posture intents
+
+Until this week, conversational body language ran on an automatic background loop. Whenever speech played, the host multiplied a `50 Hz` sine wave by audio volume to bob the torso.
+
+On the floor, moving on every syllable looked like a mechanical shiver rather than a deliberate nod. Worse, that loop ran outside the mind and could nudge legs out of place while sitting.
+
+We deleted the background loop and gave Qwen 4 direct posture and gaze intents ([neural motion guide](/posts/three-system-neural-architecture/)):
+
+| Behavior | Previous Presence Loop | Current Posture Intents |
+| --- | --- | --- |
+| **Body language** | Automatic `50 Hz` torso bobbing driven by speech volume | Explicit nods, head tilts, glances, waves, and 6-DoF torso offsets |
+| **Latency** | Continuous background loop outside the model | `< 2 ms` on CPU from live joint and IMU readings in RAM |
+| **Seated stances** | Could disturb seated leg positions during long replies | Sit-aware gestures stay seated instead of forcing a stand-up |
+| **Speech timing** | Gestures queued ahead of spoken replies | Gestures and facial expressions fire together with speech in one pass |
+| **Free-form moves** | Same `50 Hz` posture controller | Separate `0.8B` (`Q8_0`) Freestyle generator with CPU fallback |
+
+This also clarifies where `0.8B` models live after [moving to one 24 GB Qwen 4 brain](/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/). Every `0.8B` routing helper inside Ainekio OS is gone. Body Control keeps one standalone `0.8B` (`Q8_0`) service strictly for free-form Freestyle choreography, dropping cleanly to CPU whenever GPU memory is full.
+
+## 2. Blocking browser-speaker echo on open robot microphones
+
+When Ainekio speaks through its onboard speaker, firmware already mutes wake-word detection so the robot ignores itself. Speech played from a nearby laptop or desktop browser, however, still reached the robot's open microphone. The robot could hear those computer speakers and transcribe its own reply as a new human remark.
+
+We wired active browser playback windows across the bridge into Body Control ([voice loop guide](/posts/voice-loop/)):
+
+- **Browser playback tracking:** The web audio player reports when spoken replies start and stop. Replaying an older message inside a browser tab stays local without cutting off live robot speech.
+- **`650 ms` room-echo guard:** Short pickups inside an active browser speech window, plus `650 ms` for room reverb, are dropped. A person talking `900 ms` or longer past the clip still interrupts normally.
+- **Self-cleaning `90 s` leases:** Each browser speech window holds a `90-second` socket lease on the gateway. If the browser or bridge disconnects, that lease clears automatically.
+
+## 3. Rejecting stale camera photos and serializing local turns
+
+Disconnect tests and rapid interruptions exposed three places where old state lingered too long:
+
+- **Honest offline camera state:** Previously, an offline camera could still return its last cached photo during an inspection check. The gateway now pushes live camera readiness and rejects cached photos older than `2.5 seconds` ([vision guide](/posts/vision-loop/)).
+- **Expiring old dream residue:** Overnight dreams in working memory now expire after `18 hours`, and waking daydreams expire after `4 hours`. Recent action history also stays scoped to whichever physical or simulated robot is active.
+- **Voice priority and single-slot turns:** New human speech and physical jolts immediately replace older queued observations on that session. Local language-model turns run one at a time so background maintenance never slows an active conversation.
+
+## 4. Splitting oversized runtime files into layered modules
+
+As the self-coding LoRA began inspecting local source files, several core and UI files exceeded two thousand lines. Huge files waste context window during code repair and make architectural boundaries harder to hold.
+
+We split eight oversized subsystems under an automated layer check with zero upward import violations ([Ainekio OS architecture](/posts/ainekio-os/)):
+
+- **Durable store and queue:** Split the monolithic SQLite store and queue engine into focused modules with direct step checkpoints.
+- **Embodied bridge:** Separated 3D floor clearance, walk goals, posture intents, socket transport, and audio queues into dedicated files.
+- **Web workbench UI:** Broke server status, chat, training wizard, and the `2,700`-line agency dashboard into focused components under `500` lines.
+
+Alongside the cleanup, we brought up **Body Control Online** (`body.ainek.io`), an authenticated 24/7 cloud relay. It links Ainekio OS to physical gateways and [simulator.ainek.io](https://simulator.ainek.io/), where levels now connect through **World Transit** ([gateway & simulator guide](/posts/gateway-and-simulator/)).

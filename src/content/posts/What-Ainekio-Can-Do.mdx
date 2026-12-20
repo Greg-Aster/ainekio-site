@@ -1,7 +1,7 @@
 ---
 title: "What Ainekio Can Do"
 published: 2026-11-12
-updated: 2026-11-30
+updated: 2026-12-20
 description: "Plain-English guide to what Ainekio can actually do today—walking on carpet, expressive gestures, voice and vision in the room, persistent memory, browser simulation, and honest current limits."
 image: "/gallery/ainekio-v2-alert-stance-960.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -49,7 +49,7 @@ Most small hobby quadrupeds replay canned animations blindly and stall or tip ov
 - **On-chip neural walking:** V2 runs its trained walking policy directly on its microcontroller, so walking, turning, reversing, and stepping over rug seams keep working smoothly even if Wi-Fi lags.
 - **Analytical gaits & goal navigation:** Onboard firmware also runs Walk, Run, Crawl, and sideways Crab gaits. Instead of walking blindly for a fixed timer, Ainekio can walk a target distance, turn a requested angle, approach a visible object, or stop automatically before an obstacle.
 - **Built-in gestures & plain-English choreography:** Includes dozens of stances and emotes (stand, sit, crouch, wave, bow, stretch, celebrate, dance, play dead) plus a local Freestyle model that turns plain-English requests (*"shift back and wave slowly"*) into geometry-checked moves.
-- **Carpet-safe posture & idle presence:** A dedicated posture controller shifts weight onto three planted legs before lifting a paw out of carpet pile. Between commands, the robot stays motor-silent while you talk so servo noise doesn't pollute the mic, nods subtly when speaking, and lies down to power off its servos after a few minutes of quiet.
+- **Carpet-safe posture & `< 2 ms` conversational gestures:** A `50 Hz` posture controller shifts weight onto three planted legs before lifting a paw out of carpet pile. While you talk, idle motors stay quiet so servo noise never pollutes the mic; when Ainekio replies, it can tilt its head, nod, or wave from a standing or seated stance in `< 2 ms`, and lies down to power off its servos after three minutes of quiet.
 
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure>
@@ -106,7 +106,7 @@ The onboard camera does more than stream a video feed ([vision guide](/posts/vis
 Even when no physical robot is turned on, **[Ainekio OS](/posts/ainekio-os/)** runs standalone on your own machine as a local-first AI runtime:
 
 - **Runs standalone or embodied:** Switch between desktop companion mode, research/coding agent mode, read-only emulation, and live robot embodiment with no re-pairing.
-- **Two-speed local reasoning:** Simple commands (*"wave"*, *"sit"*, *"stop"*) run immediately on a lightweight local model, while multi-step requests (*"look around and find my mug"*) run through a cached tool loop you can steer mid-task. Heavy coding or research questions can optionally escalate to external CLI/cloud models.
+- **One resident 24 GB MoE brain:** Spoken turns, camera inspections, and multi-step requests (*"look around and find my mug"*) enter one resident 35B Qwen 4 Mixture-of-Experts model directly—co-loading personality, physical task, and self-coding LoRA adapters with zero model-swap delays, while reserving external CLI coding agents as optional fallback tools.
 - **Private, provenance-tagged memory:** Stores conversations, sightings, and task results locally (with optional encryption) and tags every memory's source so Ainekio never confuses an internal thought with something it physically saw.
 - **Crash-safe execution & bounded autonomy:** Durable checkpoints prevent repeating a physical move twice after a disconnect. Operators choose between **Reactive** (quiet until addressed), **Semi** (occasional low-key check-ins), and **Full Auto** (curiosity and bounded multi-step plans; [autonomy guide](/posts/bounded-autonomy/)).
 - **Overnight consolidation:** During a scheduled nighttime cycle, autonomous motion pauses while Ainekio organizes memories, updates local personalization adapters, checks for persona drift, and wakes immediately if you speak to it.

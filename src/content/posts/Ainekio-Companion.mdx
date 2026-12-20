@@ -1,7 +1,7 @@
 ---
 title: "Ainekio as a Companion: Voice, 59-Expression Face, Physical Reactions & Memory Continuity"
 published: 2026-10-14
-updated: 2026-11-28
+updated: 2026-12-20
 description: "What Ainekio is like on a desk or living-room floor across V1, V2 Kanzagroth, V3 Killdozer (simulator), and standalone Ainekio OS: wake-word conversation, 59 animated expressions, varied pickup and tip reactions, multi-day memory continuity, and overnight sleep."
 image: "/posts/companion-guide/companion-loop.svg"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -35,19 +35,19 @@ Ainekio ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) p
 
 ## Voice conversation without robotic filler
 
-In a room, talking to Ainekio starts with onboard **`microWakeWord`** and **WebRTC voice-activity detection** on the `ESP32-P4` body (or one-tap `Tap to Talk` in [Cockpit HUD](/posts/ainekio-cockpit/)). When it hears you, `NeuralPosePresence` switches to the **`listening` face** and holds **completely motor-silent** so servo gear noise never pollutes the microphone, pairing your speech with a camera frame when visual context helps ([voice loop guide](/posts/voice-loop/)).
+In a room, talking to Ainekio starts with onboard **`microWakeWord`** and **WebRTC voice-activity detection** on the `ESP32-P4` body (or one-tap `Tap to Talk` in [Cockpit HUD](/posts/ainekio-cockpit/)). When it hears you, firmware shifts to the **`listening` face** and holds idle motors quiet so servo gear noise never pollutes the microphone, pairing your speech with a fresh camera frame when the camera is online ([voice loop guide](/posts/voice-loop/)).
 
-Rather than narrating every internal tool call (*"Step 1: standing up. Step 2: taking photo"*), Ainekio OS splits work across two speeds ([Ainekio OS architecture](/posts/ainekio-os/)):
+Rather than narrating every internal tool call (*"Step 1: standing up. Step 2: taking photo"*), all turns enter one resident 35B Qwen 4 MoE mind directly ([Ainekio OS architecture](/posts/ainekio-os/)):
 
-- **Fast lane & quiet tool execution**: Quick requests (*"wave"*, *"sit"*, *"stop"*) run in `~310 ms` through lightweight specialist adapters. Multi-step errands (*"look around the room and find my keys"*) run inside a persistent local reasoning loop that lets you steer Ainekio mid-task without breaking its train of thought.
-- **One outward voice**: A single **Standing Persona** synthesizes the spoken reply once Ainekio has moved or looked, speaking through the robot's onboard speaker, host speakers, or browser via local **Kokoro** text-to-speech (with **Piper** fallback). While speaking, the body suppresses its own microphone so it never triggers on its own voice.
+- **Direct MoE replies & `< 2 ms` gestures**: Interactive spoken remarks skip chain-of-thought on the first turn for quick replies and can pair `< 2 ms` sit-aware glances, nods, or waves directly with speech. Multi-step errands (*"look around the room and find my keys"*) run inside a KV-cached 6-tool loop that lets you steer Ainekio mid-task without losing context.
+- **One outward voice & duplex echo guard**: Graduated Persona LoRA weights shape spoken replies across the robot's onboard speaker, host speakers, or browser via local **Kokoro** text-to-speech (with **Piper** fallback). Both onboard playback (`800 ms` tail) and browser Web Audio playback (`650 ms` reverb tail + `90 s` socket-scoped gateway lease) suppress self-echo while preserving genuine human barge-in.
 
 ## A 59-expression face and expressive body language
 
 Because a headless four-legged frame is hard to read across a desk, every Ainekio generation carries an animated front face—a `0.96"` monochrome OLED on **V1**, a `1.9"` color IPS visor on **V2 "Kanzagroth"**, and a recessed `2.8"` panoramic Cyclops display on **V3 "Killdozer"**:
 
-- **59 procedural expressions & live presence**: Both V1 and V2 share full parity across **59 animated expressions**—idle blinks, directional glances, curiosity, drowsiness, live audio-synced voice bars, startled/grumpy contact faces, and `cosmic_horror`—while `NeuralPosePresence` drives smooth nods during speech without scrubbing sideways on carpet.
-- **Natural-language movement**: Alongside built-in gaits, onboard neural walking (`MicroDuck`), and 23 gestures (`Wave`, `Bow`, `Stretch`, `Sit`, `Play Dead`), Ainekio translates plain-English requests into closed-loop **Freestyle** postures tracked at `50 Hz` by `NeuralPose` ([3-system neural motion](/posts/three-system-neural-architecture/)).
+- **59 procedural expressions, 5 skins & intentional gaze**: V1, V2, and V3 share full parity across **59 animated expressions** and **five swappable procedural skins** (`Visor`, `Cyclops`, `Retro OLED`, `Mecha Slit`, `Aperture` with custom HSV and monochrome phosphor themes; [vision & face guide](/posts/vision-loop/))—paired with model-chosen 6-DoF torso orientations (`orient`, `head_tilt`, `nod`) on `50 Hz` `NeuralPose`.
+- **Natural-language movement**: Alongside built-in gaits, onboard neural walking (`MicroDuck`), `< 2 ms` parameterized `PoseManifold` presets, and 23 firmware gestures, Ainekio translates open-ended plain-English requests on CPU (`Qwen3.5-0.8B` `Q8_0`) into closed-loop **Freestyle** postures tracked at `50 Hz` by `NeuralPose` ([3-path neural motion](/posts/three-system-neural-architecture/)).
 
 ## Physical reactions when picked up, tipped, or stalled
 
@@ -56,8 +56,8 @@ A desk or floor companion inevitably gets bumped, picked up, or caught on the ed
 When Ainekio is tipped over, shaken, or hits a servo stall:
 
 1. **Immediate hardware awareness**: Firmware detects the tilt or tracking error in milliseconds and emits a structured body event—cutting power only to a genuinely locked joint ([jam & thermal safety](/posts/jam-protection-and-thermal-safety/)) so healthy legs keep holding stance.
-2. **Non-repetitive vocal and facial reflexes**: Sudden jostles route through a fast reflex path that checks the **last 6 body-event remarks**, pairing a matching LCD face with a fresh, dryly varied reaction instead of repeating one canned line every time you pick it up.
-3. **Preserved task context**: Answering a bump or pickup does not erase a paused multi-step goal that Ainekio was working on beforehand.
+2. **Context-grounded reactions**: Physical wake, pickup, tip, and stall events route into the same `Environment Mode` mind with full conversation, inner-thought, and camera continuity—so Ainekio reacts to *what it was doing and where it was moved* rather than reciting gyroscope numbers or canned lines.
+3. **Preserved task context**: Admitting a physical disruption cancels active motion cleanly and parks the interrupted errand in working memory so goals can resume once settled.
 
 <GalleryVideo id="v2-shake-and-greet-test" article>
   Living-room companion check: Ainekio wakes with a stretch, chats naturally, fires an immediate snarky vocal and LCD reaction when picked up and shaken mid-turn, and resumes conversation once set back down.
@@ -74,7 +74,7 @@ What makes Ainekio feel like an ongoing familiar rather than a fresh session eac
 
 - **Provenance-tagged episodic memory**: Conversations, camera observations, task results, curiosity chains, and dreams are indexed locally (with optional AES-256-GCM or VeraCrypt encryption) with explicit source tags. Ainekio knows whether it *saw* your coffee mug, *heard* you mention it, or *imagined* it during background reflection.
 - **Protected Standing Persona**: Core character traits, values, and voice live in a dedicated persona record that ordinary chat turns cannot overwrite, preventing prompt drift over long conversations.
-- **Overnight `02:00` consolidation**: During its nightly sleep cycle, Ainekio curates the day's memories, prepares clean LoRA training examples, weaves 15 weighted memories into symbolic dreams, and runs an internal psychotherapist review that updates long-term persona notes and autonomous drives ([Ainekio OS sleep pipeline](/posts/ainekio-os/)).
+- **Overnight `02:00` 10-stage consolidation**: During its nightly sleep cycle, Ainekio organizes memories, runs an internal psychotherapist review, curates dialogue and robot decisions, trains and verifies updated Persona, Task (`tool-loop`), and Coding LoRA weights, plans long-horizon desires, weaves lifetime memories into symbolic dreams, and rebuilds its semantic vector index ([Ainekio OS sleep pipeline](/posts/ainekio-os/)).
 
 ## What works standalone vs. with a host PC
 

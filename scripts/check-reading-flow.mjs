@@ -98,6 +98,8 @@ const journalChain = [
   '2026-12-14-stage-3-persona-lora-floor-qualification-and-unified-mind',
   '2026-12-14-from-code-churn-to-consciousness-refinement',
   '2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency',
+  '2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core',
+  '2026-12-20-five-skin-procedural-face-engine-and-smallest-fit-vision-compute',
   'project-overview',
 ]
 

@@ -1,7 +1,7 @@
 ---
 title: "7-Layer Phantom-Jam Resolution & Per-Joint I²t Servo Winding Thermal Fuse"
 published: 2026-11-16T10:00:00-08:00
-updated: 2026-11-28
+updated: 2026-12-20
 description: "How Ainekio V2 prevents micro-servo burnout while eliminating false carpet jams: 7-layer phantom-jam safeguards across firmware and NeuralPose, 1.8 s walking reverse unsnag, full-span [1..4094] ADC stall sensing, and an 8–10 s per-joint I²t thermal fuse."
 image: "/posts/jam-protection/jam-protection-and-thermal-fuse.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -24,7 +24,7 @@ reading:
 
 At `5.0 V`, a stalled `MG90S` micro servo draws `700–850 mA` (`3.5–4.25 W`) into a tiny rotor with almost no thermal mass—heating the copper winding at **`~2.5–2.8 °C/s`**. During early bench testing, a single blocked shoulder joint pushed against a mechanical stop outside its nominal `[500, 2800] µs` calibration range while waiting on an unbounded arrival check, burning out over `~156 s`. Conversely, cutting global `PCA9685 OE` power whenever a foot brushes a chair leg would drop the robot onto its belly on every minor snag, and overly sensitive software recoil heuristics falsely clamp fast swings on carpet.
 
-To solve both sides, Ainekio V2 pairs an **`8–10 s` hardware-enforced per-joint `I²t` winding thermal fuse** on the `ESP32-P4` with **seven anti-phantom-jam safeguards** across firmware, `NeuralPose`, `NeuralPosePresence`, and the Host Gateway—eliminating false carpet trips and mid-air limb freezes while keeping genuine locked-rotor protection active.
+To solve both sides, Ainekio V2 pairs an **`8–10 s` hardware-enforced per-joint `I²t` winding thermal fuse** on the `ESP32-P4` with **seven anti-phantom-jam safeguards** across firmware, `NeuralPose`, and the Host Gateway—eliminating false carpet trips and mid-air limb freezes while keeping genuine locked-rotor protection active.
 
 <figure className="my-6">
   <video controls playsinline preload="none" width="1280" height="720" poster="/gallery/v2-jam-protection-test-poster.webp" className="w-full rounded-xl">
@@ -51,7 +51,7 @@ Fast carpet swings and wave transitions exposed seven interacting causes of fals
 4. **Learned compliance & terminal stance settling:** Hardcoded `280 ms` software recoil clamps (which mistook normal `MG90S` tracking lag for jams) are replaced by `NeuralPose`'s learned carpet-relock compliance plus terminal stance settling—waiting until stance error settles **`<= 5.5°`** and shoulder error **`<= 3.5°`**, safely inside the `7.0°` zero-heat deadband.
 5. **Carrier home margin:** Clamping the upper-carrier floor `3.0°` inside its `-30.87°` Home stop (`>= -27.87°`) and keeping carpet step lifts at **`18–20 mm`** prevents carriers from over-retracting into the inverted `above_calibration` zone where they look identical to a mechanical jam.
 6. **Single authoritative abort signal:** Event-driven LLM recovery synthesis is removed; the host bridge interrupts an active motion job **only** when firmware reports a real hardware thermal cutoff (`outputs_released: true`).
-7. **Carpet-safe `50 Hz` presence:** `NeuralPosePresence` stays motor-silent during speech capture without sending disruptive `stop` commands and keeps speech nods purely sagittal (`0.0°` shoulder target) so feet never scrub sideways into carpet ([3-system neural motion](/posts/three-system-neural-architecture/)).
+7. **Sit-aware `< 2 ms` conversational intents (no background speech-shiver):** Procedural speech-RMS presence loops are retired; listening holds idle motors quiet without sending disruptive `stop` commands, and model-chosen `< 2 ms` `PoseManifold` nods and head tilts preserve the current stance on `50 Hz` `NeuralPose` without scrubbing feet sideways into carpet ([3-path neural motion](/posts/three-system-neural-architecture/)).
 
 ---
 

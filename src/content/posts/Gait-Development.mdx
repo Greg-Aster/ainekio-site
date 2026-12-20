@@ -1,7 +1,7 @@
 ---
 title: "Quadruped Gait Development: Four-Bar Kinematics, Analytical Gaits & Distillation"
 published: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-20
 description: "Locomotion kinematics and progression for Ainekio: four-bar leg geometry, analytical Walk/Run/Crawl/Crab solvers, early imitation and RL debugging, teacher-to-student distillation, and downloadable joint-range datasets."
 image: "/assets/ainekio/2026-10-12-refresh/blender-side.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -24,7 +24,7 @@ reading:
 
 Ainekio's locomotion grew from open-loop keyframe tables on eight-servo V1 to closed-loop four-bar kinematics and on-chip neural walking on twelve-servo V2 "Kanzagroth".
 
-This guide covers the **four-bar linkage math**, **analytical gait planners**, **imitation & RL debugging progression**, **teacher-to-student distillation**, and **downloadable joint datasets**. For the current production neural controllers (`MicroDuck v20`, `NeuralPose v8`, and `NeuralPosePresence`), see **[Three-System Neural Motion](/posts/three-system-neural-architecture/)**.
+This guide covers the **four-bar linkage math**, **analytical gait planners**, **imitation & RL debugging progression**, **teacher-to-student distillation**, and **downloadable joint datasets**. For the current production neural controllers (`MicroDuck v20`, `< 2 ms` parameterized `PoseManifold` intents, and `NeuralPoseActor` Freestyle choreography), see **[Three-Path 50 Hz Neural Motion](/posts/three-system-neural-architecture/)**.
 
 ---
 
@@ -105,7 +105,7 @@ Alongside 4th-wire shaft-arrival checks (`Stand` settles within `2 mm` of its ge
   <figcaption>33-chapter Blender showcase spanning Ainekio's built-in gestures, stances, and continuous gaits.</figcaption>
 </figure>
 
-For how V2 handles carpet-pile drag, Freestyle choreography, and motor-silent idle presence above these analytical gaits, see **[Three-System Neural Motion](/posts/three-system-neural-architecture/)**.
+For how V2 handles carpet-pile drag, `< 2 ms` sit-aware gaze/posture intents, and free-form Freestyle choreography above these analytical gaits, see **[Three-Path 50 Hz Neural Motion](/posts/three-system-neural-architecture/)**.
 
 ---
 

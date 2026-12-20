@@ -1,15 +1,15 @@
 ---
-title: "Three-System Neural Motion: MicroDuck, NeuralPose & Living Presence"
+title: "Three-Path 50 Hz Neural Motion: MicroDuck, Sub-2 ms Posture Intents & Freestyle Choreography"
 published: 2026-11-16T09:30:00-08:00
-updated: 2026-12-10
-description: "Architecture and benchmarks for Ainekio's three-tier 50 Hz neural controllers—on-chip MicroDuck walking, NeuralPose carpet-safe choreography, and motor-silent Living Presence—plus ESP32-P4 RISC-V PIE fixes."
+updated: 2026-12-20
+description: "Architecture and benchmarks for Ainekio's three active 50 Hz motion paths—on-chip MicroDuck walking, sub-2 ms parameterized posture and gaze intents, and CPU 0.8B Q8_0 free-form Freestyle choreography—plus ESP32-P4 RISC-V PIE fixes."
 image: "/posts/three-system-neural/three-system-neural-stack.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: true
 showToc: true
-tags: [Ainekio, Neural Gait, MicroDuck, NeuralPose, NeuralPosePresence, ESP32-P4, RISC-V, Reinforcement Learning]
+tags: [Ainekio, Neural Gait, MicroDuck, NeuralPose, Freestyle, ESP32-P4, RISC-V, Reinforcement Learning]
 category: "Mechanical Research"
 draft: false
 lang: "en"
@@ -19,16 +19,16 @@ reading:
   generation: both
   kind: reference
   next: protocol-and-safety
-  related: ["jam-protection-and-thermal-safety", "gateway-and-simulator", "gait-development", "2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy"]
+  related: ["2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core", "jam-protection-and-thermal-safety", "gateway-and-simulator", "gait-development"]
 ---
 
-Rather than forcing one monolithic network to walk over cables, perform seated gestures, and nod subtly during conversation, Ainekio splits learned motor control into **three specialized `50 Hz` neural systems** across `ESP32-P4` Core 1 and the Body Control runtime:
+Rather than forcing one monolithic network to walk over cables, tilt its gaze mid-sentence, and invent multi-step poses, Ainekio routes motor control across **three specialized `50 Hz` paths** spanning `ESP32-P4` Core 1 and Body Control—backed by deterministic firmware thermal and idle-rest boundaries:
 
-| Tier | Rate & Footprint | Active Policy | Role |
+| Path | Rate & Footprint | Active Policy / Owner | Role |
 | :--- | :--- | :--- | :--- |
-| **System 1 · Locomotion** | `50 Hz` · `107.8 KB` `int8` on V2 (`53.7 KB` V1 · `66.9 KB` V3, in L2 cache) | `MicroDuck v20` (+ V1 & V3 policies) | Omnidirectional walking, wood-to-carpet seams, weak-servo compensation, and swing-foot snag recovery |
-| **System 2 · Pose & Choreography** | `50 Hz` · ONNX (`0.4 ms` CPU) + Freestyle library (`939` rows) | `NeuralPose v8` (+ V1 & V3 policies) | Carpet-safe posture recovery, tripod weight shift, and plain-English Freestyle choreography |
-| **System 3 · Living Presence** | `50 Hz` · Shared `NeuralPose` manifold | `NeuralPosePresence` | Motor-silent listening, subtle speaking nods with zero lateral carpet scrub, and automatic idle rest |
+| **Path 1 · Locomotion** | `50 Hz` · `107.8 KB` `int8` on V2 (`53.7 KB` V1 · `66.9 KB` V3, in L2 cache) | `MicroDuck v20` (+ V1 & V3 policies) | Omnidirectional walking, wood-to-carpet seams, weak-servo compensation, and swing-foot snag clearance |
+| **Path 2 · Parameterized Intents** | `< 2 ms` RAM-sensor compile → `50 Hz` ONNX (`0.4 ms` CPU) | `PoseManifold` → `NeuralPoseActor` (`policy.onnx`) | `13` sit-aware stances/gestures (`orient`, `head_tilt`, `nod`, `wave`, `bow`, `stretch`, `shrug`) + 6-DoF torso `yaw`/`pitch`/`roll`/`dz` dispatched concurrently with speech (`NeuralPosePresence` retired) |
+| **Path 3 · Free-Form Freestyle** | One-shot CPU `Qwen3.5-0.8B` `Q8_0` (`0 MiB` VRAM) → `50 Hz` ONNX | `:8794/generate` (`1,482` rows) → `NeuralPoseActor` | Open-ended natural-language choreography tracked closed-loop with tripod weight shift and carpet paw unloading |
 
 ---
 
@@ -79,21 +79,21 @@ Running `ESP32-P4` RISC-V PIE SIMD acceleration under multi-task FreeRTOS uncove
 
 ---
 
-## 3. System 2: `50 Hz` `NeuralPose v8` & Freestyle choreography
+## 3. Path 2 & Path 3: `50 Hz` `NeuralPoseActor` (`policy.onnx`) & CPU `0.8B` `Q8_0` Freestyle
 
-When Ainekio stops walking to bow, wave, sit, recover from a splay, or perform a Freestyle move, control hands off to **System 2 (`neural-pose-v8-calibrated`)**:
+When Ainekio stops walking to glance toward a speaker, bow, wave, sit, recover from a splay, or perform an open-ended Freestyle move, control hands off to **`NeuralPoseActor` (`policy.onnx`)** at `50 Hz`:
 
-- **Re-locking carpet friction:** Training models how carpet pile grips 3D-printed feet whenever lateral motion pauses (`mu = 0.10..2.05`), forcing the policy to unload weight vertically before sliding a paw.
-- **Stand-before-step & Schmitt-trigger single-leg stepping:** Requires upright carrier convergence (`|ca_err| ≤ 14°`) before lifting a foot, then steps one leg at a time—triggering strictly above `6.5°` shoulder splay and latching until `≤ 3.0°`, eliminating continuous "drunk wobble" hunting.
+- **Re-locking carpet friction:** Training models how carpet pile grips 3D-printed feet whenever lateral motion pauses (`mu = 0.10..2.05`), forcing the policy to unload weight vertically before sliding a paw (`<= 5.0°` settle band, inside firmware's `6.5°` zero-heat zone).
+- **Stand-before-step & Schmitt-trigger single-leg stepping:** Requires upright carrier convergence (`|ca_err| ≤ 14°`) before lifting a foot, then steps one leg at a time—triggering strictly above `6.5°` shoulder splay and latching until `≤ 3.0°`, eliminating continuous hunting.
 - **Tripod weight shift:** Shifts torso mass onto the three planted legs (`±14 mm` lateral, `±9 mm` fore-aft) before lifting the fourth paw—passing `12/12` 3D MuJoCo qualification suites with 0 falls.
-- **Single posture owner & clean `939`-row library:** Firmware yields posture holding (`stand_enabled: false`) while host `NeuralPose` runs, keeping 4th-wire telemetry and the per-joint thermal fuse active ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)). Outdated LLM stall-recovery workarounds were retired, leaving `939` clean choreography rows driven by Ainekio OS's local Freestyle specialist ([Ainekio OS guide](/posts/ainekio-os/)).
+- **Path 3 · CPU `Qwen3.5-0.8B` `Q8_0` free-form Freestyle (`:8794/generate`):** Novel natural-language prompts (*"pretend you are a motorcycle leaning through corners"*) run once through an offline-merged `Qwen3.5-0.8B` `Q8_0` CPU preset (`1,482` cleaned non-locomotion rows, `0 MiB` GPU VRAM; `18` common single-posture names resolve in `< 10 ms` from the motion library). Firmware yields posture holding while `NeuralPose` runs, keeping 4th-wire telemetry and the `8–10 s` per-joint `I²t` thermal fuse active ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
 
 ---
 
-## 4. System 3: `50 Hz` `NeuralPosePresence`
+## 4. Path 2 Detail: `< 2 ms` Parameterized Posture & Gaze Intents
 
-Between commands, **`NeuralPosePresence`** runs on the same `50 Hz` posture manifold to keep the robot lifelike without burning servos or polluting the microphone:
+Automatic background speech-shiver bobbing (`NeuralPosePresence`) was retired in December 2026 ([Dec 20 milestone](/posts/2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core/)). Instead of background code moving limbs whenever audio plays, the `35B` Qwen 4 mind selects posture, gaze, and social gestures explicitly through **`< 2 ms` parameterized intents**:
 
-- **Motor-silent listening:** Holds completely still during wake-word and voice capture without sending a disruptive `stop`, keeping servo gear noise off the microphone while displaying the `listening` face.
-- **Zero-scrub speaking nods:** During TTS playback, drives subtle conversational nods strictly in the sagittal plane (`±2.5 mm` vertical, `±4.5°` pitch) with `0.0°` shoulder roll—eliminating sideways carpet scrubbing and shoulder heat.
-- **Person-aware idle rest:** After 3 minutes of room quiet (deferred while a person is visible), the body settles into rest and disables servo PWM until the next command or wake event.
+- **Sub-2 ms sensor compilation:** Thirteen structured presets (`stand`, `sit`, `crouch`, `lay_down`, `rest`, `orient`, `head_tilt`, `nod`, `perk_up`, `wave`, `bow`, `stretch`, `shrug`) plus continuous torso `yaw`, `pitch`, `roll`, and height offsets read fresh (`<= 1.0 s`) gateway RAM sensor telemetry and project directly onto the calibrated four-bar manifold in `< 2 ms` without calling `:8794`.
+- **Sit-aware stances & concurrent speech:** The bridge reports live stance (`stand`, `sit`, `crouch`, `prone`, or `released`) from 4th-wire angles and IMU attitude. Social intents preserve a seated or crouched stance rather than forcing a stand-up, and conversational emotes fire alongside spoken replies in a single pass.
+- **Firmware safety & inactivity boundaries:** While listening on an open microphone, idle motors stay quiet without issuing disruptive `stop` resets. Independently on the `ESP32-P4`, the `8–10 s` `I²t` thermal fuse protects locked windings and the three-minute inactivity timer plays `Lay Down` and releases servo PWM during extended quiet.

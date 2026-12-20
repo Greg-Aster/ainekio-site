@@ -8,12 +8,22 @@
     line-height: 1.64;
     color: color-mix(in srgb, var(--text-color) 90%, transparent);
 
-    /* Keep long-form prose at an effortless ~70ch measure while letting figures, 3D studios, tables, and multi-column grids span full width */
+    /* Keep long-form prose at an effortless ~70ch measure (including inside remark-sectionize <section> wrappers) while letting figures, 3D studios, tables, and multi-column grids span full width */
     > p:not(:has(> img, > picture, > video)),
     > ul,
     > ol,
-    > blockquote {
+    > blockquote,
+    section > p:not(:has(> img, > picture, > video)),
+    section > ul,
+    section > ol,
+    section > blockquote {
         max-width: 70ch;
+    }
+
+    hr {
+        border: 0;
+        border-top: 1px solid var(--hairline);
+        margin: 2rem 0;
     }
 
     h1 {
@@ -23,7 +33,8 @@
         color: #f8fafc;
     }
 
-    > h2 {
+    > h2,
+    > section > h2 {
         margin-top: 2.5rem;
         margin-bottom: 0.75rem;
         padding-top: 1.25rem;
@@ -35,13 +46,18 @@
         color: #f8fafc;
     }
 
-    > h2:first-child {
+    > h2:first-child,
+    > section:first-child > h2,
+    hr + h2,
+    hr + section > h2,
+    section:has(> hr:last-child) + section > h2 {
         margin-top: 0;
         padding-top: 0;
         border-top: 0;
     }
 
-    > h3 {
+    > h3,
+    section > h3 {
         margin-top: 1.75rem;
         margin-bottom: 0.5rem;
         font-size: 1.125rem;
@@ -51,7 +67,8 @@
         color: #f1f5f9;
     }
 
-    > h4 {
+    > h4,
+    section > h4 {
         margin-top: 1.35rem;
         margin-bottom: 0.4rem;
         font-size: 0.98rem;

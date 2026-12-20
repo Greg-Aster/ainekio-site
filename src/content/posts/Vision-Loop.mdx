@@ -1,15 +1,15 @@
 ---
-title: "ESP32-P4 Robot Vision & Face Displays: OV5647 Camera, ST7789 / Cyclops LCDs, Direct VLM Pointing & MoGe-2"
+title: "ESP32-P4 Robot Vision & 5-Skin Procedural Face Displays: OV5647 Camera, Direct VLM Pointing & MoGe-2"
 published: 2026-08-27T08:30:00-07:00
-updated: 2026-12-08
-description: "Ainekio's face displays (V1 SSD1306 OLED, V2 ST7789 59-expression LCD, V3 Killdozer ILI9341 Cyclops optic), chin-mounted OV5647 MIPI-CSI camera, direct 448×336 Qwen3.5 vision pointing into MoGe-2 depth, YuNet + SFace face ID, and CPU frame-diff stall checks."
-image: "/assets/ainekio/v2/vision-loop-concept.webp"
+updated: 2026-12-20
+description: "Canonical reference for Ainekio's 5-skin procedural face engine (Visor, Cyclops, Retro OLED, Mecha Slit, Aperture with HSV/monochrome NVS themes and 83 KB WASM parity), OV5647 low-light camera ISP, direct Qwen 4 pointing into 3D MoGe-2 depth, and smallest-fit GPU/CPU placement."
+image: "/posts/vision-loop/procedural-5skin-face-engine.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
-showImageOnPost: true
+showImageOnPost: false
 showToc: true
-tags: [Ainekio, Camera, Vision, ST7789, ILI9341, OV5647, Optical Flow, Odometry, Qwen3.5, MoGe-2, Ainekio OS]
+tags: [Ainekio, Camera, Vision, Face Engine, ST7789, ILI9341, SSD1306, OV5647, Qwen 4, MoGe-2, WebAssembly]
 category: "Perception and Voice"
 draft: false
 lang: "en"
@@ -19,28 +19,48 @@ reading:
   generation: both
   kind: reference
   next: voice-loop
-  related: ["ainekio-v2", "gateway-and-simulator", "ainekio-os", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing"]
+  related: ["2026-12-20-five-skin-procedural-face-engine-and-smallest-fit-vision-compute", "ainekio-v2", "gateway-and-simulator", "ainekio-os", "2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing"]
 ---
 
-Ainekio's removable nose assembly ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) pairs outward expression and forward perception in one compact carrier. On **V2 "Kanzagroth"**, a **1.9-inch `ST7789` color IPS LCD** (`320 × 170`) renders **59 animated expressions** directly above a chin-mounted **`OV5647` MIPI-CSI camera** that feeds direct `448×336` vision pointing, face recognition, `MoGe-2` depth braking, optical tracking, and an 8-sector spatial curiosity map.
+Ainekio's front nose assembly ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) pairs outward facial expression and forward room perception in one compact carrier. Across **V1**, **V2 "Kanzagroth"**, and **V3 "Killdozer"**, onboard C firmware drives a **5-skin, 59-expression procedural face engine**.
 
-## Face displays across generations
+Directly below the face on V2 sits a chin-mounted **`OV5647` MIPI-CSI camera**. It feeds direct **Qwen 4** target pointing, 3D floor-plane **`MoGe-2`** depth braking, face recognition, and an 8-sector curiosity map.
 
-Outward facial telemetry scales across all three hardware generations while sharing one expression state model:
+<figure className="my-6">
+  <img src="/posts/vision-loop/procedural-5skin-face-engine.webp" alt="Contact sheet of Ainekio's 5-skin 320x170 RGB565 procedural face engine showing Visor, Cyclops, Retro OLED, Mecha Slit, and Aperture skins across eight expressions, plus Amber monochrome, Crimson identity, and Phosphor green monochrome tint rows." width="1920" height="1023" loading="eager" className="w-full" />
+  <figcaption><strong>Five procedural skins from one 59-expression catalog:</strong> Authored palettes across <code>visor</code>, <code>cyclops</code>, <code>retro_oled</code>, <code>mecha_slit</code>, and <code>aperture</code> on top, with custom HSV identity and monochrome phosphor themes below.</figcaption>
+</figure>
 
-- **V1 (`0.96"` `SSD1306` OLED)**: Monochrome `I²C` eyes and status icons running full **`59`-expression (`303`-frame) parity** across both `ESP32-S3` and `ESP32-P4` firmware.
-- **V2 "Kanzagroth" (`1.9"` `ST7789` color IPS LCD, `320 × 170`)**: Seated in a recessed red front bezel on four printed spacers for unobstructed Wi-Fi clearance. Onboard C firmware drives **59 procedural animations** at `15 fps`—idle blinking, directional glances, curiosity, drowsiness, audio-synced voice bars, Freestyle gesture faces, `cosmic_horror`, and token-matched tip/shake/stall reactions.
-- **V3 "Killdozer" (`2.8"` `ILI9341` Cyclops optic)**: Centers a **`320 × 170` widescreen canvas** inside a `320 × 240` SPI TFT, replacing twin eyes with a single sweeping mechanical Cyclops iris ringed by **24 aperture ticks** and flanked by live telemetry **radar arcs**.
+## 1. Five-skin procedural face engine across V1, V2 & V3
 
-![Contact sheet of Ainekio's 59 animated ST7789 LCD facial expressions](/gallery/lcd-face-contact-sheet-1600.webp)
+Instead of storing bitmap sprites in flash, firmware expands one shared **59-expression recipe catalog**. Every expression combines 11 eye shapes, 13 motion curves, 15 accents, and 8 semantic base colors.
 
-## Chin-mounted `OV5647` MIPI-CSI camera
+All five renderers draw into a `320 × 170` `RGB565` buffer at `15 fps` using zero heap and `<= 1 KB` of stack:
 
-On V2 (`Waveshare ESP32-P4-WIFI6`), vision uses a higher-throughput **`OV5647` MIPI-CSI sensor** mounted in the lower jaw directly beneath the `1.9"` LCD:
+| Skin Key | Default Hardware | Visual Geometry & Voice Modulation |
+| --- | --- | --- |
+| `visor` | **V2 "Kanzagroth"** (`1.9"` `ST7789`, `320 × 170` IPS) | Rounded dual-eye visor with white-hot core filaments, baked side-ribbon glow masks, and vertical voice bars |
+| `cyclops` | **V3 "Killdozer"** (`2.8"` `ILI9341`, `320 × 170` in `320 × 240`) | Sweeping single mechanical iris ringed by 24 aperture dial ticks, contoured eyelid shutters, and flank radar arcs |
+| `retro_oled` | **V1** (`0.96"` `SSD1306`, `128 × 64` `I²C` OLED) | Crisp `128 × 64` 1-bit dot-matrix rendered at `2×` integer scale inside a chamfered glass bezel |
+| `mecha_slit` | Selectable on any generation | Chamfered armored dual-optic plates, angular brow shutters, octagonal lock-on reticles, and a horizontal harmonic oscilloscope |
+| `aperture` | Selectable on any generation | Six twisting shutter blades forming a dilating hexagonal iris, gimbal attitude wings, and a 12-sector radial voice ring |
 
-- **Lower-jaw routing & `180°` image rotation**: Seating the sensor beneath the LCD preserves a clear floor-and-room sightline across full stance pitch and keeps the CSI ribbon clear of shoulder servos. Because the board mounts inverted in the chin pocket, the ISP pipeline rotates frames **`180°`** so snapshots, Cockpit HUD feeds, and tracking boxes arrive upright.
-- **`10,000 µs` (`10 ms`) motion-safe exposure ceiling**: Standard indoor auto-exposure smears frames whenever a robot walks or turns. V2 caps exposure at **`10,000 µs`**, keeping edges crisp during active `50 Hz` walking and visual odometry.
-- **On-device microSD clip recording**: Alongside live JPEG streaming, the `ESP32-P4` records segmented video clips directly to its microSD slot for review in Body Control.
+### Live `face_style_v1` hue themes, NVS persistence & `83 KB` WASM parity
+
+- **Cross-display skin switching:** Any of the five skins runs on any `ESP32-P4` screen. V2 draws `320 × 170` natively, V3 centers it in `320 × 240`, and V1 downsamples onto its `128 × 64` OLED.
+- **Lock-free NVS flash persistence:** Skin and hue updates travel over [`protocol-v1`](/posts/protocol-and-safety/) (`face_style_v1`) or serial (`face style` / `face hue`). Changes save to onboard NVS flash without disarming servo PWM.
+- **Authored, Identity & Monochrome (`0°–359°`) modes:** `Auto` (`-1`) uses authored expression colors. **Identity** shifts resting cyan tones while keeping red anger or pink hearts; **Monochrome** tints every pixel to one phosphor hue.
+- **Bit-exact `83 KB` WebAssembly previews:** The exact C firmware compiles to a standalone `83 KB` WebAssembly module (`0` syscalls, fixed `1 MB` memory). It powers identical `15 fps` previews in [Body Control](/posts/ainekio-cockpit/), [`simulator.ainek.io`](https://simulator.ainek.io/), and the [homepage console](/#architecture).
+
+![Full 59-expression catalog contact sheet](/gallery/lcd-face-contact-sheet-1600.webp)
+
+## 2. Chin-mounted `OV5647` MIPI-CSI camera & low-light ISP
+
+On V2 (`Waveshare ESP32-P4-WIFI6`), room vision runs through a chin-mounted **`OV5647` MIPI-CSI sensor** seated beneath the `1.9"` LCD:
+
+- **Lower-jaw sightline & `180°` ISP rotation:** Chin mounting preserves a clear floor-and-horizon view across full stance pitch and keeps the ribbon clear of shoulder servos. Because the sensor mounts inverted, the ISP rotates frames **`180°`** before JPEG encoding.
+- **Low-light binning & motion-safe shutter:** Integer `2×2` box-binning (`+6 dB` low-light SNR), 5-point shadow-lifting gamma, and floor-weighted exposure brighten dim indoor floors. A `10,000 µs` motion shutter ceiling keeps edges sharp during `50 Hz` walking.
+- **On-device microSD clip recording:** Alongside live Wi-Fi streaming, the `ESP32-P4` records segmented clips directly to microSD for review in Body Control.
 
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure>
@@ -53,25 +73,24 @@ On V2 (`Waveshare ESP32-P4-WIFI6`), vision uses a higher-throughput **`OV5647` M
   </figure>
 </div>
 
-## Action-correlated vision in Ainekio OS
+## 3. Action-correlated snapshots & `2.5 s` freshness guard
 
-Instead of flooding a multimodal model with continuous room video, the gateway binds stills to specific events so **[Ainekio OS](/posts/ainekio-os/)** ([embodied bridge](/posts/metahuman-integration/)) always knows *when* an image was taken and *which physical step* it verifies:
+Instead of flooding a multimodal model with continuous room video, the gateway binds captures to physical events. **[Ainekio OS](/posts/ainekio-os/)** ([embodied bridge](/posts/metahuman-integration/)) always knows *when* an image was taken and *which action* it verifies:
 
 | Capture Trigger | Correlation Key | Role in Cognition & Control |
 | --- | --- | --- |
-| **Explicit snapshot** | `action_id` | On-demand visual look requested by Ainekio OS or the operator |
-| **Post-motion verification frame** | `command_sequence_id` | Captured right before a movement's `done` receipt so Goal Review confirms whether the move reached its visual goal |
+| **Explicit snapshot** | `action_id` | On-demand visual inspection requested by Ainekio OS or the operator |
+| **Post-motion verification frame** | `command_sequence_id` | Captured right before a movement's `done` receipt to confirm visual goal progress |
 | **Spoken utterance end (VAD)** | `utterance_id` | Pairs what someone said in the room with what Ainekio saw during that turn |
-| **Cockpit HUD, tracking & odometry** | `frame_id` + timestamp | Feeds object tracking, face recognition, `MoGe-2` corridor braking, `PyrLK` odometry, and the 8-sector spatial curiosity map |
+| **Cockpit HUD, tracking & odometry** | `frame_id` + timestamp | Feeds object tracking, face ID, `MoGe-2` corridor braking, `PyrLK` odometry, and spatial curiosity |
 
-Visual locomotion goals require camera confirmation rather than assuming a finished walk command automatically reached the target.
+Visual locomotion goals require camera confirmation rather than assuming a finished walk command reached its target. Body Control pushes live camera-readiness transitions immediately and rejects cached images older than **`2.5 s`**. When a camera is offline or expired, Ainekio OS receives an honest notice instead of a stale JPEG.
 
-## Direct VLM pointing, face recognition, depth & spatial curiosity
+## 4. Direct Qwen 4 pointing, 3D `MoGe-2` depth & smallest-fit GPU/CPU placement
 
-On the host gateway ([gateway guide](/posts/gateway-and-simulator/)) and in Ainekio OS, the chin camera drives a streamlined three-owner perception stack after [retiring `OWLv2` from the hot loop](/posts/2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing/):
+On the host gateway ([gateway guide](/posts/gateway-and-simulator/)) and in Ainekio OS, perception combines direct vision-language pointing with adaptive multi-GPU/CPU placement:
 
-1. **Direct `Qwen3.5-9B` vision (`448×336`) + 2D `[x, y]` pointing:** When Ainekio inspects a room or searches for an object, the frame downscales to `448×336` (`~184` image tokens, `+15 MiB` VRAM delta on `--mmproj-on-demand`) for `~1.4–1.6 s` search-and-act turns. The model points directly to targets or open floor in normalized `[0..1000]` coordinates rather than relying on `OWLv2` noun guesses.
-2. **Metric depth, `pointRanges` & `< 0.30 m` braking (`MoGe-2`):** **`MoGe-2` (`ViT-L` FP16, `~80 ms` warm)** maps up to 16 pointed `[x, y]` image coordinates straight into metric `(range_m, bearing_deg)` floor positions via `pointRanges` while enforcing **`< 0.30 m` forward corridor braking**.
-3. **Zero-VRAM face recognition (`YuNet + SFace` at `5 Hz`):** Runs on CPU against an enrolled gallery of up to **`16` people**, feeding recognized identities (`SubconsciousCore`) while idle without touching GPU memory.
-4. **CPU frame-diff stall checks & multi-stage ground tracking:** Every post-move step runs deterministic **`160×120` grayscale frame differencing (`MAD` / `NCC`, `< 20 ms` CPU, `0 MiB` VRAM)** fused with IMU yaw and `MoGe-2` odometry to catch static stalls reliably. For `target_point` approaches across smooth or dark floors, multi-stage local (`PyrLK`), pose, and global scene tracking preserves optical lock alongside `0–1,200 ms` coasting and `1,200–4,000 ms` yaw reacquisition.
-5. **Heading-relative 8-sector (`8 × 45°`) spatial curiosity map:** Fuses depth clearance, recognized identities, and open-floor geometry across eight `45°` compass sectors relative to current heading—feeding [Ainekio OS](/posts/ainekio-os/) so Full Auto explores unseen areas purposefully.
+1. **Direct Qwen 4 vision + 2D `[x, y]` pointing:** Fast checks attach a `448×336` preview in `< 50 ms`, while `1280×960` stills scale up to `896×672` (`~750` tokens). Qwen 4 points directly to targets or open floor in normalized `[0..1000]` coordinates ([direct vision milestone](/posts/2026-12-07-retiring-owlv2-direct-vision-and-moge2-pointing/)).
+2. **3D floor-plane metric depth (`MoGe-2`):** **`MoGe-2` (`ViT-L` FP16, `~80 ms` warm)** maps pointed coordinates into metric `(range_m, bearing_deg)` floor positions. Projecting the `8×8` depth grid into 3D body coordinates separates flat carpet from obstacles protruding `>= 3 cm` within **`< 0.30 m`**.
+3. **Adaptive smallest-fit GPU/CPU placement:** A shared compute resolver probes free VRAM via `nvidia-smi` before Torch, ONNX Runtime, or standalone `llama-server` initializes CUDA. Vision detectors (`~420–440 MiB`), `MoGe-2` (`>= 700 MiB`), `0.8B` Freestyle (`>= 1,155 MiB`), and voice sidecars pick the smallest GPU meeting a `768 MiB` reserve—or fall back cleanly to CPU.
+4. **CPU face ID, `< 20 ms` stall checks & 8-sector curiosity:** `YuNet + SFace` recognizes up to **`16` enrolled people** at `5 Hz` on CPU. Deterministic `160×120` grayscale frame differencing (`< 20 ms` CPU) catches static walking stalls, while an 8-sector (`8 × 45°`) curiosity map guides room exploration.

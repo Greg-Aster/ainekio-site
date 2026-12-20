@@ -18,11 +18,11 @@ reading:
   topic: metahuman
   generation: both
   kind: theory
-  next: project-overview
+  next: 2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core
   related: ["2026-12-14-from-code-churn-to-consciousness-refinement", "2026-12-10-big-brother-local-minds-and-self-improvement", "2026-12-14-stage-3-persona-lora-floor-qualification-and-unified-mind", "2026-12-08-going-promptless-distilled-loras-and-clean-speech", "ainekio-os"]
 ---
 
-Across **V1**, **V2**, and **V3**, **[Ainekio OS](/posts/ainekio-os/)** is retiring both its 9B main language model and its smaller 0.8B helper model. In their place, the system now runs **Qwen 4**, a Mixture-of-Experts model that is significantly more intelligent and barely fits inside **24 GB of local video memory**.
+Across **V1**, **V2**, and **V3**, **[Ainekio OS](/posts/ainekio-os/)** is retiring both its 9B main language model and its smaller 0.8B GPU routing helper. In their place, the cognitive stack now runs **Qwen 4**, a Mixture-of-Experts model that is significantly more intelligent and fits inside **24 GB of local video memory**.
 
 Alongside the model upgrade, we trained a **coding LoRA** on the last several months of development work done on the robot and its operating system. The local brain now understands how its own architecture fits together and can, in principle, write and test code on itself when needed.
 
@@ -43,11 +43,11 @@ That split got the system working inside 16 GB, yet the seams kept showing. Pass
 
 Moving to **Qwen 4** solves both problems through a **Mixture-of-Experts (MoE)** design. Standard dense models fire every single parameter on every word, making large models slow on consumer hardware. An MoE model stores a much larger pool of knowledge—35 billion parameters in total—while activating only a 3-billion-parameter slice for each word it generates.
 
-On a dual-card desktop totaling **24 GB of VRAM** (16 GB paired with 8 GB), the entire model fits with very little margin to spare. Shifting lightweight gesture generation onto the main processor alongside the [five-per-second unconscious governor](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/) cleared the last stretch of video memory needed to keep Qwen 4 permanently loaded.
+On a dual-card desktop totaling **24 GB of VRAM** (16 GB paired with 8 GB), the entire model fits with very little margin to spare. Keeping free-form Freestyle gesture choreography on a CPU-only `Qwen3.5-0.8B` (`Q8_0`, `0 MiB` VRAM) process alongside the [five-per-second unconscious governor](/posts/2026-12-05-subconscious-core-and-retiring-active-operator/) cleared the last stretch of video memory needed to keep Qwen 4 permanently loaded.
 
-| Area | Previous Two-Model Setup | Current Qwen 4 MoE Setup |
+| Area | Previous Two-Model GPU Setup | Current Qwen 4 MoE Setup |
 | --- | --- | --- |
-| **Active brain** | Separate 9B main model and 0.8B helper | One resident 35B MoE model (3B active per word) |
+| **Active GPU brain** | Separate 9B main model and 0.8B GPU triage helper | One resident 35B MoE model (3B active per word; free-form Freestyle stays on CPU `0.8B` `Q8_0`) |
 | **Video memory** | 16 GB single graphics card | 24 GB across two local graphics cards |
 | **Model loading** | Swapped weights across different roles | Stays loaded all day with zero swaps |
 | **Turn routing** | Small model filtered requests first | Speech, vision, and body events enter directly |

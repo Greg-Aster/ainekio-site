@@ -82,6 +82,8 @@ const generationCards = [
     image: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
     imageAlt:
       '3D render of Ainekio V2 Kanzagroth in its crimson and graphite shell with a front face screen.',
+    physicalThumb: '/gallery/ainekio-v2-physical-three-quarter-480.webp',
+    physicalLabel: 'PHYSICAL BUILD',
     description:
       'Main 650 g home companion that walks on carpet, holds voice conversations, sees the room, and shows 59 animated expressions.',
     href: '/posts/ainekio-v2/',
@@ -133,7 +135,7 @@ const subsystemIndex = [
   {
     num: '05',
     title: 'Vision, Face & Voice',
-    summary: 'Camera vision, animated face screens, wake words, and voice chat.',
+    summary: 'Camera vision, 5-skin animated face screens, wake words, and voice chat.',
     href: '/posts/vision-loop/',
     count: posts.filter(p => getReading(p).topic === 'perception').length,
   },
@@ -194,6 +196,39 @@ const subsystemIndex = [
           heroEmbed={true}
           initialModel="lineup"
         />
+        <div class="hero-proof-strip" aria-label="Physical V2 floor hardware facts">
+          <a class="proof-photo-link" href="#home-media" aria-label="Jump to physical V2 carpet walking videos">
+            <img
+              src={url('/gallery/ainekio-v2-physical-three-quarter-480.webp')}
+              alt="Physical 3D-printed Ainekio V2 Kanzagroth standing on carpet."
+              width="120"
+              height="90"
+              loading="eager"
+              decoding="async"
+            />
+          </a>
+          <div class="proof-facts">
+            <span class="proof-tag">
+              <span class="signal-pip" aria-hidden="true"></span>
+              PHYSICAL V2 ON THE FLOOR
+            </span>
+            <p class="proof-specs">
+              <span>650 g</span>
+              <span class="proof-dot" aria-hidden="true">·</span>
+              <span>12× 4th-wire MG90S</span>
+              <span class="proof-dot" aria-hidden="true">·</span>
+              <span>ESP32-P4 @ 50 Hz</span>
+              <span class="proof-dot" aria-hidden="true">·</span>
+              <span>~$85 BOM</span>
+              <span class="proof-dot" aria-hidden="true">·</span>
+              <span>Wi-Fi to 24 GB local Qwen4 MoE host</span>
+            </p>
+          </div>
+          <a class="proof-jump" href="#home-media">
+            <span>Carpet trials</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
       </div>
     </div>
   </section>
@@ -211,11 +246,17 @@ const subsystemIndex = [
         <article class:list={['gen-plate', `is-${gen.id}`]}>
           <div class="gen-plate-surface">
             <a class="gen-thumb" href={url(gen.href)} tabindex="-1" aria-hidden="true">
-              <img src={url(gen.image)} alt={gen.imageAlt} loading="lazy" decoding="async" />
+              <img class="gen-main-img" src={url(gen.image)} alt={gen.imageAlt} loading="lazy" decoding="async" />
               <span class="gen-plate-stamp">
                 <span class:list={['lineage-key', `is-${gen.id}`]} aria-hidden="true"></span>
                 {gen.code}
               </span>
+              {gen.physicalThumb && (
+                <span class="gen-physical-inset">
+                  <img src={url(gen.physicalThumb)} alt="" width="96" height="72" loading="lazy" decoding="async" />
+                  <span>{gen.physicalLabel}</span>
+                </span>
+              )}
             </a>
             <div class="gen-body">
               <h3><a href={url(gen.href)}>{gen.title}</a></h3>
@@ -570,6 +611,92 @@ const subsystemIndex = [
     overflow: hidden;
   }
 
+  .hero-proof-strip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.875rem 1rem;
+    padding: 0.625rem 1rem;
+    background: #070d13;
+    border-top: 1px solid var(--hairline);
+  }
+  .proof-photo-link {
+    display: block;
+    width: 3.5rem;
+    height: 2.625rem;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-recessed);
+    flex-shrink: 0;
+  }
+  .proof-photo-link img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 200ms ease;
+  }
+  .proof-photo-link:hover img {
+    transform: scale(1.06);
+  }
+  .proof-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.875rem;
+    min-width: 0;
+  }
+  .proof-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  .proof-specs {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.45rem;
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: rgb(203 213 225 / 0.84);
+  }
+  .proof-dot {
+    color: rgb(255 255 255 / 0.25);
+  }
+  .proof-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--primary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .proof-jump:hover {
+    text-decoration: none;
+    border-color: var(--hairline-accent);
+    background: color-mix(in srgb, var(--primary) 10%, var(--surface-inset));
+  }
+
   /* SWISS ARCHITECTURAL SECTION RULE BAR */
   .section-rule-bar {
     display: flex;
@@ -640,14 +767,40 @@ const subsystemIndex = [
     border-bottom: 1px solid var(--hairline);
     overflow: hidden;
   }
-  .gen-thumb img {
+  .gen-thumb img.gen-main-img {
     display: block;
     width: 100%;
+    height: 100%;
     aspect-ratio: 16 / 10;
     object-fit: cover;
     transition: transform 260ms ease;
   }
-  .gen-plate:hover .gen-thumb img { transform: scale(1.025); }
+  .gen-plate:hover .gen-thumb img.gen-main-img { transform: scale(1.025); }
+  .gen-physical-inset {
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0.625rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.18rem 0.45rem 0.18rem 0.2rem;
+    background: rgb(7 11 16 / 0.88);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 2px;
+    font-family: var(--font-mono-tech);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    color: #e2e8f0;
+  }
+  .gen-physical-inset img {
+    display: block;
+    width: 1.75rem;
+    height: 1.3125rem;
+    object-fit: cover;
+    border-radius: 1px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+  }
   .gen-plate-stamp {
     position: absolute;
     left: 0.75rem;
@@ -1047,6 +1200,30 @@ const subsystemIndex = [
       flex-direction: row;
       align-items: center;
       gap: 0.75rem;
+    }
+  }
+
+  @media (min-width: 600px) and (max-width: 980px) {
+    .gen-plate-surface {
+      display: grid;
+      grid-template-columns: 15.5rem minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .gen-thumb {
+      border-bottom: 0;
+      border-right: 1px solid var(--hairline);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .hero-proof-strip {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 0.625rem 0.75rem;
+    }
+    .proof-jump {
+      grid-column: 1 / -1;
+      justify-content: center;
+      min-height: 44px;
     }
   }
 

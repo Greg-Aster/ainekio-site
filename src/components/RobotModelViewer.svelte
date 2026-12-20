@@ -936,7 +936,7 @@ async function ensureEngine() {
         depthWrite: false,
       })
     }
-    robotFaces = createRobotFaceSuite(THREE)
+    robotFaces = createRobotFaceSuite(THREE, requestRenderFrame)
 
     stageGroup = buildFactoryBayStage(THREE)
     assignStageLayers(stageGroup)

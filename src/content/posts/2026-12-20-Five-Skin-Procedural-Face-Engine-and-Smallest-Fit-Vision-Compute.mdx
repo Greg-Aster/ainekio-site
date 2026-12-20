@@ -1,0 +1,66 @@
+---
+title: "A Five-Skin Procedural Face Engine, Live Phosphor Themes, and Smallest-Fit Vision Compute"
+published: 2026-12-20T14:25:00-08:00
+updated: 2026-12-20
+description: "Expanding Ainekio's zero-heap C face renderer to five swappable procedural skins with HSV and monochrome phosphor themes, compiling it to 83 KB WebAssembly across web tools, and adding smallest-fit GPU/CPU placement for vision, depth, and voice."
+image: "/posts/vision-loop/procedural-5skin-face-engine.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio, Face Engine, Vision, WebAssembly, ESP32-P4, ST7789, MoGe-2, Ainekio OS]
+category: "Perception and Voice"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: perception
+  generation: both
+  kind: journal
+  next: project-overview
+  related: ["vision-loop", "2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core", "ainekio-cockpit", "protocol-and-safety", "voice-loop"]
+---
+
+Until today, each Ainekio robot generation had its own fixed facial style. V1 drew `128 × 64` pixel eyes, V2 drew rounded visor arcs, and V3 drew a Cyclops iris.
+
+We expanded the C face engine in [`Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) into **five swappable skins** with live hue tinting ([vision & face guide](/posts/vision-loop/)). In the same sprint, we added smallest-fit GPU and CPU placement across vision, depth, Freestyle, and voice.
+
+<figure className="my-6">
+  <img src="/posts/vision-loop/procedural-5skin-face-engine.webp" alt="Contact sheet showing Ainekio's five 320x170 RGB565 procedural face skins—Visor, Cyclops, Retro OLED, Mecha Slit, and Aperture—across eight expressions alongside Amber monochrome, Crimson identity, and Phosphor green monochrome tint rows." width="1920" height="1023" loading="eager" className="w-full" />
+  <figcaption><strong>Five procedural skins, one 59-expression table:</strong> Authored palettes across all five skins on top, with custom Amber monochrome, Crimson identity, and Phosphor green tint rows below.</figcaption>
+</figure>
+
+## 1. Five procedural skins from one zero-heap C catalog
+
+Storing 59 animated expressions across five visual styles as bitmaps would burn megabytes of microcontroller flash. Instead, every skin reads one shared recipe table of 11 eye shapes, 13 motion curves, and 15 accents.
+
+Each renderer paints `320 × 170` `RGB565` frames at `15 fps` using zero heap and under `1 KB` of stack:
+
+| Skin | Default Body | Procedural Geometry & Speech Motion |
+| --- | --- | --- |
+| **Visor** | V2 Kanzagroth | Rounded dual eyes, white-hot core glow, soft side ribbons, and vertical speech bars |
+| **Cyclops** | V3 Killdozer | Single sweeping iris, 24 aperture ticks, contoured eyelids, and flank radar arcs |
+| **Retro OLED** | V1 | Crisp `128 × 64` 1-bit pixel matrix scaled `2×` inside a chamfered glass frame |
+| **Mecha Slit** | Any body | Chamfered dual-optic armor plates, raked brow shutters, and a horizontal voice oscilloscope |
+| **Aperture** | Any body | Six twisting shutter blades, hexagonal iris, gimbal wings, and a 12-sector radial voice ring |
+
+Any skin now runs on any physical `ESP32-P4` screen. V2 draws `320 × 170` directly, V3 centers it in `320 × 240`, and V1 downsamples onto `128 × 64` OLED.
+
+## 2. Live hue themes, flash persistence, and 83 KB WebAssembly parity
+
+Alongside the new skins, operators can shift display color over the control wire ([protocol guide](/posts/protocol-and-safety/)) without reflashing firmware:
+
+- **Identity vs. monochrome tinting:** `Auto` keeps authored expression colors. **Identity** mode tints resting cyan tones while preserving red anger or pink hearts. **Monochrome** mode tints every pixel to one CRT amber, crimson, or green phosphor hue.
+- **Lock-free flash saves:** Theme changes apply mid-frame and save to non-volatile flash without disarming servo power or interrupting balance.
+- **One C renderer everywhere:** The exact C firmware compiles to an `83 KB` WebAssembly module. That module drives pixel-identical previews in [Body Control](/posts/ainekio-cockpit/), [simulator.ainek.io](https://simulator.ainek.io/), and the [homepage console](/#architecture).
+
+## 3. Smallest-fit GPU and CPU placement for vision and voice
+
+On a `24 GB` desktop running Qwen 4, importing PyTorch or ONNX Runtime allocates a `250–300 MB` CUDA context. On a full primary card, that stray context alone can trigger out-of-memory failures.
+
+We added a shared pre-CUDA device resolver across Body Control and **[Ainekio OS](/posts/ainekio-os/)** ([voice loop guide](/posts/voice-loop/)):
+
+- **Probe before CUDA starts:** Each worker checks free memory via `nvidia-smi` before loading GPU libraries, keeping a `768 MiB` safety reserve.
+- **Smallest-fit GPU selection:** `MoGe-2` depth, vision detectors, `0.8B` Freestyle, `Kokoro`, and `Whisper` pick the smallest card that fits.
+- **Clean CPU fallback:** When the language model or nightly training fills both cards, sidecars fall back to CPU threads cleanly.

@@ -10,11 +10,11 @@ export const GET: APIRoute = async ({ site }) => {
     (a, b) => b.data.published.getTime() - a.data.published.getTime(),
   )
 
-  const references = posts.filter((p) => getReading(p).kind === 'reference')
-  const theories = posts.filter((p) => getReading(p).kind === 'theory')
-  const journals = posts.filter((p) => getReading(p).kind === 'journal')
+  const references = posts.filter(p => getReading(p).kind === 'reference')
+  const theories = posts.filter(p => getReading(p).kind === 'theory')
+  const journals = posts.filter(p => getReading(p).kind === 'journal')
   const others = posts.filter(
-    (p) => !['reference', 'theory', 'journal'].includes(getReading(p).kind),
+    p => !['reference', 'theory', 'journal'].includes(getReading(p).kind),
   )
 
   const formatEntry = (p: (typeof posts)[number]) => {
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ site }) => {
   }
 
   const refByTopic = (topics: string[]) =>
-    references.filter((p) => topics.includes(getReading(p).topic))
+    references.filter(p => topics.includes(getReading(p).topic))
 
   const lines: string[] = [
     '# Ainekio',
@@ -31,9 +31,9 @@ export const GET: APIRoute = async ({ site }) => {
     '> Ainekio is a family of source-available 3D-printed quadruped robot companions—8-servo V1, active 650 g 12-servo V2 "Kanzagroth" (~$85 BOM), and heavy-duty ~3 kg V3 "Killdozer" with an onboard Radxa Dragon Q6A SBC—paired with a browser MuJoCo WASM simulator (https://simulator.ainek.io) and Ainekio OS (https://github.com/Greg-Aster/ainekio-os), a local-first personal AI operating system.',
     '',
     'Key technical facts and licensing:',
-    '- **Active physical bodies**: 8-servo V1 (~376 g CAD `ESP32-P4` clock-spring design supporting standard 3-wire or optional 4th-wire servos + earlier `ESP32-S3` carpet prototype), `650 g` 12-servo V2 "Kanzagroth" (`ESP32-P4`, Study A four-bar legs, 4th-wire servo feedback, `8–10 s` per-joint `I²t` thermal fuse, `1.9"` 59-expression LCD, `OV5647` CSI camera, `microWakeWord` + WebRTC VAD), and V3 "Killdozer" (`DS3225 PRO` HV, self-leveling crawler ankles, `2.8"` Cyclops TFT, onboard Linux SBC).',
-    '- **Three-system neural motion**: System 1 on-chip `50 Hz` `MicroDuck` neural walking (`ESP32-P4` L2 cache), System 2 host `50 Hz` `NeuralPose` closed-loop Freestyle postures, and System 3 `50 Hz` `NeuralPosePresence` speech nods and motor-silent listening.',
-    '- **Ainekio OS cognitive stack**: 21 live-editable cognitive workflows (with separate wake-up scripts, body-event macros, and small GPU pre-routers retired into one context-aware mind), `5 Hz` CPU `SubconsciousCore` neural governor (`0%` idle GPU), one resident Qwen 4 35B Mixture-of-Experts model (3B active parameters per token) in 24 GB of local dual-GPU VRAM mounting three plug-in LoRAs (4-stage Persona, Embodied Tasks, and Self-Coding trained on months of development history), CPU gesture synthesis, direct camera vision + 2D pointing into 3D floor-plane `MoGe-2` depth, SQLite durable execution, and an 8-stage `02:00` Sleep cycle with automatic VRAM unloading for local training.',
+    '- **Active physical bodies**: 8-servo V1 (~376 g CAD `ESP32-P4` clock-spring design supporting standard 3-wire or optional 4th-wire servos + earlier `ESP32-S3` carpet prototype), `650 g` 12-servo V2 "Kanzagroth" (`ESP32-P4`, Study A four-bar legs, 4th-wire servo feedback, `8–10 s` per-joint `I²t` thermal fuse, `1.9"` `ST7789` LCD, `OV5647` CSI camera, `microWakeWord` + WebRTC VAD), and V3 "Killdozer" (`DS3225 PRO` HV, self-leveling crawler ankles, `2.8"` `ILI9341` TFT, onboard Linux SBC)—all sharing a 5-skin, 59-expression zero-heap C procedural face engine (`visor`, `cyclops`, `retro_oled`, `mecha_slit`, `aperture`) with NVS-persisted HSV/monochrome phosphor themes and `83 KB` WebAssembly parity.',
+    '- **Three-path 50 Hz neural motion**: (1) on-chip `50 Hz` `MicroDuck` neural walking (`ESP32-P4` L2 cache), (2) `< 2 ms` parameterized four-bar posture and 6-DoF gaze intents (`orient`, `head_tilt`, `nod`, `wave`, `bow`, `stretch`, `shrug`) preserving seated or standing stances on `50 Hz` `NeuralPose` alongside speech (background speech-shiver retired), and (3) standalone `Qwen3.5-0.8B` `Q8_0` (`:8794/generate`) free-form Freestyle choreography with smallest-fit GPU/CPU placement, backed by `ESP32-P4` `8–10 s` `I²t` locked-rotor cutoff and `3 min` idle Lay-Down.',
+    '- **Ainekio OS cognitive stack**: 21 live-editable cognitive workflows in a downward-only Layer 0–3 core (`0` upward layer inversions), `5 Hz` CPU `SubconsciousCore` neural governor (`0%` idle GPU), one resident Qwen 4 35B Mixture-of-Experts model (3B active parameters per token) in 24 GB of local dual-GPU VRAM with single-slot turn serialization mounting three plug-in LoRAs (4-stage Persona, Embodied Tasks, and Self-Coding), smallest-fit multi-GPU/CPU placement across vision, `MoGe-2` depth, Freestyle, `Kokoro` TTS, and `Whisper` STT, live stance and stale-frame camera guards, `650 ms` browser-TTS room-echo suppression (`90 s` socket-scoped gateway leases), direct camera vision + 2D pointing into 3D floor-plane `MoGe-2` depth, SQLite durable step commits, `24/7` `body.ainek.io` Cloud Uplink, and a 10-stage `02:00` Sleep cycle with automatic VRAM unloading for local training.',
     '- **Licensing**: Hardware, CAD, and docs under `CC BY-NC-SA 4.0`; firmware, policies, and Ainekio OS under `PolyForm-Noncommercial-1.0.0` (free for personal, hobbyist, and academic builds); shared 3D ECS engine `@ainekio/engine` under `MIT`.',
     '',
     '## Live Applications & Source Repositories',
@@ -56,7 +56,9 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## Hardware, Mechanics, Firmware & Safety Reference Guides',
     '',
-    ...refByTopic(['body', 'v1', 'legs', 'control', 'perception']).map(formatEntry),
+    ...refByTopic(['body', 'v1', 'legs', 'control', 'perception']).map(
+      formatEntry,
+    ),
     '',
     '## Mind & Theory Essays (Companion Cognition & Philosophy)',
     '',
@@ -68,7 +70,12 @@ export const GET: APIRoute = async ({ site }) => {
   ]
 
   if (others.length > 0) {
-    lines.push('', '## Historical & Early Design Records', '', ...others.map(formatEntry))
+    lines.push(
+      '',
+      '## Historical & Early Design Records',
+      '',
+      ...others.map(formatEntry),
+    )
   }
 
   lines.push('')

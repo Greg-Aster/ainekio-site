@@ -1,17 +1,24 @@
 <script lang="ts">
 import { onDestroy, onMount } from 'svelte'
 import {
-  ROBOT_FACE_CATALOG,
   type FaceRecipeMeta,
-  type RobotDisplayModelId,
+  ROBOT_FACE_CATALOG,
+  ROBOT_FACE_STYLES,
   type RobotFacePreviewRenderer,
+  type RobotFaceStyleId,
   createRobotFacePreview,
 } from '../lib/robot-faces'
 import { url } from '../utils/url-utils'
 
 type ScenarioId = 'voice-walk' | 'jam-reflex' | 'room-greet' | 'nightly-memory'
 type LayerTag = 'ON THE ROBOT' | 'HOME PC BRIDGE' | 'LOCAL AI'
-type FaceCategory = 'all' | 'cognitive' | 'social' | 'gaits' | 'gestures'
+type FaceCategory =
+  | 'cognitive'
+  | 'social'
+  | 'speaking'
+  | 'gaits'
+  | 'gestures'
+  | 'all'
 
 interface LoopStep {
   layer: LayerTag
@@ -31,38 +38,58 @@ interface ScenarioSpec {
   steps: readonly LoopStep[]
 }
 
+interface HuePreset {
+  readonly hue: number
+  readonly label: string
+  readonly swatch?: string
+}
+
+const HUE_PRESETS: readonly HuePreset[] = [
+  { hue: -1, label: 'Auto' },
+  { hue: 190, label: 'Cyan', swatch: 'hsl(190 95% 55%)' },
+  { hue: 38, label: 'Amber', swatch: 'hsl(38 95% 55%)' },
+  { hue: 138, label: 'Phosphor', swatch: 'hsl(138 86% 52%)' },
+  { hue: 215, label: 'Cobalt', swatch: 'hsl(215 95% 60%)' },
+  { hue: 350, label: 'Crimson', swatch: 'hsl(350 90% 58%)' },
+]
+
 const SCENARIOS: readonly ScenarioSpec[] = [
   {
     id: 'voice-walk',
     code: '01',
     label: 'Voice → Walk',
     trigger: 'You say “Come over here” across the room',
-    constraint: 'The home PC plans what to do; the robot handles its own balance and walking.',
+    constraint:
+      'The home PC plans what to do; the robot handles its own balance and walking.',
     href: '/posts/three-system-neural-architecture/',
     linkLabel: 'walking & voice guide',
     steps: [
       {
         layer: 'ON THE ROBOT',
         title: 'Hear the wake word & voice',
-        detail: "The robot's mic streams your voice to the home PC without interrupting its balance.",
+        detail:
+          "The robot's mic streams your voice to the home PC without interrupting its balance.",
         face: 'listening',
       },
       {
         layer: 'LOCAL AI',
         title: 'Understand what you asked',
-        detail: 'Ainekio OS checks recent context and picks a spoken reply plus where to walk.',
+        detail:
+          'Ainekio OS checks recent context and picks a spoken reply plus where to walk.',
         face: 'thinking',
       },
       {
         layer: 'HOME PC BRIDGE',
         title: 'Check safety limits',
-        detail: 'The host bridge verifies the move is safe and sends it to the robot or the browser simulator.',
+        detail:
+          'The host bridge verifies the move is safe and sends it to the robot or the browser simulator.',
         face: 'talk_happy',
       },
       {
         layer: 'ON THE ROBOT',
         title: 'Walk across the floor',
-        detail: 'The robot walks itself across carpet, confirms it arrived, and reports back.',
+        detail:
+          'The robot walks itself across carpet, confirms it arrived, and reports back.',
         face: 'walk',
       },
     ],
@@ -71,33 +98,38 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     id: 'jam-reflex',
     code: '02',
     label: 'Snagged Leg',
-    trigger: 'A front leg catches on carpet mid-stride',
-    constraint: 'Motor safety runs directly on the robot so it never waits on Wi-Fi or the AI.',
+    trigger: 'A front leg catches on carpet or binds against an obstacle',
+    constraint:
+      'The posture controller frees minor snags; onboard safety cuts locked motors immediately.',
     href: '/posts/jam-protection-and-thermal-safety/',
     linkLabel: 'jam protection & motor safety',
     steps: [
       {
         layer: 'ON THE ROBOT',
         title: 'Spot the stuck leg',
-        detail: 'The robot notices a leg stopped moving where it was told to go.',
+        detail:
+          'Position feedback shows a leg stopped reaching the angle it was told to hold.',
         face: 'surprised',
       },
       {
-        layer: 'ON THE ROBOT',
-        title: 'Cut power to that motor',
-        detail: 'Onboard protection turns off the stalled motor immediately so it cannot overheat or strip gears.',
-        face: 'angry',
+        layer: 'HOME PC BRIDGE',
+        title: 'Shift weight to free carpet drag',
+        detail:
+          'For minor carpet snags, the posture loop shifts weight onto three legs and lifts the caught paw cleanly.',
+        face: 'thinking',
       },
       {
         layer: 'ON THE ROBOT',
-        title: 'Rebalance on the other legs',
-        detail: 'The onboard tilt sensor helps the remaining legs shift weight and steady the body.',
-        face: 'upright',
+        title: 'Cut power if genuinely locked',
+        detail:
+          'If a limb stays jammed hard for 8–10 seconds, onboard protection shuts off that motor so it cannot overheat.',
+        face: 'angry',
       },
       {
         layer: 'LOCAL AI',
         title: 'Tell the AI what happened',
-        detail: 'The robot sends back a fault report so Ainekio OS knows the walk stopped early.',
+        detail:
+          'The robot reports the stalled leg so Ainekio OS pauses the errand and sees what blocked it.',
         face: 'confused',
       },
     ],
@@ -107,32 +139,37 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     code: '03',
     label: 'Room Greeting',
     trigger: 'Someone walks in front of the camera',
-    constraint: "Camera vision runs on the home PC so the robot's motors never stutter.",
+    constraint:
+      "Camera vision runs on the home PC so the robot's motors never stutter.",
     href: '/posts/vision-loop/',
     linkLabel: 'vision, face & voice guide',
     steps: [
       {
         layer: 'ON THE ROBOT',
         title: 'Snap a camera frame',
-        detail: 'The robot looks toward movement and sends a live camera image over Wi-Fi.',
+        detail:
+          'The robot looks toward movement and sends a live camera image over Wi-Fi.',
         face: 'curious',
       },
       {
         layer: 'HOME PC BRIDGE',
         title: 'See who and what is there',
-        detail: 'The home PC inspects the frame for people and objects without blocking voice audio.',
+        detail:
+          'The home PC inspects the fresh frame for people and floor space without blocking voice audio.',
         face: 'listening',
       },
       {
         layer: 'LOCAL AI',
         title: 'Recall context & pick a greeting',
-        detail: 'Ainekio OS checks recent conversations and pairs a spoken hello with a wave.',
+        detail:
+          'Ainekio OS checks recent conversations and pairs a spoken hello with a seated or standing wave.',
         face: 'wave',
       },
       {
         layer: 'ON THE ROBOT',
         title: 'Wave and smile back',
-        detail: 'The robot lifts a front leg to wave while switching its face screen to match.',
+        detail:
+          'The robot waves while animating its active procedural face skin to match.',
         face: 'happy',
       },
     ],
@@ -142,42 +179,41 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     code: '04',
     label: 'Overnight Rest',
     trigger: 'The room goes quiet at night',
-    constraint: "What actually happened in the room stays separate from the AI's own notes.",
+    constraint:
+      "What actually happened in the room stays separate from the AI's own notes.",
     href: '/posts/ainekio-os/',
     linkLabel: 'Ainekio OS memory & sleep cycle',
     steps: [
       {
         layer: 'HOME PC BRIDGE',
         title: 'Wind down to idle',
-        detail: 'Once the room stays quiet for a while, the host pauses movement and switches to rest mode.',
+        detail:
+          'Once the room stays quiet for three minutes, the body lowers cleanly into rest mode.',
         face: 'bored',
       },
       {
         layer: 'ON THE ROBOT',
         title: 'Lie down and cool off',
-        detail: 'The robot lowers its legs to relax the motors and shifts its face to a slow sleep animation.',
+        detail:
+          'The robot relaxes its motors and shifts its face screen into a slow sleep animation.',
         face: 'sleepy',
       },
       {
         layer: 'LOCAL AI',
         title: "Review the day's events",
-        detail: "Ainekio OS reviews the day's conversations, camera moments, and actions to organize memory.",
+        detail:
+          "Ainekio OS reviews the day's conversations, camera moments, and actions across its 10-stage Sleep cycle.",
         face: 'thinking',
       },
       {
         layer: 'LOCAL AI',
         title: 'Train updates for tomorrow',
-        detail: 'Overnight training updates local weights and checks that personality and behavior stayed on track.',
+        detail:
+          'Overnight training refreshes personality, physical task, and coding weights before morning.',
         face: 'rest',
       },
     ],
   },
-]
-
-const DISPLAYS: readonly { id: RobotDisplayModelId; label: string; shortLabel: string; spec: string }[] = [
-  { id: 'v1', label: 'V1 Screen', shortLabel: 'V1', spec: '0.96" OLED' },
-  { id: 'v2', label: 'V2 Screen', shortLabel: 'V2', spec: '1.9" LCD' },
-  { id: 'v3', label: 'V3 Screen', shortLabel: 'V3', spec: '2.8" Display' },
 ]
 
 const COGNITIVE_FACES = new Set([
@@ -202,7 +238,20 @@ const SOCIAL_FACES = new Set([
   'celebrate',
   'freaky',
 ])
+const SPEAKING_FACES = new Set([
+  'talk_sad',
+  'talk_angry',
+  'talk_surprised',
+  'talk_sleepy',
+  'talk_love',
+  'talk_excited',
+  'talk_confused',
+  'talk_thinking',
+])
 const GAIT_FACES = new Set([
+  'idle',
+  'stand',
+  'neutral',
   'walk',
   'walk_slow',
   'run',
@@ -215,6 +264,7 @@ const GAIT_FACES = new Set([
 function categoryOf(name: string): Exclude<FaceCategory, 'all'> {
   if (COGNITIVE_FACES.has(name)) return 'cognitive'
   if (SOCIAL_FACES.has(name)) return 'social'
+  if (SPEAKING_FACES.has(name)) return 'speaking'
   if (GAIT_FACES.has(name)) return 'gaits'
   return 'gestures'
 }
@@ -230,34 +280,51 @@ const FACE_BY_NAME = new Map<string, FaceRecipeMeta>(
   ROBOT_FACE_CATALOG.map(recipe => [recipe.name, recipe]),
 )
 
-const CATEGORY_TABS: readonly { id: FaceCategory; label: string; count: number }[] = [
-  { id: 'all', label: 'All', count: ROBOT_FACE_CATALOG.length },
+const CATEGORY_TABS: readonly {
+  id: FaceCategory
+  label: string
+  count: number
+}[] = [
   {
     id: 'cognitive',
     label: 'Thinking',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'cognitive').length,
+    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'cognitive')
+      .length,
   },
   {
     id: 'social',
     label: 'Moods',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'social').length,
+    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'social')
+      .length,
+  },
+  {
+    id: 'speaking',
+    label: 'Speaking',
+    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'speaking')
+      .length,
   },
   {
     id: 'gaits',
     label: 'Walking',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gaits').length,
+    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gaits')
+      .length,
   },
   {
     id: 'gestures',
     label: 'Actions',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gestures').length,
+    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gestures')
+      .length,
   },
+  { id: 'all', label: 'All', count: ROBOT_FACE_CATALOG.length },
 ]
 
 let activeScenarioId: ScenarioId = 'voice-walk'
 let activeStepIdx = 0
-let activeDisplay: RobotDisplayModelId = 'v2'
-let activeCategory: FaceCategory = 'all'
+let activeStyle: RobotFaceStyleId = 'visor'
+let hueDeg = -1
+let tintAll = false
+let talkingPreview = false
+let activeCategory: FaceCategory = 'cognitive'
 let activeFace = SCENARIOS[0].steps[0].face
 
 let rootEl: HTMLDivElement | null = null
@@ -270,27 +337,44 @@ let faceStartMs = 0
 let lastPaintMs = -1000
 let reducedMotion = false
 
-$: currentScenario = SCENARIOS.find(s => s.id === activeScenarioId) ?? SCENARIOS[0]
-$: currentDisplay = DISPLAYS.find(d => d.id === activeDisplay) ?? DISPLAYS[1]
+$: currentScenario =
+  SCENARIOS.find(s => s.id === activeScenarioId) ?? SCENARIOS[0]
+$: currentStyle =
+  ROBOT_FACE_STYLES.find(s => s.id === activeStyle) ?? ROBOT_FACE_STYLES[0]
 $: currentRecipe = FACE_BY_NAME.get(activeFace) ?? ROBOT_FACE_CATALOG[0]
 $: visibleFaces =
   activeCategory === 'all'
     ? ROBOT_FACE_CATALOG
     : ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === activeCategory)
+$: themeReadout =
+  hueDeg < 0 ? 'Auto' : `${hueDeg}° ${tintAll ? 'Mono' : 'Identity'}`
+
+function nowElapsed(): number {
+  return typeof performance !== 'undefined'
+    ? Math.max(0, performance.now() - faceStartMs)
+    : 0
+}
 
 function selectScenario(id: ScenarioId) {
   activeScenarioId = id
   activeStepIdx = 0
   const scenario = SCENARIOS.find(s => s.id === id)
   if (scenario) {
-    setFace(scenario.steps[0].face)
+    syncStepFace(scenario.steps[0].face)
   }
 }
 
 function selectStep(idx: number) {
   activeStepIdx = idx
   const step = currentScenario.steps[idx]
-  if (step) setFace(step.face)
+  if (step) syncStepFace(step.face)
+}
+
+function syncStepFace(faceName: string) {
+  if (activeCategory !== 'all') {
+    activeCategory = categoryOf(faceName)
+  }
+  setFace(faceName)
 }
 
 function advanceStep() {
@@ -298,9 +382,28 @@ function advanceStep() {
   selectStep(nextIdx)
 }
 
-function selectDisplay(id: RobotDisplayModelId) {
-  activeDisplay = id
-  paintOnce(typeof performance !== 'undefined' ? performance.now() - faceStartMs : 0)
+function selectStyle(id: RobotFaceStyleId) {
+  activeStyle = id
+  paintOnce(nowElapsed())
+}
+
+function selectHue(nextHue: number) {
+  hueDeg = nextHue
+  if (nextHue < 0) tintAll = false
+  paintOnce(nowElapsed())
+}
+
+function selectTintScope(nextTintAll: boolean) {
+  tintAll = nextTintAll
+  if (hueDeg < 0) {
+    hueDeg = currentStyle.defaultMonoHue
+  }
+  paintOnce(nowElapsed())
+}
+
+function toggleTalking() {
+  talkingPreview = !talkingPreview
+  paintOnce(nowElapsed())
 }
 
 function setFace(name: string) {
@@ -311,7 +414,12 @@ function setFace(name: string) {
 
 function paintOnce(elapsedMs: number) {
   if (!renderer) return
-  renderer.paint(activeDisplay, activeFace, Math.max(0, elapsedMs))
+  renderer.paint(activeFace, Math.max(0, elapsedMs), {
+    style: activeStyle,
+    hueDeg,
+    tintAll,
+    talking: talkingPreview,
+  })
 }
 
 function tick(nowMs: number) {
@@ -341,9 +449,12 @@ function stopLoop() {
 
 onMount(() => {
   if (!canvasEl) return
-  reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-  renderer = createRobotFacePreview(canvasEl)
+  reducedMotion =
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   faceStartMs = performance.now()
+  renderer = createRobotFacePreview(canvasEl, () => {
+    paintOnce(nowElapsed())
+  })
   paintOnce(0)
 
   if (rootEl && 'IntersectionObserver' in window) {
@@ -431,45 +542,103 @@ onDestroy(() => {
     </div>
   </div>
 
-  <!-- RIGHT: LIVE ROBOT FACE PREVIEW -->
+  <!-- RIGHT: BIT-EXACT 5-SKIN C-FIRMWARE WASM FACE PREVIEW -->
   <div class="visor-pane">
     <div class="pane-header">
-      <span class="pane-tag">LIVE ROBOT FACE · {ROBOT_FACE_CATALOG.length} EXPRESSIONS</span>
-      <span class="pane-spec">{currentDisplay.spec}</span>
+      <span class="pane-tag">5-SKIN FACE ENGINE · {ROBOT_FACE_CATALOG.length} EXPRESSIONS</span>
+      <span class="pane-spec">{currentStyle.spec}</span>
     </div>
 
     <div class="visor-bezel">
-      <div class={`visor-screen-wrap is-${activeDisplay}`}>
+      <div class="visor-screen-wrap">
         <canvas
           bind:this={canvasEl}
           class="visor-canvas"
-          class:is-pixelated={activeDisplay === 'v1'}
+          class:is-pixelated={activeStyle === 'retro_oled'}
           width="320"
           height="170"
-          aria-label={`Live ${currentDisplay.label} display showing ${formatFaceLabel(currentRecipe.name)} expression`}
+          aria-label={`Live ${currentStyle.label} face skin showing ${formatFaceLabel(currentRecipe.name)} expression`}
         ></canvas>
       </div>
     </div>
 
     <div class="recipe-telemetry" aria-live="polite">
       <span><strong>EXPRESSION</strong> {formatFaceLabel(currentRecipe.name)}</span>
-      <span><strong>SCREEN</strong> {currentDisplay.label} ({currentDisplay.spec})</span>
+      <span><strong>SKIN</strong> {currentStyle.label}</span>
+      <span><strong>THEME</strong> {themeReadout}</span>
     </div>
 
-    <div class="display-row" role="group" aria-label="Choose robot screen">
-      {#each DISPLAYS as disp (disp.id)}
+    <div class="skin-row" role="group" aria-label="Choose procedural face skin">
+      {#each ROBOT_FACE_STYLES as skin (skin.id)}
         <button
           type="button"
           class="disp-btn"
-          class:is-active={activeDisplay === disp.id}
-          aria-pressed={activeDisplay === disp.id}
-          on:click={() => selectDisplay(disp.id)}
+          class:is-active={activeStyle === skin.id}
+          aria-pressed={activeStyle === skin.id}
+          on:click={() => selectStyle(skin.id)}
         >
-          <span class={`lineage-key is-${disp.id}`} aria-hidden="true"></span>
-          <span class="disp-label-full">{disp.label}</span>
-          <span class="disp-label-short">{disp.shortLabel}</span>
+          {#if skin.lineage}
+            <span class={`lineage-key is-${skin.lineage}`} aria-hidden="true"></span>
+          {/if}
+          <span>{skin.shortLabel}</span>
         </button>
       {/each}
+    </div>
+
+    <div class="theme-bar" role="group" aria-label="Color theme and voice animation">
+      <div class="hue-presets" role="group" aria-label="Accent hue presets">
+        {#each HUE_PRESETS as preset (preset.hue)}
+          <button
+            type="button"
+            class="hue-btn"
+            class:is-active={hueDeg === preset.hue}
+            aria-pressed={hueDeg === preset.hue}
+            title={preset.hue < 0 ? 'Default multi-color palette' : `${preset.label} (${preset.hue}°)`}
+            on:click={() => selectHue(preset.hue)}
+          >
+            {#if preset.swatch}
+              <span class="hue-swatch" style={`background:${preset.swatch}`} aria-hidden="true"></span>
+            {/if}
+            <span>{preset.label}</span>
+          </button>
+        {/each}
+      </div>
+
+      <div class="mode-toggles">
+        <div class="scope-seg" role="group" aria-label="Color tint scope">
+          <button
+            type="button"
+            class="scope-btn"
+            class:is-active={hueDeg >= 0 && !tintAll}
+            aria-pressed={hueDeg >= 0 && !tintAll}
+            title="Tint resting cyan/teal/blue tones while keeping emotion colors"
+            on:click={() => selectTintScope(false)}
+          >
+            Identity
+          </button>
+          <button
+            type="button"
+            class="scope-btn"
+            class:is-active={hueDeg >= 0 && tintAll}
+            aria-pressed={hueDeg >= 0 && tintAll}
+            title="Single-color phosphor tint across all expressions"
+            on:click={() => selectTintScope(true)}
+          >
+            Mono
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="talk-btn"
+          class:is-active={talkingPreview}
+          aria-pressed={talkingPreview}
+          title="Preview speaking animation"
+          on:click={toggleTalking}
+        >
+          Talk
+        </button>
+      </div>
     </div>
 
     <div class="cat-tabs" role="tablist" aria-label="Expression categories">
@@ -506,7 +675,7 @@ onDestroy(() => {
 <style>
   .arch-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
     gap: 1.5rem;
     margin-bottom: 2rem;
     align-items: stretch;
@@ -630,6 +799,7 @@ onDestroy(() => {
     flex-grow: 1;
   }
   .loop-step {
+    position: relative;
     display: grid;
     grid-template-columns: 1.85rem minmax(0, 1fr);
     gap: 0.65rem;
@@ -638,17 +808,21 @@ onDestroy(() => {
     text-align: left;
     border-radius: 2px;
     border: 1px solid var(--hairline);
-    background: rgb(14 22 31 / 0.52);
+    background: rgb(12 19 27 / 0.45);
     color: inherit;
+    opacity: 0.72;
     cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
   }
   .loop-step:hover {
+    opacity: 0.94;
     border-color: var(--hairline-strong);
     background: rgb(18 28 39 / 0.72);
   }
   .loop-step.is-active {
+    opacity: 1;
     border-color: var(--primary);
+    box-shadow: inset 2px 0 0 var(--primary);
     background: color-mix(in srgb, var(--primary) 10%, rgb(14 22 31));
   }
   .step-idx {
@@ -710,7 +884,7 @@ onDestroy(() => {
   }
   .pane-link:hover { text-decoration: underline; }
 
-  /* FULL 43-EXPRESSION FIRMWARE DISPLAY CONSOLE */
+  /* 5-SKIN C-FIRMWARE WASM DISPLAY CONSOLE */
   .visor-bezel {
     padding: 0.75rem;
     background: var(--surface-recessed);
@@ -720,23 +894,22 @@ onDestroy(() => {
     align-items: center;
     justify-content: center;
     min-height: 10.5rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.625rem;
   }
   .visor-screen-wrap {
     width: 100%;
-    max-width: 19.5rem;
+    max-width: 20rem;
     border-radius: 3px;
     overflow: hidden;
     border: 1px solid rgb(255 255 255 / 0.12);
     background: #000;
   }
-  .visor-screen-wrap.is-v1 { max-width: 16.5rem; }
-  .visor-screen-wrap.is-v3 { max-width: 14rem; }
 
   .visor-canvas {
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 320 / 170;
     background: #000;
   }
   .visor-canvas.is-pixelated { image-rendering: pixelated; }
@@ -744,9 +917,9 @@ onDestroy(() => {
   .recipe-telemetry {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 0.85rem;
-    padding: 0.5rem 0.65rem;
-    margin-bottom: 0.75rem;
+    gap: 0.3rem 0.85rem;
+    padding: 0.45rem 0.625rem;
+    margin-bottom: 0.625rem;
     background: rgb(4 8 12 / 0.85);
     border: 1px solid var(--hairline);
     border-radius: 2px;
@@ -761,29 +934,29 @@ onDestroy(() => {
     margin-right: 0.25rem;
   }
 
-  .display-row {
+  .skin-row {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.375rem;
-    margin-bottom: 0.75rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.32rem;
+    margin-bottom: 0.5rem;
   }
   .disp-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    padding: 0.38rem 0.5rem;
+    gap: 0.32rem;
+    min-height: 2rem;
+    padding: 0.32rem 0.35rem;
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
     color: rgb(226 232 240 / 0.84);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
-  .disp-label-short { display: none; }
   .disp-btn:hover { border-color: var(--hairline-strong); color: #f8fafc; }
   .disp-btn.is-active {
     border-color: var(--primary);
@@ -792,23 +965,91 @@ onDestroy(() => {
     font-weight: 600;
   }
 
+  .theme-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    padding: 0.45rem 0.5rem;
+    margin-bottom: 0.625rem;
+    background: rgb(6 11 17 / 0.72);
+    border: 1px solid var(--hairline);
+    border-radius: 2px;
+  }
+  .hue-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .hue-btn,
+  .scope-btn,
+  .talk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    min-height: 1.65rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: rgb(14 22 31 / 0.8);
+    color: rgb(226 232 240 / 0.8);
+    font-family: var(--font-mono-tech);
+    font-size: 0.63rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
+  }
+  .hue-btn:hover,
+  .scope-btn:hover,
+  .talk-btn:hover {
+    border-color: var(--hairline-strong);
+    color: #f8fafc;
+  }
+  .hue-btn.is-active,
+  .scope-btn.is-active,
+  .talk-btn.is-active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 15%, rgb(14 22 31));
+    color: var(--primary);
+  }
+  .hue-swatch {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  .mode-toggles {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .scope-seg {
+    display: inline-flex;
+    gap: 0.18rem;
+  }
+
   .cat-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
-    margin-bottom: 0.625rem;
+    margin-bottom: 0.5rem;
   }
   .cat-tab {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.25rem 0.55rem;
+    min-height: 1.9rem;
+    padding: 0.28rem 0.55rem;
     border-radius: 2px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-color-muted);
     font-family: var(--font-mono-tech);
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -827,22 +1068,23 @@ onDestroy(() => {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
-    gap: 0.32rem;
-    max-height: 9.75rem;
+    gap: 0.375rem;
+    max-height: 9.5rem;
     overflow-y: auto;
-    padding: 0.55rem;
+    padding: 0.625rem;
     background: rgb(5 10 15 / 0.7);
     border: 1px solid var(--hairline);
     border-radius: 2px;
     flex-grow: 1;
   }
   .face-chip {
-    padding: 0.26rem 0.55rem;
+    min-height: 1.95rem;
+    padding: 0.3rem 0.6rem;
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
-    color: rgb(226 232 240 / 0.82);
-    font-size: 0.73rem;
+    color: rgb(226 232 240 / 0.84);
+    font-size: 0.74rem;
     font-weight: 500;
     cursor: pointer;
     transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
@@ -864,16 +1106,24 @@ onDestroy(() => {
   }
 
   .lineage-key {
-    width: 0.4375rem;
-    height: 0.4375rem;
+    width: 0.4rem;
+    height: 0.4rem;
     flex-shrink: 0;
   }
   .lineage-key.is-v1 { background: var(--lineage-v1); }
   .lineage-key.is-v2 { background: var(--lineage-v2); }
   .lineage-key.is-v3 { background: var(--lineage-v3); }
 
+  @media (max-width: 1180px) {
+    .skin-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
   @media (max-width: 1020px) {
     .arch-stage { grid-template-columns: 1fr; }
+    .skin-row {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
   }
   @media (max-width: 640px) {
     .arch-stage {
@@ -884,12 +1134,38 @@ onDestroy(() => {
     .visor-pane {
       padding: 0.875rem;
     }
-    .scenario-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .step-next-btn {
+      min-height: 40px;
+      padding: 0.3rem 0.7rem;
+    }
+    .scenario-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
     .loop-step:not(.is-active) .step-detail {
       display: none;
     }
-    .disp-label-full { display: none; }
-    .disp-label-short { display: inline; }
+    .skin-row {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      gap: 0.35rem;
+      padding-bottom: 0.1rem;
+    }
+    .skin-row::-webkit-scrollbar { display: none; }
+    .disp-btn {
+      flex-shrink: 0;
+      min-height: 40px;
+      padding: 0.35rem 0.7rem;
+    }
+    .hue-btn,
+    .scope-btn,
+    .talk-btn {
+      min-height: 36px;
+      padding: 0.25rem 0.55rem;
+    }
     .cat-tabs {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -901,6 +1177,7 @@ onDestroy(() => {
     .cat-tab {
       flex-shrink: 0;
       white-space: nowrap;
+      min-height: 38px;
     }
     .face-catalog {
       flex-wrap: nowrap;
@@ -913,7 +1190,7 @@ onDestroy(() => {
     .face-chip {
       flex-shrink: 0;
       white-space: nowrap;
-      min-height: 2.1rem;
+      min-height: 38px;
     }
   }
 </style>
