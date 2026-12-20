@@ -361,7 +361,7 @@ let userPausedOrbit = false
 let idleResumeTimer: ReturnType<typeof setTimeout> | null = null
 let wheelZoomArmed = false
 let isTouchDevice = false
-let touchInteractive = true
+let touchInteractive = false
 let isLoading = true
 let loadProgressText = 'Loading 3D viewer…'
 let loadError = ''
@@ -560,6 +560,7 @@ $: activeClipObj = allClips.find(c => c.id === activeClipId) ?? null
 $: canCycleModelsInShowcase = allowModelSwitch && !pageGeneration
 $: isShowcaseRunning =
   showcaseEnabled && !showcasePausedForInteraction && !motionOpen
+$: isInteractiveCanvas = !isTouchDevice || touchInteractive
 
 function syncControlsMode() {
   if (!THREE || !controls || !canvasEl) return
@@ -2064,8 +2065,10 @@ function handleStagePointerLeave(e: PointerEvent) {
 }
 
 function toggleTouchInteractive() {
-  noteUserInteraction()
   touchInteractive = !touchInteractive
+  if (touchInteractive) {
+    noteUserInteraction()
+  }
   syncControlsMode()
 }
 
@@ -2298,7 +2301,10 @@ function handleVisibilityChange() {
 }
 
 function handleCoarsePointerChange(e: MediaQueryListEvent) {
-  isTouchDevice = e.matches || (navigator.maxTouchPoints ?? 0) > 0
+  isTouchDevice = e.matches
+  if (!isTouchDevice) {
+    touchInteractive = false
+  }
   if (renderer && stageEl) {
     const nextDpr = Math.min(
       window.devicePixelRatio || 1,
@@ -2347,10 +2353,9 @@ async function bootInitialScene() {
 
 onMount(() => {
   if (typeof window === 'undefined' || !rootEl) return
-  coarsePointerMql = window.matchMedia('(pointer: coarse)')
+  coarsePointerMql = window.matchMedia('(pointer: coarse), (hover: none)')
   reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)')
-  isTouchDevice =
-    coarsePointerMql.matches || (navigator.maxTouchPoints ?? 0) > 0
+  isTouchDevice = coarsePointerMql.matches
   prefersReducedMotion = reducedMotionMql.matches
   if (prefersReducedMotion) {
     showcaseEnabled = false
@@ -2372,6 +2377,10 @@ onMount(() => {
       const entry = entries[0]
       if (!entry) return
       isInViewport = entry.isIntersecting
+      if (!isInViewport && isTouchDevice && touchInteractive) {
+        touchInteractive = false
+        syncControlsMode()
+      }
       if (isInViewport && !engineInitPromise) {
         void bootInitialScene()
       }
@@ -2551,6 +2560,8 @@ onDestroy(() => {
       <div
         bind:this={stageEl}
         class="rv-stage"
+        class:is-scroll-passthrough={!isInteractiveCanvas}
+        class:is-touch-interactive={touchInteractive}
         on:pointerdown={handleStagePointerDown}
         on:pointerleave={handleStagePointerLeave}
       >
@@ -2558,11 +2569,13 @@ onDestroy(() => {
           bind:this={canvasEl}
           class="rv-canvas"
           class:is-pan-mode={dragMode === 'pan'}
-          class:is-scroll-passthrough={isTouchDevice && !touchInteractive}
+          class:is-scroll-passthrough={!isInteractiveCanvas}
+          class:is-touch-interactive={touchInteractive}
         ></canvas>
 
-        <!-- Top-Left Icon HUD: Full Shell · X-Ray · Bare Core · Explode -->
-        <div class="rv-hud-cluster rv-hud-top-left" role="group" aria-label="Shell cutaway and exploded view">
+        {#if isInteractiveCanvas}
+          <!-- Top-Left Icon HUD: Full Shell · X-Ray · Bare Core · Explode -->
+          <div class="rv-hud-cluster rv-hud-top-left" role="group" aria-label="Shell cutaway and exploded view">
           <button
             type="button"
             class="rv-icon-btn"
@@ -2729,29 +2742,6 @@ onDestroy(() => {
               <path d="M6 12h12" />
             </svg>
           </button>
-
-          {#if isTouchDevice}
-            <button
-              type="button"
-              class="rv-icon-btn"
-              class:is-active={touchInteractive}
-              aria-label={touchInteractive ? '3D touch enabled (tap to lock for page scroll)' : '3D touch locked (tap to enable pinch-zoom and orbit)'}
-              aria-pressed={touchInteractive}
-              title={touchInteractive ? '3D Touch Active (tap to lock for scroll)' : 'Enable 3D Touch & Pinch-Zoom'}
-              on:click={toggleTouchInteractive}
-            >
-              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                {#if touchInteractive}
-                  <path d="M12 11V4.5a1.5 1.5 0 0 1 3 0V10" />
-                  <path d="M15 9.5a1.5 1.5 0 0 1 3 0V12" />
-                  <path d="M18 11a1.5 1.5 0 0 1 3 0v4.5a5.5 5.5 0 0 1-5.5 5.5h-2.8a5.5 5.5 0 0 1-4.4-2.2L5.6 15a1.6 1.6 0 0 1 2.4-2.1L10 14.5V6.5a1.5 1.5 0 0 1 2-1.4" />
-                {:else}
-                  <rect x="5" y="11" width="14" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                {/if}
-              </svg>
-            </button>
-          {/if}
         </div>
 
         <!-- Bottom-Right Compact Camera View Icon Presets: 3/4 · Front · Side · Rear · Top -->
@@ -2832,6 +2822,31 @@ onDestroy(() => {
               </svg>
             </button>
           </div>
+        {/if}
+        {/if}
+
+        <!-- Touch Scroll-Safe Toggle: lets mobile visitors scroll freely until they opt in -->
+        {#if isTouchDevice && !isLoading && !loadError}
+          <button
+            type="button"
+            class="rv-touch-toggle"
+            class:is-active={touchInteractive}
+            aria-pressed={touchInteractive}
+            aria-label={touchInteractive ? 'Lock 3D controls and resume normal page scrolling' : 'Enable 3D touch controls to rotate and zoom'}
+            on:click={toggleTouchInteractive}
+          >
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {#if touchInteractive}
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              {:else}
+                <path d="M12 11V4.5a1.5 1.5 0 0 1 3 0V10" />
+                <path d="M15 9.5a1.5 1.5 0 0 1 3 0V12" />
+                <path d="M18 11a1.5 1.5 0 0 1 3 0v4.5a5.5 5.5 0 0 1-5.5 5.5h-2.8a5.5 5.5 0 0 1-4.4-2.2L5.6 15a1.6 1.6 0 0 1 2.4-2.1L10 14.5V6.5a1.5 1.5 0 0 1 2-1.4" />
+              {/if}
+            </svg>
+            <span>{touchInteractive ? 'Done · Scroll' : 'Interact with 3D'}</span>
+          </button>
         {/if}
 
         <!-- Loading / Error Overlay -->
@@ -3348,6 +3363,10 @@ onDestroy(() => {
     height: clamp(320px, 44vw, 440px);
   }
 
+  .rv-stage.is-scroll-passthrough {
+    touch-action: pan-y;
+  }
+
   .rv-canvas {
     display: block;
     width: 100%;
@@ -3364,6 +3383,58 @@ onDestroy(() => {
     touch-action: pan-y;
     pointer-events: none;
     cursor: default;
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .rv-stage:not(.is-touch-interactive) {
+      touch-action: pan-y;
+    }
+    .rv-canvas:not(.is-touch-interactive) {
+      touch-action: pan-y;
+      pointer-events: none;
+      cursor: default;
+    }
+  }
+
+  .rv-touch-toggle {
+    position: absolute;
+    left: 0.65rem;
+    bottom: 0.6rem;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border-radius: var(--radius-control, 0.25rem);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    background: rgb(6 11 15 / 0.84);
+    color: #f1f5f9;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .rv-touch-toggle:hover {
+    border-color: rgb(56 189 248 / 0.55);
+    color: #fff;
+  }
+
+  .rv-touch-toggle:focus-visible {
+    outline: 2px solid var(--primary, #38bdf8);
+    outline-offset: 2px;
+  }
+
+  .rv-touch-toggle.is-active {
+    min-height: 2.35rem;
+    padding: 0 0.65rem;
+    font-size: 0.74rem;
+    background: rgb(56 189 248 / 0.22);
+    border-color: rgb(56 189 248 / 0.72);
+    color: #e0f2fe;
   }
 
   .rv-canvas:active {
@@ -3921,6 +3992,16 @@ onDestroy(() => {
     .rv-camera-bar {
       bottom: 0.45rem;
       right: 0.45rem;
+    }
+    .rv-touch-toggle {
+      bottom: 0.45rem;
+      left: 0.45rem;
+    }
+    .rv-touch-toggle.is-active {
+      min-height: 2.45rem;
+      padding: 0 0.55rem;
+      gap: 0.32rem;
+      font-size: 0.72rem;
     }
     .rv-icon-btn {
       width: 2.05rem;
