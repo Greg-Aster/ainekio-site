@@ -3967,12 +3967,14 @@ onDestroy(() => {
     .rv-segmented {
       flex: 1;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
     }
     .rv-segmented button {
       min-height: 2.05rem;
-      padding: 0.25rem 0.3rem;
+      padding: 0.25rem 0.2rem;
+      font-size: 0.7rem;
       text-align: center;
+      white-space: nowrap;
     }
     .rv-motion-toggle {
       height: 2.2rem;

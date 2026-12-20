@@ -134,6 +134,6 @@ const { id, title, fit = false } = Astro.props
   .rail-items > :global(li) { min-width: 0; scroll-snap-align: start; }
   .fit-rail .rail-items { grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 3); }
   @media (max-width: 640px) {
-    .fit-rail .rail-items { grid-auto-columns: calc((100% - var(--rail-gap)) / 2); }
+    .fit-rail .rail-items { grid-auto-columns: 82%; }
   }
 </style>

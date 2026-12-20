@@ -174,10 +174,10 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   },
 ]
 
-const DISPLAYS: readonly { id: RobotDisplayModelId; label: string; spec: string }[] = [
-  { id: 'v1', label: 'V1 Screen', spec: '0.96" OLED' },
-  { id: 'v2', label: 'V2 Screen', spec: '1.9" LCD' },
-  { id: 'v3', label: 'V3 Screen', spec: '2.8" Display' },
+const DISPLAYS: readonly { id: RobotDisplayModelId; label: string; shortLabel: string; spec: string }[] = [
+  { id: 'v1', label: 'V1 Screen', shortLabel: 'V1', spec: '0.96" OLED' },
+  { id: 'v2', label: 'V2 Screen', shortLabel: 'V2', spec: '1.9" LCD' },
+  { id: 'v3', label: 'V3 Screen', shortLabel: 'V3', spec: '2.8" Display' },
 ]
 
 const COGNITIVE_FACES = new Set([
@@ -466,7 +466,8 @@ onDestroy(() => {
           on:click={() => selectDisplay(disp.id)}
         >
           <span class={`lineage-key is-${disp.id}`} aria-hidden="true"></span>
-          <span>{disp.label}</span>
+          <span class="disp-label-full">{disp.label}</span>
+          <span class="disp-label-short">{disp.shortLabel}</span>
         </button>
       {/each}
     </div>
@@ -778,9 +779,11 @@ onDestroy(() => {
     color: rgb(226 232 240 / 0.84);
     font-size: 0.75rem;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
+  .disp-label-short { display: none; }
   .disp-btn:hover { border-color: var(--hairline-strong); color: #f8fafc; }
   .disp-btn.is-active {
     border-color: var(--primary);
@@ -872,7 +875,45 @@ onDestroy(() => {
   @media (max-width: 1020px) {
     .arch-stage { grid-template-columns: 1fr; }
   }
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
+    .arch-stage {
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .loop-pane,
+    .visor-pane {
+      padding: 0.875rem;
+    }
     .scenario-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .loop-step:not(.is-active) .step-detail {
+      display: none;
+    }
+    .disp-label-full { display: none; }
+    .disp-label-short { display: inline; }
+    .cat-tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      padding-bottom: 0.15rem;
+    }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .face-catalog {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      max-height: none;
+      scrollbar-width: thin;
+      padding: 0.45rem;
+    }
+    .face-chip {
+      flex-shrink: 0;
+      white-space: nowrap;
+      min-height: 2.1rem;
+    }
   }
 </style>
