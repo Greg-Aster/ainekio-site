@@ -43,13 +43,14 @@ interface RobotMeta {
   id: RobotId
   shortLabel: string
   title: string
-  badge: string
+  lineupLabel: string
+  lineupSummary: string
+  role: string
+  sizeWeight: string
+  highlights: string
   glbPath: string
   motionPath?: string
   clipCount: number
-  envelope: string
-  actuators: string
-  compute: string
   guideHref: string
   guideLabel: string
   lineupX: number
@@ -294,47 +295,50 @@ const ALL_SHOWCASE_MODELS: ViewerMode[] = ['lineup', 'v2', 'v1', 'v3']
 const ROBOTS: Record<RobotId, RobotMeta> = {
   v1: {
     id: 'v1',
-    shortLabel: 'V1 · 8-Servo',
-    title: 'Ainekio V1 · Active 8-Servo Quadruped',
-    badge: 'Active Floor Robot + Clock-Spring Arms · 8 DOF',
+    shortLabel: 'V1',
+    title: 'Ainekio V1: Compact Budget Build',
+    lineupLabel: 'V1 · Starter (~380 g)',
+    lineupSummary: 'Under-$100 compact build · Prototype tested',
+    role: 'Compact, under-$100 starter build · Prototype tested',
+    sizeWeight: '17 × 16 × 8 cm · ~380 g',
+    highlights: 'Camera, mic, animated OLED eyes & walking',
     glbPath: '/models/ainekio-v1.glb',
     motionPath: '/models/ainekio-v1-motions.json',
     clipCount: 16,
-    envelope: '174.8 × 155.5 × 84.1 mm',
-    actuators: '8× MG90S (3- or 4-Wire) · Clock-Spring Arms',
-    compute: 'ESP32-P4 · 0.96" OLED',
     guideHref: '/posts/ainekio-v1/',
-    guideLabel: 'V1 Systems Guide',
+    guideLabel: 'V1 Guide',
     lineupX: -0.305,
   },
   v2: {
     id: 'v2',
     shortLabel: 'V2 Kanzagroth',
-    title: 'Ainekio V2 "Kanzagroth" · Four-Bar Legs & Visor Shell',
-    badge: 'Active Floor Robot · 12 DOF',
+    title: 'Ainekio V2 "Kanzagroth": Indoor Companion',
+    lineupLabel: 'V2 Kanzagroth · Main (650 g)',
+    lineupSummary: 'Primary home companion · Walking on carpet',
+    role: 'Main home floor robot · Built & walking on carpet',
+    sizeWeight: '24 × 14 × 13 cm · 650 g',
+    highlights: 'Voice chat, camera, 59-expression face & carpet walking',
     glbPath: '/models/ainekio-v2.glb',
     motionPath: '/models/ainekio-v2-motions.json',
     clipCount: 22,
-    envelope: '237.6 × 141.5 × 125.9 mm',
-    actuators: '12× 4th-Wire MG90S · Four-Bar Linkage Legs',
-    compute: 'ESP32-P4 (On-Chip Neural Gait) · 1.9" Visor LCD',
     guideHref: '/posts/ainekio-v2/',
-    guideLabel: 'V2 Hardware Guide',
+    guideLabel: 'V2 Guide',
     lineupX: -0.058,
   },
   v3: {
     id: 'v3',
     shortLabel: 'V3 Killdozer',
-    title: 'Ainekio V3 "Killdozer" · DS3225 PRO & Self-Leveling Feet',
-    badge: 'Live in Simulator · Physical Print Pending · 12 DOF',
+    title: 'Ainekio V3 "Killdozer": Heavy-Duty Autonomous Build',
+    lineupLabel: 'V3 Killdozer · Heavy (~3 kg)',
+    lineupSummary: 'Onboard Linux computer · Live in simulator',
+    role: 'Large outdoor-ready build · Live in simulator, print pending',
+    sizeWeight: '41 × 24 × 39 cm · ~3 kg',
+    highlights: 'Onboard Linux computer, dual cameras & large face screen',
     glbPath: '/models/ainekio-v3.glb',
     motionPath: '/models/ainekio-v3-motions.json',
     clipCount: 16,
-    envelope: '406.4 × 236.5 × 385.6 mm',
-    actuators: '12× DS3225 PRO HV · Self-Leveling Crawler Feet',
-    compute: 'Radxa Dragon Q6A + ESP32-P4 · 2.8" Panoramic Display',
     guideHref: '/posts/ainekio-v3-preview/',
-    guideLabel: 'V3 Killdozer Guide',
+    guideLabel: 'V3 Guide',
     lineupX: 0.278,
   },
 }
@@ -359,7 +363,7 @@ let wheelZoomArmed = false
 let isTouchDevice = false
 let touchInteractive = true
 let isLoading = true
-let loadProgressText = 'Initializing 3D studio…'
+let loadProgressText = 'Loading 3D viewer…'
 let loadError = ''
 
 // Auto-Showcase Director state (single canonical owner for ambient choreography)
@@ -1876,7 +1880,7 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
 
   try {
     if (mode === 'lineup') {
-      loadProgressText = 'Loading V1, V2 & V3 1:1 scale lineup…'
+      loadProgressText = 'Loading all 3 robots…'
       const [v1Tpl, v2Tpl, v3Tpl] = await Promise.all([
         fetchRobotTemplate('v1'),
         fetchRobotTemplate('v2'),
@@ -1899,7 +1903,7 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
         modelGroup.add(inst)
       }
     } else {
-      loadProgressText = `Loading ${ROBOTS[mode].shortLabel} CAD assembly…`
+      loadProgressText = `Loading ${ROBOTS[mode].shortLabel}…`
       const [tpl] = await Promise.all([
         fetchRobotTemplate(mode),
         ensureEngine(),
@@ -1936,7 +1940,7 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
   } catch (err) {
     if (token !== requestToken) return
     console.error('RobotModelViewer load error:', err)
-    loadError = 'Could not load 3D CAD model. Check WebGL support or reload.'
+    loadError = 'Could not load 3D model. Check WebGL support or reload.'
     isLoading = false
   }
 }
@@ -2445,17 +2449,17 @@ onDestroy(() => {
   class:is-compact={compact}
   class:is-hero-embed={heroEmbed}
   class:has-motion-open={motionOpen}
-  aria-label="Interactive 3D Ainekio CAD model viewer"
+  aria-label="Interactive 3D Ainekio robot viewer"
   data-robot-viewer
 >
   <!-- Top Control Bar -->
   <div class="rv-topbar">
     <div class="rv-title-block">
       <span class="rv-eyebrow">
-        3D Studio{#if activeClipObj && isPlayingMotion}&nbsp;· {#if activeMode === 'lineup' && lineupTarget !== 'all'}{lineupTarget.toUpperCase()}:&nbsp;{/if}{activeClipObj.label}{:else if explodeTarget > 0.05}&nbsp;· Exploded{/if}
+        Interactive 3D{#if activeClipObj && isPlayingMotion}&nbsp;· {#if activeMode === 'lineup' && lineupTarget !== 'all'}{lineupTarget.toUpperCase()}:&nbsp;{/if}{activeClipObj.label}{:else if explodeTarget > 0.05}&nbsp;· Exploded{/if}
       </span>
       {#if activeMode === 'lineup'}
-        <h3 class="rv-heading">1:1 True-Scale Lineup: V1 · V2 · V3</h3>
+        <h3 class="rv-heading">Size Comparison: V1, V2 &amp; V3</h3>
       {:else if currentMeta}
         <h3 class="rv-heading">{currentMeta.title}</h3>
       {/if}
@@ -2496,10 +2500,10 @@ onDestroy(() => {
             role="tab"
             aria-selected={activeMode === 'lineup'}
             class:is-active={activeMode === 'lineup'}
-            title="Compare V1, V2, and V3 at 1:1 scale"
+            title="Compare V1, V2, and V3 side by side at actual scale"
             on:click={() => void handleSelectMode('lineup')}
           >
-            1:1
+            All 3
           </button>
         </div>
       {:else}
@@ -2516,7 +2520,7 @@ onDestroy(() => {
             class:is-active={activeMode === 'lineup'}
             on:click={() => void handleSelectMode('lineup')}
           >
-            1:1
+            All 3
           </button>
         </div>
       {/if}
@@ -2527,8 +2531,8 @@ onDestroy(() => {
         class:is-open={motionOpen}
         class:is-playing={isPlayingMotion}
         aria-expanded={motionOpen}
-        aria-label="Toggle Motions and Gaits library"
-        title={activeClipObj && isPlayingMotion ? `Playing: ${activeClipObj.label} — Motions & Gaits` : 'Motions & Gaits library'}
+        aria-label="Toggle motions library"
+        title={activeClipObj && isPlayingMotion ? `Playing: ${activeClipObj.label} (Motions)` : 'Motions library'}
         on:click={() => void toggleMotionDrawer()}
       >
         <span class="rv-motion-dot" aria-hidden="true"></span>
@@ -2580,9 +2584,9 @@ onDestroy(() => {
             type="button"
             class="rv-icon-btn"
             class:is-active={shellMode === 'xray'}
-            aria-label="X-Ray Cutaway"
+            aria-label="X-Ray View"
             aria-pressed={shellMode === 'xray'}
-            title="X-Ray Cutaway"
+            title="X-Ray View"
             on:click={() => handleSelectShellMode('xray')}
           >
             <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2595,9 +2599,9 @@ onDestroy(() => {
             type="button"
             class="rv-icon-btn"
             class:is-active={shellMode === 'core'}
-            aria-label="Bare Internal Core"
+            aria-label="Internals Only"
             aria-pressed={shellMode === 'core'}
-            title="Bare Core"
+            title="Internals Only"
             on:click={() => handleSelectShellMode('core')}
           >
             <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2612,9 +2616,9 @@ onDestroy(() => {
             type="button"
             class="rv-icon-btn"
             class:is-active={explodeTarget > 0.05}
-            aria-label={explodeTarget > 0.05 ? 'Assemble Parts' : 'Explode Assembly'}
+            aria-label={explodeTarget > 0.05 ? 'Reassemble' : 'Exploded View'}
             aria-pressed={explodeTarget > 0.05}
-            title={explodeTarget > 0.05 ? 'Assemble Parts' : 'Explode Assembly'}
+            title={explodeTarget > 0.05 ? 'Reassemble' : 'Exploded View'}
             on:click={toggleExplode}
           >
             <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2851,17 +2855,17 @@ onDestroy(() => {
           <div>
             <span class="rv-md-eyebrow">
               {#if activeMode === 'v1'}
-                V1 · v1-microduck-p4 + neural_pose_v1
+                Ainekio V1 · {ROBOTS.v1.clipCount} motions
               {:else if activeMode === 'v2'}
-                V2 · microduck-v20-studya + neural-pose-v9
+                Ainekio V2 · {ROBOTS.v2.clipCount} motions
               {:else if activeMode === 'lineup'}
-                1:1 Lineup Neural Motion Bench
+                All 3 Robots · Side by Side
               {:else}
-                V3 · v3-microduck-p4 + neural_pose_v3
+                Ainekio V3 · {ROBOTS.v3.clipCount} motions
               {/if}
             </span>
             <h4 class="rv-md-title">
-              Neural Gaits, Poses &amp; Emotes
+              Walks, Poses &amp; Emotes
             </h4>
           </div>
           <button
@@ -2929,7 +2933,7 @@ onDestroy(() => {
                   noteUserInteraction()
                   resetPose()
                 }}
-                title="Stop motion and return to neutral CAD stance"
+                title="Stop motion and return to standing pose"
               >
                 Reset
               </button>
@@ -3075,7 +3079,7 @@ onDestroy(() => {
             {#if motionLoading}
               <div class="rv-md-status">
                 <span class="rv-spinner" aria-hidden="true"></span>
-                <span>Loading 500 Hz MuJoCo neural rollouts…</span>
+                <span>Loading motions…</span>
               </div>
             {:else if motionError}
               <div class="rv-md-status is-error">{motionError}</div>
@@ -3108,21 +3112,21 @@ onDestroy(() => {
     {/if}
   </div>
 
-  <!-- Bottom Telemetry & Spec Strip -->
+  <!-- Bottom Info Strip -->
   <div class="rv-footer">
     {#if activeMode === 'lineup'}
       <div class="rv-specs">
         <div>
-          <span class="rv-spec-label">V1 Envelope</span>
-          <span class="rv-spec-val">{ROBOTS.v1.envelope}</span>
+          <span class="rv-spec-label">{ROBOTS.v1.lineupLabel}</span>
+          <span class="rv-spec-val">{ROBOTS.v1.lineupSummary}</span>
         </div>
         <div>
-          <span class="rv-spec-label">V2 Envelope (Active)</span>
-          <span class="rv-spec-val">{ROBOTS.v2.envelope} · 650 g</span>
+          <span class="rv-spec-label">{ROBOTS.v2.lineupLabel}</span>
+          <span class="rv-spec-val">{ROBOTS.v2.lineupSummary}</span>
         </div>
         <div>
-          <span class="rv-spec-label">V3 Envelope (CAD)</span>
-          <span class="rv-spec-val">{ROBOTS.v3.envelope}</span>
+          <span class="rv-spec-label">{ROBOTS.v3.lineupLabel}</span>
+          <span class="rv-spec-val">{ROBOTS.v3.lineupSummary}</span>
         </div>
       </div>
       <div class="rv-links">
@@ -3133,16 +3137,16 @@ onDestroy(() => {
     {:else if currentMeta}
       <div class="rv-specs">
         <div>
-          <span class="rv-spec-label">CAD Envelope (L × W × H)</span>
-          <span class="rv-spec-val">{currentMeta.envelope}</span>
+          <span class="rv-spec-label">Purpose &amp; Status</span>
+          <span class="rv-spec-val">{currentMeta.role}</span>
         </div>
         <div>
-          <span class="rv-spec-label">Actuation</span>
-          <span class="rv-spec-val">{currentMeta.actuators}</span>
+          <span class="rv-spec-label">Size &amp; Weight</span>
+          <span class="rv-spec-val">{currentMeta.sizeWeight}</span>
         </div>
         <div>
-          <span class="rv-spec-label">Compute &amp; Face</span>
-          <span class="rv-spec-val">{currentMeta.compute}</span>
+          <span class="rv-spec-label">What's Onboard</span>
+          <span class="rv-spec-val">{currentMeta.highlights}</span>
         </div>
       </div>
       {#if allowModelSwitch}
@@ -3153,7 +3157,7 @@ onDestroy(() => {
               class="rv-link-btn"
               on:click={() => void handleSelectMode('lineup')}
             >
-              Compare in 1:1 Lineup →
+              Compare all 3 side by side →
             </button>
           {:else}
             <a href={url(currentMeta.guideHref)}>{currentMeta.guideLabel} →</a>

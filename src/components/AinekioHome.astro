@@ -10,7 +10,6 @@ import { url } from '../utils/url-utils'
 
 const updates = await getEntry('updates', 'site-updates')
 if (!updates) throw new Error('Ainekio homepage requires updates/site-updates')
-const current = updates.data.current
 const posts = await getCollection('posts', ({ data }) => !data.draft)
 validateReadingPaths(posts)
 
@@ -37,26 +36,26 @@ const theoryCount = posts.filter(p => getReading(p).kind === 'theory').length
 const mindChapters = [
   {
     num: '01',
-    title: 'Ainekio OS Architecture',
-    summary: 'Visual cognitive workflows, provenance-tagged SQLite memory, and an 8-stage overnight Sleep cycle.',
+    title: 'How Ainekio OS Works',
+    summary: 'How speech, camera vision, long-term memory, and overnight learning fit together on one home PC.',
     href: '/posts/ainekio-os/',
   },
   {
     num: '02',
-    title: '5 Hz Subconscious Core',
-    summary: 'A CPU neural governor ticking five times a second for parallel reflexes and watchful idle presence.',
+    title: 'Always-On Reflexes & Presence',
+    summary: 'A lightweight background loop running five times a second so the robot reacts right away without waiting on a slow language model.',
     href: '/posts/2026-12-05-subconscious-core-and-retiring-active-operator/',
   },
   {
     num: '03',
-    title: '24 GB MoE & Self-Coding Weights',
-    summary: 'One resident Qwen 4 MoE brain carrying personality, task, and self-coding LoRAs, with nightly training on the same machine.',
+    title: 'One Local Model & Nightly Training',
+    summary: 'Running one local AI model by day for conversation and skills, then freeing the GPU overnight to train updates on the same machine.',
     href: '/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/',
   },
   {
     num: '04',
-    title: 'Beyond the Patch Loop',
-    summary: 'Moving from fixing hardware edge cases to refining one continuous, context-aware mind.',
+    title: 'From Bug Fixes to Continuity',
+    summary: 'What happens after the hardware works, and what it takes to build a companion that feels consistent day to day.',
     href: '/posts/2026-12-14-from-code-churn-to-consciousness-refinement/',
   },
 ]
@@ -66,37 +65,37 @@ const featuredVideos = ['v2-unscripted-motion-test', 'v2-shake-and-greet-test', 
 const generationCards = [
   {
     id: 'v1',
-    code: 'V1 · 08 DOF',
+    code: 'V1 · ~380 G · STARTER',
     title: 'Ainekio V1',
     image: '/posts/ainekio-v1/v1-cad-three-quarter.webp',
     imageAlt:
-      '3D CAD render of Ainekio V1 showing its vertical-knee arms, under-arm clock-springs, cobalt-blue lower legs, and OLED eyes.',
+      '3D render of Ainekio V1 showing its compact cobalt-blue legs and glowing OLED eyes.',
     description:
-      'Compact 8-servo quadruped with concealed clock-spring leg wiring and an OLED face.',
+      'Small, under-$100 starter quadruped with a camera, mic, animated OLED eyes, and trained walking.',
     href: '/posts/ainekio-v1/',
     linkLabel: 'Explore V1',
   },
   {
     id: 'v2',
-    code: 'V2 · 12 DOF · 650G',
+    code: 'V2 · 650 G · ACTIVE',
     title: 'Ainekio V2 "Kanzagroth"',
     image: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
     imageAlt:
-      'Studio CAD render of Ainekio V2 Kanzagroth in its crimson and graphite shell with raised visor display and four-bar legs.',
+      '3D render of Ainekio V2 Kanzagroth in its crimson and graphite shell with a front face screen.',
     description:
-      'Primary 650 g 12-servo floor robot walking on carpet with a trained neural gait and visor display.',
+      'Main 650 g home companion that walks on carpet, holds voice conversations, sees the room, and shows 59 animated expressions.',
     href: '/posts/ainekio-v2/',
     linkLabel: 'Explore V2',
   },
   {
     id: 'v3',
-    code: 'V3 · 12 DOF · Q6A',
+    code: 'V3 · ~3 KG · SIMULATOR',
     title: 'Ainekio V3 "Killdozer"',
     image: '/posts/ainekio-v3/v3-armored-three-quarter.webp',
     imageAlt:
-      'CAD render of Ainekio V3 Killdozer showing its safety-yellow and gunmetal shell, panoramic Cyclops display, and self-leveling crawler feet.',
+      '3D render of Ainekio V3 Killdozer showing its yellow and gunmetal shell and large front display.',
     description:
-      'Heavy-duty 12-servo chassis built for onboard Linux compute, crawler feet, and a panoramic display.',
+      'Larger heavy-duty quadruped built to carry its own Linux computer and dual cameras. Drivable live in the simulator.',
     href: '/posts/ainekio-v3-preview/',
     linkLabel: 'Explore V3',
   },
@@ -106,42 +105,42 @@ const subsystemIndex = [
   {
     num: '01',
     title: 'Overview & Capabilities',
-    summary: 'How the quadruped bodies, host gateway, and local AI runtime fit together.',
+    summary: 'How the robots, home PC bridge, and local AI fit together.',
     href: '/posts/project-overview/',
     count: posts.filter(p => getReading(p).topic === 'overview').length,
   },
   {
     num: '02',
-    title: 'Legs & Neural Motion',
-    summary: 'Closed-loop four-bar linkages and on-chip trained neural walking policies.',
+    title: 'Walking & Movement',
+    summary: 'How the robots balance, walk across carpet, and learn new motions.',
     href: '/posts/three-system-neural-architecture/',
     count: posts.filter(p => getReading(p).topic === 'legs').length,
   },
   {
     num: '03',
-    title: 'Chassis, Shell & Power',
-    summary: '3D-printed enclosures, servo feedback wiring, and power systems across V1–V3.',
+    title: 'Hardware, Shell & Power',
+    summary: '3D-printed bodies, batteries, wiring, and electronics across V1, V2, and V3.',
     href: '/posts/body-design-and-hardware/',
     count: posts.filter(p => getReading(p).topic === 'body').length,
   },
   {
     num: '04',
-    title: 'Control, Simulator & Safety',
-    summary: 'Body Control cockpit, live browser twin, auto-calibration, and thermal jam protection.',
+    title: 'Controls, Simulator & Safety',
+    summary: 'Remote controls, the browser simulator, calibration, and motor jam protection.',
     href: '/posts/gateway-and-simulator/',
     count: posts.filter(p => getReading(p).topic === 'control').length,
   },
   {
     num: '05',
     title: 'Vision, Face & Voice',
-    summary: 'Camera perception, procedural OLED/LCD expressions, wake words, and spoken replies.',
+    summary: 'Camera vision, animated face screens, wake words, and voice chat.',
     href: '/posts/vision-loop/',
     count: posts.filter(p => getReading(p).topic === 'perception').length,
   },
   {
     num: '06',
     title: 'Ainekio OS (The Mind)',
-    summary: 'Local-first AI runtime for persistent memory, voice conversation, and bounded autonomy.',
+    summary: 'Private home AI software for long-term memory, conversation, and autonomous behavior.',
     href: '/posts/ainekio-os/',
     count: posts.filter(p => getReading(p).topic === 'metahuman').length,
     highlight: true,
@@ -153,7 +152,7 @@ const subsystemIndex = [
   <!-- HERO: EDITORIAL MONUMENTALITY + BENCH TELEMETRY + STANDALONE 3D STUDIO -->
   <section class="home-hero" aria-labelledby="home-title">
     <div class="hero-register">
-      <span class="register-tag">AINEKIO // QUADRUPED ROBOTICS &amp; LOCAL AI</span>
+      <span class="register-tag">WALKING ROBOTS &amp; PRIVATE HOME AI</span>
       {recent[0] && (
         <a class="bench-telemetry" href={url(recent[0].entry.url)}>
           <span class="signal-pip" aria-hidden="true"></span>
@@ -171,7 +170,7 @@ const subsystemIndex = [
           3D-printed quadrupeds <span class="hero-title-muted">with a persistent mind.</span>
         </h1>
         <p class="home-intro">
-          Custom walking robots paired with a local-first AI runtime for memory, voice, and physical presence.
+          Small 3D-printed walking robots paired with a private home AI that remembers conversations, sees the room, and talks back.
         </p>
       </div>
 
@@ -199,11 +198,11 @@ const subsystemIndex = [
     </div>
   </section>
 
-  <!-- 01 / LINEAGE: THREE ROBOT GENERATIONS + TRUE-TO-SCALE ENVELOPE BAR -->
+  <!-- 01 / THE ROBOTS -->
   <section id="generations" class="home-section" aria-labelledby="home-generations-title">
     <div class="section-rule-bar">
-      <span class="section-index">01 <span aria-hidden="true">/</span> LINEAGE</span>
-      <a class="section-link" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2 specs →</a>
+      <span class="section-index">01 <span aria-hidden="true">/</span> THE ROBOTS</span>
+      <a class="section-link" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2 →</a>
     </div>
     <h2 id="home-generations-title" class="section-heading">Three robot generations</h2>
 
@@ -246,23 +245,23 @@ const subsystemIndex = [
     <div class="mind-header">
       <h2 id="home-os-title" class="section-heading">The persistent mind</h2>
       <p class="mind-intro">
-        A local-first AI operating system for memory, voice, and evolving identity—running privately inside 24 GB of home hardware.
+        Private companion software running on a regular home PC with 24 GB of GPU memory. Handles voice, vision, and long-term memory without the cloud.
       </p>
     </div>
 
     <div class="mind-grid">
       <div class="mind-plate">
         <div class="mind-plate-surface">
-          <a class="mind-thumb" href={url('/posts/ainekio-os/')} aria-label="Open Ainekio OS architecture guide">
+          <a class="mind-thumb" href={url('/posts/ainekio-os/')} aria-label="Open Ainekio OS guide">
             <img
               src={url('/posts/ainekio-os/ainekio-os-ui.webp')}
-              alt="Ainekio OS web workbench showing live conversation, Body Control bridge status, and local model placement."
+              alt="Ainekio OS interface showing live conversation, robot connection status, and local AI controls."
               width="1717"
               height="934"
               loading="lazy"
               decoding="async"
             />
-            <span class="mind-plate-stamp">AINEKIO OS // 24 GB LOCAL</span>
+            <span class="mind-plate-stamp">AINEKIO OS · RUNS LOCALLY</span>
           </a>
         </div>
       </div>
@@ -293,7 +292,7 @@ const subsystemIndex = [
       <span class="reg-mark is-br" aria-hidden="true">+</span>
 
       <div class="section-rule-bar is-inset">
-        <span class="section-index">03 <span aria-hidden="true">/</span> SYSTEM ARCHITECTURE</span>
+        <span class="section-index">03 <span aria-hidden="true">/</span> HOW IT WORKS</span>
         <div class="section-links">
           <a class="section-link" href={url('/posts/project-overview/')}>System overview →</a>
           <span class="section-link-sep" aria-hidden="true">·</span>
@@ -324,10 +323,10 @@ const subsystemIndex = [
     </div>
   </section>
 
-  <!-- 04 / BENCH & MOTION -->
+  <!-- 04 / IN ACTION -->
   <div class="home-section">
     <div class="section-rule-bar">
-      <span class="section-index">04 <span aria-hidden="true">/</span> BENCH &amp; MOTION</span>
+      <span class="section-index">04 <span aria-hidden="true">/</span> IN ACTION</span>
       <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
     </div>
     <GalleryMediaRail id="home-media" title="Real hardware & simulator" fit>

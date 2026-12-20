@@ -10,7 +10,7 @@ import {
 import { url } from '../utils/url-utils'
 
 type ScenarioId = 'voice-walk' | 'jam-reflex' | 'room-greet' | 'nightly-memory'
-type LayerTag = 'BODY · ESP32-P4' | 'GATEWAY · HOST' | 'AINEKIO OS · MIND'
+type LayerTag = 'ON THE ROBOT' | 'HOME PC BRIDGE' | 'LOCAL AI'
 type FaceCategory = 'all' | 'cognitive' | 'social' | 'gaits' | 'gestures'
 
 interface LoopStep {
@@ -36,33 +36,33 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     id: 'voice-walk',
     code: '01',
     label: 'Voice → Walk',
-    trigger: 'Spoken request in a room (“Come over here”)',
-    constraint: 'Planning happens in Ainekio OS; 50 Hz walking runs on-chip.',
+    trigger: 'You say “Come over here” across the room',
+    constraint: 'The home PC plans what to do; the robot handles its own balance and walking.',
     href: '/posts/three-system-neural-architecture/',
-    linkLabel: 'Neural motion & voice loop',
+    linkLabel: 'walking & voice guide',
     steps: [
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Capture wake word & audio',
-        detail: 'Onboard microphone streams speech to the Host Gateway while keeping the balance loop running.',
+        layer: 'ON THE ROBOT',
+        title: 'Hear the wake word & voice',
+        detail: "The robot's mic streams your voice to the home PC without interrupting its balance.",
         face: 'listening',
       },
       {
-        layer: 'AINEKIO OS · MIND',
-        title: 'Resolve intent & room context',
-        detail: 'Local model checks attributed memory and chooses a bounded motion goal plus a spoken reply.',
+        layer: 'LOCAL AI',
+        title: 'Understand what you asked',
+        detail: 'Ainekio OS checks recent context and picks a spoken reply plus where to walk.',
         face: 'thinking',
       },
       {
-        layer: 'GATEWAY · HOST',
-        title: 'Check safety bounds & dispatch',
-        detail: 'Gateway validates workspace limits and sends the same checked command to physical hardware or the browser twin.',
+        layer: 'HOME PC BRIDGE',
+        title: 'Check safety limits',
+        detail: 'The host bridge verifies the move is safe and sends it to the robot or the browser simulator.',
         face: 'talk_happy',
       },
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Execute 50 Hz neural gait & verify',
-        detail: 'On-chip walking policy drives the four-bar legs across carpet, verifies joint arrival, and returns an action receipt.',
+        layer: 'ON THE ROBOT',
+        title: 'Walk across the floor',
+        detail: 'The robot walks itself across carpet, confirms it arrived, and reports back.',
         face: 'walk',
       },
     ],
@@ -70,34 +70,34 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   {
     id: 'jam-reflex',
     code: '02',
-    label: 'Leg Stall Reflex',
-    trigger: 'A front leg snags on carpet mid-stride',
-    constraint: 'Local hardware safety never waits on Wi-Fi or an LLM.',
+    label: 'Snagged Leg',
+    trigger: 'A front leg catches on carpet mid-stride',
+    constraint: 'Motor safety runs directly on the robot so it never waits on Wi-Fi or the AI.',
     href: '/posts/jam-protection-and-thermal-safety/',
-    linkLabel: 'Jam protection & thermal safety',
+    linkLabel: 'jam protection & motor safety',
     steps: [
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Detect joint stall via 4th-wire feedback',
-        detail: 'Servo position feedback diverges from the commanded angle as the leg catches on carpet pile.',
+        layer: 'ON THE ROBOT',
+        title: 'Spot the stuck leg',
+        detail: 'The robot notices a leg stopped moving where it was told to go.',
         face: 'surprised',
       },
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Cut stalled joint drive locally',
-        detail: 'Per-joint thermal jam protection disables torque on the blocked servo onboard with zero host round-trip.',
+        layer: 'ON THE ROBOT',
+        title: 'Cut power to that motor',
+        detail: 'Onboard protection turns off the stalled motor immediately so it cannot overheat or strip gears.',
         face: 'angry',
       },
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Re-level chassis with IMU',
-        detail: 'Remaining joints unload the snagged foot and settle back into a balanced upright stance.',
+        layer: 'ON THE ROBOT',
+        title: 'Rebalance on the other legs',
+        detail: 'The onboard tilt sensor helps the remaining legs shift weight and steady the body.',
         face: 'upright',
       },
       {
-        layer: 'AINEKIO OS · MIND',
-        title: 'Log grounded physical outcome',
-        detail: 'Action receipt and fault telemetry reach Ainekio OS so memory records what actually happened on the floor.',
+        layer: 'LOCAL AI',
+        title: 'Tell the AI what happened',
+        detail: 'The robot sends back a fault report so Ainekio OS knows the walk stopped early.',
         face: 'confused',
       },
     ],
@@ -105,34 +105,34 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   {
     id: 'room-greet',
     code: '03',
-    label: 'Vision Greeting',
-    trigger: 'Someone walks into view of the front camera',
-    constraint: 'Vision runs on the host bridge without stalling motor control.',
+    label: 'Room Greeting',
+    trigger: 'Someone walks in front of the camera',
+    constraint: "Camera vision runs on the home PC so the robot's motors never stutter.",
     href: '/posts/vision-loop/',
-    linkLabel: 'Vision, face & presence loop',
+    linkLabel: 'vision, face & voice guide',
     steps: [
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Stream onboard camera frame',
-        detail: 'Robot shifts gaze and forwards a live camera snapshot over Wi-Fi to the Host Gateway.',
+        layer: 'ON THE ROBOT',
+        title: 'Snap a camera frame',
+        detail: 'The robot looks toward movement and sends a live camera image over Wi-Fi.',
         face: 'curious',
       },
       {
-        layer: 'GATEWAY · HOST',
-        title: 'Run object & room detection',
-        detail: 'Host bridge extracts room observations and forwards structured context without blocking the microphone.',
+        layer: 'HOME PC BRIDGE',
+        title: 'See who and what is there',
+        detail: 'The home PC inspects the frame for people and objects without blocking voice audio.',
         face: 'listening',
       },
       {
-        layer: 'AINEKIO OS · MIND',
-        title: 'Recall prior context & pick gesture',
-        detail: 'Ainekio OS checks recent conversations and pairs a grounded spoken greeting with a bounded wave gesture.',
+        layer: 'LOCAL AI',
+        title: 'Recall context & pick a greeting',
+        detail: 'Ainekio OS checks recent conversations and pairs a spoken hello with a wave.',
         face: 'wave',
       },
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Perform synchronized wave & face',
-        detail: 'Onboard controller executes the gesture trajectory while rendering matching procedural visor eyes.',
+        layer: 'ON THE ROBOT',
+        title: 'Wave and smile back',
+        detail: 'The robot lifts a front leg to wave while switching its face screen to match.',
         face: 'happy',
       },
     ],
@@ -140,34 +140,34 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   {
     id: 'nightly-memory',
     code: '04',
-    label: 'Nightly Memory',
-    trigger: 'Quiet room & scheduled overnight cycle',
-    constraint: 'Physical facts stay separated from internal model reflections.',
+    label: 'Overnight Rest',
+    trigger: 'The room goes quiet at night',
+    constraint: "What actually happened in the room stays separate from the AI's own notes.",
     href: '/posts/ainekio-os/',
-    linkLabel: 'Ainekio OS memory & autonomy',
+    linkLabel: 'Ainekio OS memory & sleep cycle',
     steps: [
       {
-        layer: 'GATEWAY · HOST',
-        title: 'Transition to quiet idle presence',
-        detail: 'After prolonged quiet, the host stops active motion requests and signals low-energy idle mode.',
+        layer: 'HOME PC BRIDGE',
+        title: 'Wind down to idle',
+        detail: 'Once the room stays quiet for a while, the host pauses movement and switches to rest mode.',
         face: 'bored',
       },
       {
-        layer: 'BODY · ESP32-P4',
-        title: 'Lower into low-torque rest pose',
-        detail: 'Legs fold safely to reduce servo heat while the visor shifts into a slow breathing sleep cycle.',
+        layer: 'ON THE ROBOT',
+        title: 'Lie down and cool off',
+        detail: 'The robot lowers its legs to relax the motors and shifts its face to a slow sleep animation.',
         face: 'sleepy',
       },
       {
-        layer: 'AINEKIO OS · MIND',
-        title: 'Consolidate attributed logs',
-        detail: 'SQLite-backed workflows review the day’s conversations, camera observations, and verified action receipts.',
+        layer: 'LOCAL AI',
+        title: "Review the day's events",
+        detail: "Ainekio OS reviews the day's conversations, camera moments, and actions to organize memory.",
         face: 'thinking',
       },
       {
-        layer: 'AINEKIO OS · MIND',
-        title: 'Update adapters & check drift',
-        detail: 'Scheduled consolidation refreshes local memory adapters and checks persona consistency for the next day.',
+        layer: 'LOCAL AI',
+        title: 'Train updates for tomorrow',
+        detail: 'Overnight training updates local weights and checks that personality and behavior stayed on track.',
         face: 'rest',
       },
     ],
@@ -175,9 +175,9 @@ const SCENARIOS: readonly ScenarioSpec[] = [
 ]
 
 const DISPLAYS: readonly { id: RobotDisplayModelId; label: string; spec: string }[] = [
-  { id: 'v1', label: 'V1 OLED', spec: '0.96" · 128×64' },
-  { id: 'v2', label: 'V2 Visor', spec: '1.9" · 320×170' },
-  { id: 'v3', label: 'V3 Cyclops', spec: '2.8" · 320×240' },
+  { id: 'v1', label: 'V1 Screen', spec: '0.96" OLED' },
+  { id: 'v2', label: 'V2 Screen', spec: '1.9" LCD' },
+  { id: 'v3', label: 'V3 Screen', spec: '2.8" Display' },
 ]
 
 const COGNITIVE_FACES = new Set([
@@ -234,22 +234,22 @@ const CATEGORY_TABS: readonly { id: FaceCategory; label: string; count: number }
   { id: 'all', label: 'All', count: ROBOT_FACE_CATALOG.length },
   {
     id: 'cognitive',
-    label: 'Cognitive',
+    label: 'Thinking',
     count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'cognitive').length,
   },
   {
     id: 'social',
-    label: 'Social',
+    label: 'Moods',
     count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'social').length,
   },
   {
     id: 'gaits',
-    label: 'Gaits',
+    label: 'Walking',
     count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gaits').length,
   },
   {
     id: 'gestures',
-    label: 'Gestures',
+    label: 'Actions',
     count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gestures').length,
   },
 ]
@@ -370,16 +370,16 @@ onDestroy(() => {
 </script>
 
 <div class="arch-stage" bind:this={rootEl}>
-  <!-- LEFT: REAL END-TO-END ROBOT EVENT LOOP TRACER -->
+  <!-- LEFT: STEP-BY-STEP BEHAVIOR WALKTHROUGH -->
   <div class="loop-pane">
     <div class="pane-header">
-      <span class="pane-tag">END-TO-END SYSTEM LOOP // REAL BEHAVIORS</span>
+      <span class="pane-tag">STEP-BY-STEP WALKTHROUGH</span>
       <button type="button" class="step-next-btn" on:click={advanceStep}>
         Next step →
       </button>
     </div>
 
-    <div class="scenario-tabs" role="tablist" aria-label="Real robot system scenarios">
+    <div class="scenario-tabs" role="tablist" aria-label="Example robot behaviors">
       {#each SCENARIOS as sc (sc.id)}
         <button
           type="button"
@@ -396,7 +396,7 @@ onDestroy(() => {
     </div>
 
     <div class="scenario-meta">
-      <p class="scenario-trigger"><strong>Trigger:</strong> {currentScenario.trigger}</p>
+      <p class="scenario-trigger"><strong>When:</strong> {currentScenario.trigger}</p>
       <p class="scenario-constraint">{currentScenario.constraint}</p>
     </div>
 
@@ -414,7 +414,7 @@ onDestroy(() => {
             <span class="step-body">
               <span class="step-top">
                 <span class="step-layer">{step.layer}</span>
-                <span class="step-face-tag">face: {step.face}</span>
+                <span class="step-face-tag">Face: {formatFaceLabel(step.face)}</span>
               </span>
               <span class="step-title">{step.title}</span>
               <span class="step-detail">{step.detail}</span>
@@ -431,10 +431,10 @@ onDestroy(() => {
     </div>
   </div>
 
-  <!-- RIGHT: FULL 43-EXPRESSION FIRMWARE PROCEDURAL DISPLAY CONSOLE -->
+  <!-- RIGHT: LIVE ROBOT FACE PREVIEW -->
   <div class="visor-pane">
     <div class="pane-header">
-      <span class="pane-tag">FIRMWARE FACE ENGINE // {ROBOT_FACE_CATALOG.length} EXPRESSIONS</span>
+      <span class="pane-tag">LIVE ROBOT FACE · {ROBOT_FACE_CATALOG.length} EXPRESSIONS</span>
       <span class="pane-spec">{currentDisplay.spec}</span>
     </div>
 
@@ -446,20 +446,17 @@ onDestroy(() => {
           class:is-pixelated={activeDisplay === 'v1'}
           width="320"
           height="170"
-          aria-label={`Live ${currentDisplay.label} display rendering ${currentRecipe.name} expression`}
+          aria-label={`Live ${currentDisplay.label} display showing ${formatFaceLabel(currentRecipe.name)} expression`}
         ></canvas>
       </div>
     </div>
 
     <div class="recipe-telemetry" aria-live="polite">
-      <span><strong>ID</strong> {currentRecipe.name}</span>
-      <span><strong>EYES</strong> {currentRecipe.left}/{currentRecipe.right}</span>
-      <span><strong>ANIM</strong> {currentRecipe.anim}</span>
-      <span><strong>ACCENT</strong> {currentRecipe.accent}</span>
-      <span><strong>CYCLE</strong> {currentRecipe.periodMs}ms</span>
+      <span><strong>EXPRESSION</strong> {formatFaceLabel(currentRecipe.name)}</span>
+      <span><strong>SCREEN</strong> {currentDisplay.label} ({currentDisplay.spec})</span>
     </div>
 
-    <div class="display-row" role="group" aria-label="Target hardware display">
+    <div class="display-row" role="group" aria-label="Choose robot screen">
       {#each DISPLAYS as disp (disp.id)}
         <button
           type="button"
@@ -489,7 +486,7 @@ onDestroy(() => {
       {/each}
     </div>
 
-    <div class="face-catalog" role="group" aria-label="Firmware face recipes">
+    <div class="face-catalog" role="group" aria-label="Robot face expressions">
       {#each visibleFaces as recipe (recipe.name)}
         <button
           type="button"
