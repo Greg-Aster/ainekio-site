@@ -1,5 +1,14 @@
 [
   {
+    "id": "v2-dmv-unscripted-motion-test",
+    "kind": "physical-video",
+    "title": "Ainekio at DMV: Unscripted Motion Test & Improvised Movement #3",
+    "caption": "Unscripted roleplay test on physical Ainekio V2: given a random DMV clerk scenario on the spot, the robot improvises deadpan dialogue, expression shifts, walking, and a paw-kneading 'making biscuits' bit.",
+    "date": "2026-12-22",
+    "youtubeId": "d9_lHIN6yDI",
+    "poster": "/gallery/v2-dmv-unscripted-motion-test-poster.webp"
+  },
+  {
     "id": "v2-unscripted-motion-test",
     "kind": "physical-video",
     "title": "Ainekio: Unscripted Motion Test & Improvised Movement",
@@ -7,6 +16,426 @@
     "date": "2026-12-09",
     "youtubeId": "33VvQdn8W7c",
     "poster": "/gallery/v2-unscripted-motion-test-poster.webp"
+  },
+  {
+    "id": "v2-21700-electronics-spine-bench",
+    "kind": "photo",
+    "title": "V2 electronics & 2S 21700 power spine on the workbench",
+    "caption": "Open Ainekio V2 core assembly on the bench showing the nose LSM6DS3 IMU, CD74HC4067 4th-wire feedback mux, central ESP32-P4 and PCA9685 deck over 2S 21700 cells, and rear USB-C charger with rocker switch.",
+    "date": "2026-12-15",
+    "sourceFile": "20261215_191641.jpg",
+    "sourceBytes": 456206,
+    "sourceSha256": "105317aa8427089458062bbe3ac72c1072f8bdc2c61e20b470fd532aedbe2349",
+    "variants": [
+      {
+        "src": "/gallery/v2-21700-electronics-spine-bench-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 33602
+      },
+      {
+        "src": "/gallery/v2-21700-electronics-spine-bench-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 122512
+      },
+      {
+        "src": "/gallery/v2-21700-electronics-spine-bench-1600.webp",
+        "width": 1499,
+        "height": 1124,
+        "bytes": 288378
+      }
+    ]
+  },
+  {
+    "id": "v2-21700-5000mah-cells-bench",
+    "kind": "photo",
+    "title": "5000 mAh 21700 Li-ion cells for the V2 2S pack",
+    "caption": "Pair of 5000 mAh INR21700 Li-ion cells on the workbench beside the open V2 chassis frame during 2S battery bay assembly.",
+    "date": "2026-12-09",
+    "sourceFile": "20261209_101120.jpg",
+    "sourceBytes": 181095,
+    "sourceSha256": "f29f14d6811c91532cac4b26d6d16b25b4a92f6b028f683d9da30643d032bef6",
+    "variants": [
+      {
+        "src": "/gallery/v2-21700-5000mah-cells-bench-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 12220
+      },
+      {
+        "src": "/gallery/v2-21700-5000mah-cells-bench-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 32772
+      },
+      {
+        "src": "/gallery/v2-21700-5000mah-cells-bench-1600.webp",
+        "width": 1557,
+        "height": 1168,
+        "bytes": 76248
+      }
+    ]
+  },
+  {
+    "id": "v2-kanzagroth-carpet-three-quarter",
+    "kind": "photo",
+    "title": "Physical Ainekio V2 \"Kanzagroth\" on carpet with Study A legs",
+    "caption": "Rebuilt physical Ainekio V2 on living-room carpet fitted with reinforced Study A four-bar legs, crimson faceted head shell, ST7789 face display, and top-deck 4th-wire harness.",
+    "date": "2026-12-08",
+    "sourceFile": "v2_kanzagroth_carpet_20261208.png",
+    "sourceBytes": 5303098,
+    "sourceSha256": "299cc7920cd4040b10d8ec224182f92e7a6dd6b6b55d66b6b9a4013ae949a8f6",
+    "variants": [
+      {
+        "src": "/gallery/v2-kanzagroth-carpet-three-quarter-480.webp",
+        "width": 480,
+        "height": 268,
+        "bytes": 28082
+      },
+      {
+        "src": "/gallery/v2-kanzagroth-carpet-three-quarter-960.webp",
+        "width": 960,
+        "height": 535,
+        "bytes": 70690
+      },
+      {
+        "src": "/gallery/v2-kanzagroth-carpet-three-quarter-1600.webp",
+        "width": 1600,
+        "height": 892,
+        "bytes": 125952
+      }
+    ]
+  },
+  {
+    "id": "v2-kanzagroth-curious-floor-front",
+    "kind": "photo",
+    "title": "Physical Ainekio V2 front floor stance with curious expression",
+    "caption": "Front floor view of the rebuilt V2 prototype showing an asymmetric curious gaze on its 1.9-inch ST7789 display, lower-jaw OV5647 camera, and serrated Study A shins.",
+    "date": "2026-12-03",
+    "sourceFile": "20261203_123929.jpg",
+    "sourceBytes": 330760,
+    "sourceSha256": "303591721da750c039254caeb84e0ada4a026e933fdda4a3621f2d4396fe039b",
+    "variants": [
+      {
+        "src": "/gallery/v2-kanzagroth-curious-floor-front-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 32398
+      },
+      {
+        "src": "/gallery/v2-kanzagroth-curious-floor-front-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 83272
+      },
+      {
+        "src": "/gallery/v2-kanzagroth-curious-floor-front-1600.webp",
+        "width": 1600,
+        "height": 1200,
+        "bytes": 165556
+      }
+    ]
+  },
+  {
+    "id": "v2-leg-day-evolution",
+    "kind": "photo",
+    "title": "V2 leg evolution: Berkowitz to reinforced Kanzagroth",
+    "caption": "Three 3D-printed Ainekio V2 leg generations on carpet: original Berkowitz curved leg (left), initial Kanzagroth Study A print (center), and the reinforced boxed carrier with cogged outer boot (right).",
+    "date": "2026-11-28",
+    "sourceFile": "v2_leg_evolution_bench_20261128.jpg",
+    "sourceBytes": 564488,
+    "sourceSha256": "069fcf6434d2f6b426d15d847dafeb92998c55be499cc1599f77792781f4785d",
+    "variants": [
+      {
+        "src": "/gallery/v2-leg-day-evolution-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 61744
+      },
+      {
+        "src": "/gallery/v2-leg-day-evolution-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 190216
+      },
+      {
+        "src": "/gallery/v2-leg-day-evolution-1600.webp",
+        "width": 1600,
+        "height": 1200,
+        "bytes": 411224
+      }
+    ]
+  },
+  {
+    "id": "procedural-5skin-face-engine",
+    "kind": "diagram",
+    "title": "5-skin procedural face engine & phosphor tinting sheet",
+    "caption": "Zero-heap 320×170 RGB565 procedural face engine rendering Visor (V2), Cyclops (V3), Retro OLED (V1), Mecha Slit, and Aperture skins plus amber, crimson, and green monochrome phosphor tints.",
+    "date": "2026-12-20",
+    "sourceFile": "procedural_5skin_face_engine.webp",
+    "sourceBytes": 204170,
+    "sourceSha256": "9ef55f8f08cc10c8d4ef7c363e282d4ad9d80431eba465775318d68658da02bf",
+    "variants": [
+      {
+        "src": "/gallery/procedural-5skin-face-engine-480.webp",
+        "width": 480,
+        "height": 256,
+        "bytes": 22244
+      },
+      {
+        "src": "/gallery/procedural-5skin-face-engine-960.webp",
+        "width": 960,
+        "height": 512,
+        "bytes": 57388
+      },
+      {
+        "src": "/gallery/procedural-5skin-face-engine-1600.webp",
+        "width": 1600,
+        "height": 852,
+        "bytes": 102164
+      }
+    ]
+  },
+  {
+    "id": "v2-study-a-option-a-assembly-guide",
+    "kind": "diagram",
+    "title": "V2 Study A four-bar leg rearward assembly & horn-seating guide",
+    "caption": "Mechanical assembly guide for seating V2 Study A (28-16-31-37 mm) crank and carrier servo horns at 2800 µs (left) and 500 µs (right) before bolting the 31 mm coupler rod.",
+    "date": "2026-12-08",
+    "sourceFile": "v2_study_a_leg_assembly_guide.png",
+    "sourceBytes": 1970198,
+    "sourceSha256": "85483921a849eccf3619c3c5f202774f0a48fb9904194ab56b987e7400c3ad8f",
+    "variants": [
+      {
+        "src": "/gallery/v2-study-a-option-a-assembly-guide-480.webp",
+        "width": 480,
+        "height": 513,
+        "bytes": 30584
+      },
+      {
+        "src": "/gallery/v2-study-a-option-a-assembly-guide-960.webp",
+        "width": 960,
+        "height": 1025,
+        "bytes": 88294
+      },
+      {
+        "src": "/gallery/v2-study-a-option-a-assembly-guide-1600.webp",
+        "width": 1600,
+        "height": 1709,
+        "bytes": 167406
+      }
+    ]
+  },
+  {
+    "id": "p4-calibration-window-jam-guard",
+    "kind": "diagram",
+    "title": "ESP32-P4 3-point potentiometer calibration window & jam-fuse curve",
+    "caption": "4th-wire potentiometer response curve showing how bounding I²t stall integration to the 3-point calibrated linear window prevents false thermal cutoffs during deep lay-down folds.",
+    "date": "2026-12-08",
+    "sourceFile": "p4_calibration_jam_fuse_curve.png",
+    "sourceBytes": 318754,
+    "sourceSha256": "7b6456963a8c996cac6aa80ac751c291b9519fd867db89baa154f2de1aaf3a64",
+    "variants": [
+      {
+        "src": "/gallery/p4-calibration-window-jam-guard-480.webp",
+        "width": 480,
+        "height": 300,
+        "bytes": 10996
+      },
+      {
+        "src": "/gallery/p4-calibration-window-jam-guard-960.webp",
+        "width": 960,
+        "height": 600,
+        "bytes": 33938
+      },
+      {
+        "src": "/gallery/p4-calibration-window-jam-guard-1600.webp",
+        "width": 1600,
+        "height": 1000,
+        "bytes": 74676
+      }
+    ]
+  },
+  {
+    "id": "v2-ov5647-moge2-pointing-benchmark",
+    "kind": "diagram",
+    "title": "Onboard OV5647 direct vision & MoGe-2 3D floor pointing benchmark",
+    "caption": "Four floor-height OV5647 frames from physical Ainekio V2 comparing direct 448×336 VLM 2D pointing projected into MoGe-2 metric range against retired RT-DETRv2 and OWLv2 detectors.",
+    "date": "2026-12-07",
+    "sourceFile": "attic_4frame_pointing_benchmark.png",
+    "sourceBytes": 1887200,
+    "sourceSha256": "36dd13603559c1ec3a0b928f71a75b141857ae68b6fe89f2d5aca65e6ff919d7",
+    "variants": [
+      {
+        "src": "/gallery/v2-ov5647-moge2-pointing-benchmark-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 28948
+      },
+      {
+        "src": "/gallery/v2-ov5647-moge2-pointing-benchmark-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 86172
+      },
+      {
+        "src": "/gallery/v2-ov5647-moge2-pointing-benchmark-1600.webp",
+        "width": 1600,
+        "height": 1200,
+        "bytes": 187518
+      }
+    ]
+  },
+  {
+    "id": "subconscious-core-5hz-architecture",
+    "kind": "diagram",
+    "title": "Ainekio OS 5 Hz SubconsciousCore autonomy architecture",
+    "caption": "Architecture diagram of the 15M-parameter 5 Hz CPU SubconsciousCore mapping five RAM-cached token streams into drive salience, social reflexes, steering modulation, memory resonance, and on-demand LLM escalation.",
+    "date": "2026-12-05",
+    "sourceFile": "subconscious_core_architecture.png",
+    "sourceBytes": 483109,
+    "sourceSha256": "09f91ee30ec2f38cd2cb67ea47f724f3cee2686833e5fd6a5bd68e7221bfae3b",
+    "variants": [
+      {
+        "src": "/gallery/subconscious-core-5hz-architecture-480.webp",
+        "width": 480,
+        "height": 336,
+        "bytes": 17114
+      },
+      {
+        "src": "/gallery/subconscious-core-5hz-architecture-960.webp",
+        "width": 960,
+        "height": 672,
+        "bytes": 54676
+      },
+      {
+        "src": "/gallery/subconscious-core-5hz-architecture-1600.webp",
+        "width": 1600,
+        "height": 1120,
+        "bytes": 120972
+      }
+    ]
+  },
+  {
+    "id": "simulator-mars-jezero-perseverance",
+    "kind": "design",
+    "title": "Browser 3D simulator: Mars Jezero Crater (1:1 NASA HiRISE)",
+    "caption": "Live capture from simulator.ainek.io showing the 1:1 NASA HiRISE Mars Jezero Crater terrain under Martian gravity (3.72 m/s²) with the sandbox Perseverance 6×6 rover and Comms HUD.",
+    "date": "2026-12-08",
+    "sourceFile": "simulator_mars_jezero_perseverance.webp",
+    "sourceBytes": 56630,
+    "sourceSha256": "ae58bb02b84c209c90b156a2f79364aae8f401dc6fe4b15ff6b5ed98b28a4ed4",
+    "variants": [
+      {
+        "src": "/gallery/simulator-mars-jezero-perseverance-480.webp",
+        "width": 480,
+        "height": 270,
+        "bytes": 9354
+      },
+      {
+        "src": "/gallery/simulator-mars-jezero-perseverance-960.webp",
+        "width": 960,
+        "height": 540,
+        "bytes": 24244
+      },
+      {
+        "src": "/gallery/simulator-mars-jezero-perseverance-1600.webp",
+        "width": 1366,
+        "height": 768,
+        "bytes": 43062
+      }
+    ]
+  },
+  {
+    "id": "ainekio-os-environment-mode-ui",
+    "kind": "design",
+    "title": "Ainekio OS live interface: Environment Mode & local placement",
+    "caption": "Live capture of the Ainekio OS web interface connected to Body Control in Environment Mode, showing embodied conversation turns, local llama.cpp model status, and cognitive role routing.",
+    "date": "2026-12-06",
+    "sourceFile": "ainekio_os_environment_mode_ui.webp",
+    "sourceBytes": 87040,
+    "sourceSha256": "31dde43a9c2f0ce18f7956d79127c02c14988e1f9c7d08451ece01eec66d95b3",
+    "variants": [
+      {
+        "src": "/gallery/ainekio-os-environment-mode-ui-480.webp",
+        "width": 480,
+        "height": 261,
+        "bytes": 9912
+      },
+      {
+        "src": "/gallery/ainekio-os-environment-mode-ui-960.webp",
+        "width": 960,
+        "height": 522,
+        "bytes": 27946
+      },
+      {
+        "src": "/gallery/ainekio-os-environment-mode-ui-1600.webp",
+        "width": 1600,
+        "height": 870,
+        "bytes": 57288
+      }
+    ]
+  },
+  {
+    "id": "simulator-open-robots-16-sheet",
+    "kind": "design",
+    "title": "Browser 3D simulator: 16 sandbox open-source robots & vehicles",
+    "caption": "Contact sheet of 16 bonus open-source robots and vehicles runnable inside simulator.ainek.io alongside Ainekio V1, V2, and V3, including Perseverance, Ingenuity, Crazyflie 2, Barkour v0, Solo-12, and ToddlerBot.",
+    "date": "2026-12-02",
+    "sourceFile": "simulator_open_robots_preview_sheet.png",
+    "sourceBytes": 1326805,
+    "sourceSha256": "d31294d167c9aa05f12b2b5a463e98fea9ee9c5437e76c30f0c4b8565a7f046d",
+    "variants": [
+      {
+        "src": "/gallery/simulator-open-robots-16-sheet-480.webp",
+        "width": 480,
+        "height": 395,
+        "bytes": 17616
+      },
+      {
+        "src": "/gallery/simulator-open-robots-16-sheet-960.webp",
+        "width": 960,
+        "height": 790,
+        "bytes": 47926
+      },
+      {
+        "src": "/gallery/simulator-open-robots-16-sheet-1600.webp",
+        "width": 1600,
+        "height": 1317,
+        "bytes": 95948
+      }
+    ]
+  },
+  {
+    "id": "v2-kanzagroth-study-a-leg-cad",
+    "kind": "design",
+    "title": "Ainekio V2 \"Kanzagroth\" Study A four-bar leg & ventilated hull CAD",
+    "caption": "Three-quarter Blender CAD close-up of Ainekio V2 \"Kanzagroth\" showing the boxed 28 mm upper carrier, 16 mm crank, 31 mm coupler rod, cogged 55 mm lower leg, and louvered 2S battery bay.",
+    "date": "2026-12-01",
+    "sourceFile": "v2_kanzagroth_leg_assembly_three_quarter.png",
+    "sourceBytes": 2058753,
+    "sourceSha256": "1f0ac79ef43026f0601ee01a3265d948d874f58423745f4bc6b0c3418bc747f5",
+    "variants": [
+      {
+        "src": "/gallery/v2-kanzagroth-study-a-leg-cad-480.webp",
+        "width": 480,
+        "height": 300,
+        "bytes": 13070
+      },
+      {
+        "src": "/gallery/v2-kanzagroth-study-a-leg-cad-960.webp",
+        "width": 960,
+        "height": 600,
+        "bytes": 34254
+      },
+      {
+        "src": "/gallery/v2-kanzagroth-study-a-leg-cad-1600.webp",
+        "width": 1600,
+        "height": 1000,
+        "bytes": 64106
+      }
+    ]
   },
   {
     "id": "simulator-sunset-mesa",
@@ -129,32 +558,62 @@
     ]
   },
   {
-    "id": "v2-leg-day-evolution",
-    "kind": "photo",
-    "title": "V2 leg evolution: Berkowitz to reinforced Kanzagroth",
-    "caption": "Three 3D-printed Ainekio V2 leg generations on carpet: original Berkowitz curved leg (left), initial Kanzagroth Study A print (center), and the reinforced boxed carrier with cogged outer boot (right).",
+    "id": "three-gen-leg-engineering-comparison",
+    "kind": "design",
+    "title": "Three-generation leg CAD comparison: V2 Study A, V3 ankle & V1 clock-spring",
+    "caption": "Side-by-side CAD breakdown of V2 Kanzagroth's reinforced Study A four-bar linkage, V3 Killdozer's double-parallelogram self-leveling ankle, and V1's stationary MG90S with concentric rotary clock-spring.",
     "date": "2026-11-28",
-    "sourceFile": "v2_leg_evolution_bench_20261128.jpg",
-    "sourceBytes": 564488,
-    "sourceSha256": "069fcf6434d2f6b426d15d847dafeb92998c55be499cc1599f77792781f4785d",
+    "sourceFile": "v2_v3_v1_leg_engineering_sheet.webp",
+    "sourceBytes": 250306,
+    "sourceSha256": "f8433d9925a26922310b7300cad8c73486968608e15354668f6a82d5f6d86202",
     "variants": [
       {
-        "src": "/gallery/v2-leg-day-evolution-480.webp",
+        "src": "/gallery/three-gen-leg-engineering-comparison-480.webp",
         "width": 480,
-        "height": 360,
-        "bytes": 61744
+        "height": 270,
+        "bytes": 19284
       },
       {
-        "src": "/gallery/v2-leg-day-evolution-960.webp",
+        "src": "/gallery/three-gen-leg-engineering-comparison-960.webp",
         "width": 960,
-        "height": 720,
-        "bytes": 190216
+        "height": 540,
+        "bytes": 48814
       },
       {
-        "src": "/gallery/v2-leg-day-evolution-1600.webp",
+        "src": "/gallery/three-gen-leg-engineering-comparison-1600.webp",
         "width": 1600,
-        "height": 1200,
-        "bytes": 411224
+        "height": 900,
+        "bytes": 154108
+      }
+    ]
+  },
+  {
+    "id": "v2-berkowitz-vs-kanzagroth-cad",
+    "kind": "design",
+    "title": "Ainekio V2 CAD evolution: early \"Berkowitz\" vs. \"Kanzagroth\"",
+    "caption": "Side-by-side Blender comparison of the earlier curved-leg V2 \"Berkowitz\" shell (left) next to the redesigned V2 \"Kanzagroth\" chassis with Study A linkages and armored brow shroud (right).",
+    "date": "2026-11-25",
+    "sourceFile": "v2_berkowitz_vs_kanzagroth.webp",
+    "sourceBytes": 215970,
+    "sourceSha256": "65adb12fb7919f384f3543dc7aedcd61decaf1cf9c3b362e86566b4be127cc0a",
+    "variants": [
+      {
+        "src": "/gallery/v2-berkowitz-vs-kanzagroth-cad-480.webp",
+        "width": 480,
+        "height": 270,
+        "bytes": 11236
+      },
+      {
+        "src": "/gallery/v2-berkowitz-vs-kanzagroth-cad-960.webp",
+        "width": 960,
+        "height": 540,
+        "bytes": 33132
+      },
+      {
+        "src": "/gallery/v2-berkowitz-vs-kanzagroth-cad-1600.webp",
+        "width": 1600,
+        "height": 900,
+        "bytes": 138610
       }
     ]
   },
