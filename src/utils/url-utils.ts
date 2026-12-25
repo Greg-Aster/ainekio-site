@@ -22,5 +22,13 @@ export function getDir(path: string): string {
 }
 
 export function url(path: string): string {
-  return joinUrl('', import.meta.env.BASE_URL, path)
+  const base = joinUrl('', import.meta.env.BASE_URL, '/')
+  const normalized = joinUrl('', path)
+  if (
+    base !== '/' &&
+    (normalized === base.slice(0, -1) || normalized.startsWith(base))
+  ) {
+    return normalized
+  }
+  return joinUrl('', base, path)
 }

@@ -29,6 +29,8 @@ interface Props {
   robots?: string
 }
 
+const isPreviewHost = (Astro.site?.hostname ?? '').endsWith('.github.io')
+
 let {
   title,
   banner,
@@ -37,7 +39,9 @@ let {
   setOGTypeArticle,
   post,
   socialImage: suppliedSocialImage,
-  robots = 'index, follow, max-image-preview:large',
+  robots = isPreviewHost
+    ? 'noindex, nofollow, max-image-preview:large'
+    : 'index, follow, max-image-preview:large',
 } = Astro.props
 
 const isHomePage = pathsEqual(Astro.url.pathname, url('/'))

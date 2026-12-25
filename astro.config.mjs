@@ -15,7 +15,10 @@ import remarkDirective from 'remark-directive'
 import remarkGithubAdmonitionsToDirectives from 'remark-github-admonitions-to-directives'
 import remarkMath from 'remark-math'
 import remarkSectionize from 'remark-sectionize'
-import { rehypeBasePath } from './src/plugins/rehype-base-path.mjs'
+import {
+  rehypeBasePath,
+  withBasePath,
+} from './src/plugins/rehype-base-path.mjs'
 import { AdmonitionComponent } from './src/plugins/rehype-component-admonition.mjs'
 import { GithubCardComponent } from './src/plugins/rehype-component-github-card.mjs'
 import { parseDirectiveNode } from './src/plugins/remark-directive-rehype.js'
@@ -70,10 +73,10 @@ const htmlMinifierDefaults = CompressDefaults.HTML['html-minifier-terser']
 
 function toSitemapVideo(meta, origin) {
   return {
-    thumbnail_loc: new URL(meta.poster, origin).href,
+    thumbnail_loc: new URL(withBasePath(meta.poster, basePath), origin).href,
     title: meta.title,
     description: meta.caption,
-    content_loc: new URL(meta.src, origin).href,
+    content_loc: new URL(withBasePath(meta.src, basePath), origin).href,
     duration: meta.duration,
     publication_date: `${meta.date}T00:00:00Z`,
   }
@@ -108,7 +111,7 @@ function loadPostSeoMap(postsDir, origin) {
         const images = []
         if (cover && cover.startsWith('/')) {
           images.push({
-            url: new URL(cover, origin).href,
+            url: new URL(withBasePath(cover, basePath), origin).href,
             ...(title ? { title } : {}),
           })
         }
@@ -136,7 +139,10 @@ const galleryVideos = galleryItems
 const galleryImages = galleryItems
   .filter(item => Array.isArray(item.variants) && item.variants.length > 0)
   .map(item => ({
-    url: new URL(item.variants[item.variants.length - 1].src, siteUrl).href,
+    url: new URL(
+      withBasePath(item.variants[item.variants.length - 1].src, basePath),
+      siteUrl,
+    ).href,
     title: item.title,
     caption: item.caption,
   }))
@@ -290,7 +296,11 @@ export default defineConfig({
     svelte(),
     sitemap({
       filter: page => {
-        const { pathname } = new URL(page)
+        const rawPathname = new URL(page).pathname
+        const pathname =
+          basePath !== '/' && rawPathname.startsWith(basePath)
+            ? `/${rawPathname.slice(basePath.length)}`
+            : rawPathname
         return !(
           pathname === '/404/' ||
           pathname === '/404.html' ||
@@ -303,7 +313,11 @@ export default defineConfig({
         )
       },
       serialize: item => {
-        const { pathname } = new URL(item.url)
+        const rawPathname = new URL(item.url).pathname
+        const pathname =
+          basePath !== '/' && rawPathname.startsWith(basePath)
+            ? `/${rawPathname.slice(basePath.length)}`
+            : rawPathname
         const normalized = pathname.toLowerCase()
         const postSeo = postSeoMap.get(normalized)
 

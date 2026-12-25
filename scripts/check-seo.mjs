@@ -4,6 +4,8 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 const dist = path.resolve('dist')
+const siteOrigin = new URL(process.env.SITE_URL || 'https://ainek.io').origin
+const base = `/${(process.env.SITE_BASE || '/').split('/').filter(Boolean).join('/')}/`.replace(/\/+/g, '/')
 const read = file => readFileSync(path.join(dist, file), 'utf8')
 const attributes = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].map(match => [match[1], match[2] ?? match[3] ?? match[4]]))
 const metas = html => [...html.matchAll(/<meta\s[^>]*>/g)].map(match => attributes(match[0]))
@@ -38,7 +40,7 @@ await check('indexable pages advertise max-image-preview:large and /archive/ & /
 })
 await check('one XML sitemap owner with an HTTP redirect for the alias', () => {
   const robots = read('robots.txt')
-  assert.deepEqual(robots.match(/^Sitemap: .+$/gm), ['Sitemap: https://ainek.io/sitemap-index.xml'])
+  assert.deepEqual(robots.match(/^Sitemap: .+$/gm), [`Sitemap: ${siteOrigin}${base}sitemap-index.xml`])
   assert.match(read('sitemap-index.xml'), /<sitemapindex\s/)
   assert.match(read('_redirects'), /^\/sitemap.xml\s+\/sitemap-index.xml\s+301$/m)
   assert.equal(existsSync(path.join(dist, 'sitemap.xml')), false)
@@ -87,10 +89,12 @@ await check('homepage VideoObject JSON-LD and sitemap match the rendered physica
       return Array.isArray(parsed) ? parsed : [parsed]
     })
   const videoLd = ldBlocks.find(item => item['@type'] === 'VideoObject')
+  const expectedRel = `${base}assets/ainekio/v2-carpet-walk-loop.mp4`
+  const expectedAbs = `${siteOrigin}${expectedRel}`
   assert.ok(videoLd, 'Homepage missing VideoObject JSON-LD')
-  assert.equal(videoLd.contentUrl, 'https://ainek.io/assets/ainekio/v2-carpet-walk-loop.mp4')
-  assert.match(home, /<source\b[^>]*src=["']?\/assets\/ainekio\/v2-carpet-walk-loop\.mp4["']?/i)
-  assert.match(read('sitemap-0.xml'), /<video:content_loc>https:\/\/ainek\.io\/assets\/ainekio\/v2-carpet-walk-loop\.mp4<\/video:content_loc>/)
+  assert.equal(videoLd.contentUrl, expectedAbs)
+  assert.ok(home.includes(expectedRel), `Homepage missing <source src="${expectedRel}">`)
+  assert.ok(read('sitemap-0.xml').includes(`<video:content_loc>${expectedAbs}</video:content_loc>`))
 })
 await check('_headers never marks HTML routes or unhashed gallery directories immutable', () => {
   const raw = read('_headers')
@@ -158,8 +162,13 @@ await check('sharing images are raster files with accurate dimensions', async ()
     const key = `${image}:${meta(html, 'og:image:width')}:${meta(html, 'og:image:height')}`
     if (checked.has(key)) continue
     const asset = new URL(image)
-    assert.equal(asset.origin, 'https://ainek.io', file)
-    const info = await sharp(path.join(dist, decodeURIComponent(asset.pathname))).metadata()
+    assert.equal(asset.origin, siteOrigin, file)
+    const decodedPath = decodeURIComponent(asset.pathname)
+    const relAsset =
+      base !== '/' && decodedPath.startsWith(base)
+        ? decodedPath.slice(base.length)
+        : decodedPath.replace(/^\/+/, '')
+    const info = await sharp(path.join(dist, relAsset)).metadata()
     assert.ok(['jpeg', 'png'].includes(info.format), `${file}: ${info.format}`)
     assert.equal(Number(meta(html, 'og:image:width')), info.width, file)
     assert.equal(Number(meta(html, 'og:image:height')), info.height, file)
