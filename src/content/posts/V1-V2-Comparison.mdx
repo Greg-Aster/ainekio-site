@@ -1,7 +1,7 @@
 ---
 title: "8-Servo V1 vs. 12-Servo V2 Quadruped Comparison"
 published: 2026-09-24
-updated: 2026-12-20
+updated: 2026-12-25
 description: "Side-by-side technical comparison of 8-servo Ainekio V1 (3-wire or 4-wire ESP32-P4 clock-spring design & ESP32-S3 prototype) and 12-servo Ainekio V2 Kanzagroth."
 image: "/posts/2026-09-24-progress/v1-physical.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -50,13 +50,13 @@ Ainekio ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) 
 | **Joint feedback & safety** | Optional: 8 direct `ESP32-P4` ADC pins (`GPIO20–23`, `GPIO49–52`, no analog mux) for stall and thermal cutoff; 3-wire builds run from IMU | `CD74HC4067` 16-ch analog mux (12 servo pots), 2 mm `Stand` settle, and [8–10 s `I²t` thermal fuse](/posts/jam-protection-and-thermal-safety/) |
 | **Inertial sensing** | `GY-LSM6DS3` 6-axis IMU (208 Hz on P4; none on archived S3 build) | `LSM6DS3` 6-axis IMU (208 Hz) with gyro bias calibration, roll/pitch leveling, and tip/shake reflexes |
 | **On-chip neural gait** | `v1-microduck-p4` (53.7 KB `int8`, 1.8 Hz CPG): 0.13–0.21 m/s forward & ±1.37–1.47 rad/s turns in MuJoCo sim (3-wire & 4-wire; physical P4 test pending) | `MicroDuck v20` (107.8 KB `int8` in L2 cache, 50 Hz): 0.094–0.128 m/s forward, -0.120 m/s reverse, ±0.8–1.0 rad/s turns qualified on physical carpet |
-| **Postures & choreography** | `neural_pose_v1` (8 postures in sim, 3-wire & 4-wire); 38 `.amot` clips + `motion_plan_v1` on archived S3 prototype | `50 Hz` `NeuralPoseActor` (`< 2 ms` sit-aware `PoseManifold` intents + `1,482`-row CPU `0.8B` `Q8_0` Freestyle) and analytic `Walk` / `Run` / `Crawl` / `Crab` |
+| **Postures & choreography** | `neural_pose_v1` (8 postures in sim, 3-wire & 4-wire); 38 `.amot` clips + `motion_plan_v1` on archived S3 prototype | On-chip `50 Hz` `NeuralPose v10` (`838.5 KiB` `int8` PIE SIMD executing `< 2 ms` `PoseManifold` & `freestyle-dsl-v1` `Q4_K_M` / `Granite-350M` C1 Hermite `pose_program` splines) and analytic `Walk` / `Run` / `Crawl` / `Crab` |
 
 ## 2. Compute, sensors, and display
 
 | Subsystem | V1 (`ESP32-P4` Target · Archived `ESP32-S3`) | V2 "Kanzagroth" (`ESP32-P4` + `C6`) |
 | --- | --- | --- |
-| **Controller board** | `Waveshare ESP32-P4-WIFI6` (earlier carpet prototype: Freenove `ESP32-S3-WROOM CAM` `N16R8`) | `Waveshare ESP32-P4-WIFI6` (Rev 1.3) |
+| **Controller board** | `Waveshare ESP32-P4-WIFI6` (earlier carpet prototype: Freenove `ESP32-S3-WROOM CAM` `N16R8`) | `Waveshare ESP32-P4-WIFI6` (`Rev 1.3`, `ESP32-C6`) or `ESP32-P4-WIFI6-DB` (`rev >= 3.1`, `ESP32-C5`) |
 | **CPU & memory** | Dual RISC-V @ 360 MHz, 32 MB flash / 32 MB PSRAM (S3 prototype: Dual LX7 @ 160 MHz, 16 MiB / 8 MiB) | Dual RISC-V @ 360 MHz (128 KB L2 cache), 32 MB flash / 32 MB PSRAM |
 | **Wireless** | `ESP32-C6` Wi-Fi 6 / BLE over SDIO (2.4 GHz Wi-Fi on S3) | `ESP32-C6` Wi-Fi 6 / BLE coprocessor over SDIO |
 | **Servo PWM** | `Adafruit PCA9685` on `I2C1` (8× direct `MCPWM` pins on S3) | `Adafruit PCA9685` 16-ch I2C PWM driver with staggered phase offsets |
@@ -71,7 +71,7 @@ Both robots isolate high-current 5 V servo power from controller logic on a shar
 
 | Power Component | V1 Dual-Flank 2S Layout | V2 Wireless Keeper Bridge |
 | --- | --- | --- |
-| **Battery pack** | 2S (`7.4 V` nom) 1000 mAh 10C Li-ion (`2× 14500` in dual flank bays) | 2S (`8.4 V` max) Li-ion pack (73.6 × 46 × 22 mm) seated under the rear Wireless Keeper Bridge |
+| **Battery pack** | 2S (`7.4 V` nom) 1000 mAh 10C Li-ion (`2× 14500` in dual flank bays) | `2S 21700 (5000 mAh)` (`7.4 V` nom / `8.4 V` max) Li-ion power spine seated under the rear Wireless Keeper Bridge |
 | **Voltage regulation** | Separate 5 V / 5 A `Mini560` servo buck (+ 1000 µF bulk cap) and 5 V logic rail | `Mini560` 5 V / 5 A buck converter feeding the `PCA9685` servo bus |
 | **Charging & switch** | `HiLetgo 2S` USB-C boost charger + rear master rocker switch | Integrated `HiLetgo 2S` USB-C charger + snap-in board retention clips |
 

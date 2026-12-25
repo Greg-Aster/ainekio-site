@@ -1,7 +1,7 @@
 ---
 title: "What Ainekio Can Do"
 published: 2026-11-12
-updated: 2026-12-20
+updated: 2026-12-25
 description: "Plain-English guide to what Ainekio can actually do today—walking on carpet, expressive gestures, voice and vision in the room, persistent memory, browser simulation, and honest current limits."
 image: "/gallery/ainekio-v2-alert-stance-960.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -48,8 +48,8 @@ Most small hobby quadrupeds replay canned animations blindly and stall or tip ov
 
 - **On-chip neural walking:** V2 runs its trained walking policy directly on its microcontroller, so walking, turning, reversing, and stepping over rug seams keep working smoothly even if Wi-Fi lags.
 - **Analytical gaits & goal navigation:** Onboard firmware also runs Walk, Run, Crawl, and sideways Crab gaits. Instead of walking blindly for a fixed timer, Ainekio can walk a target distance, turn a requested angle, approach a visible object, or stop automatically before an obstacle.
-- **Built-in gestures & plain-English choreography:** Includes dozens of stances and emotes (stand, sit, crouch, wave, bow, stretch, celebrate, dance, play dead) plus a local Freestyle model that turns plain-English requests (*"shift back and wave slowly"*) into geometry-checked moves.
-- **Carpet-safe posture & `< 2 ms` conversational gestures:** A `50 Hz` posture controller shifts weight onto three planted legs before lifting a paw out of carpet pile. While you talk, idle motors stay quiet so servo noise never pollutes the mic; when Ainekio replies, it can tilt its head, nod, or wave from a standing or seated stance in `< 2 ms`, and lies down to power off its servos after three minutes of quiet.
+- **Built-in gestures & `freestyle-dsl-v1` choreography:** Includes dozens of stances and emotes (stand, sit, crouch, wave, bow, stretch, celebrate, dance, play dead) plus a local sub-1B Freestyle model (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M`) that compiles plain-English requests (*"shift back and wave slowly"*) into single-frame C1 Hermite splines executed on-chip.
+- **Carpet-safe on-chip posture & `< 2 ms` coarticulated gestures:** An on-chip `50 Hz` `NeuralPose v10` controller shifts weight onto three planted legs before lifting a paw out of carpet pile. While you talk, idle motors stay quiet so servo noise never pollutes the mic; when Ainekio replies, it aligns `< 2 ms` head tilts, nods, or waves across multi-beat speech from a standing or seated stance, and lies down to power off its servos after three minutes of quiet.
 
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure>
@@ -75,7 +75,7 @@ Most small hobby quadrupeds replay canned animations blindly and stall or tip ov
 Ainekio is built to share a room with people rather than just follow gamepad sticks ([companion guide](/posts/ainekio-companion/)).
 
 - **Hands-free voice & multi-channel chat:** Listens locally with on-device wake-word and voice detection, transcribes speech offline, and replies in one consistent voice while keeping an echo guard so it doesn't trigger on itself ([voice loop guide](/posts/voice-loop/)). You can also talk to the same identity from the web UI, Cockpit HUD, CLI, Android app, or simulator chat.
-- **Expressive faces on every body:** V1 (OLED) and V2 (color visor LCD) share **59 animated expressions**—blinks, glances, listening, thinking, speaking bars, and contact reactions. V3 "Killdozer" renders a panoramic procedural **Cyclops** optic with a glowing iris and eyelid shutters.
+- **Expressive 5-skin faces on every body:** V1 (`0.96"` OLED), V2 (`1.9"` color visor LCD), and V3 "Killdozer" (`2.8"` TFT) run the same zero-heap C/WASM procedural face engine across **59 animated expressions** and **five swappable skins** (`visor`, `cyclops`, `retro_oled`, `mecha_slit`, and `aperture` with flash-saved HSV and monochrome phosphor themes; [vision & face guide](/posts/vision-loop/)).
 - **Unscripted physical reactions:** Pick Ainekio up, shake it, or tip it over and its IMU detects the event immediately—flashing a startled or grumpy face and firing a brief vocal reaction without losing track of an active task.
 - **Automatic self-protection:** Position-feedback wires on every servo detect stalls in real time. If a foot snags on carpet, firmware briefly reverses to free it; if a limb is pinned hard, a per-joint thermal fuse cuts power **only to that servo** while the remaining legs keep the robot upright ([jam & thermal safety guide](/posts/jam-protection-and-thermal-safety/)). Language models never touch raw servo signals.
 

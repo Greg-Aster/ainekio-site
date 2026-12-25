@@ -1,7 +1,7 @@
 ---
 title: "Body Control Gateway, 3D Web Simulator & MuJoCo Twins"
 published: 2026-08-27T08:45:00-07:00
-updated: 2026-12-20
+updated: 2026-12-25
 description: "How Ainekio's Body Control host gateway, 24/7 body.ainek.io Cloud Uplink, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual V1, V2, and V3 robots."
 image: "/posts/gateway-sim/megameal-sim-bridge-architecture.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -42,8 +42,8 @@ For screenshots and a walkthrough of the live camera HUD, see the **[Ainekio Coc
 | **Locomotion & Postures** | Direct controls and speed/stride sliders for Stand, Walk, Run, Crawl, Crab, and 24 named gestures. |
 | **Servo Feedback & Auto-Calibration** | Live commanded-vs-measured joint tracking across all 12 servos, automated floor and legs-free calibration with a `25°` tilt abort guard, and [per-joint thermal jam protection](/posts/jam-protection-and-thermal-safety/). |
 | **IMU & Leveling** | Live roll/pitch telemetry, one-click level-reference capture, stationary gyro bias calibration, and leveling gain tuning. |
-| **Freestyle & Neural Motion** | Editable choreography library, `< 2 ms` RAM-sensor `PoseManifold` intent compiler, `Qwen3.5-0.8B` `Q8_0` (`:8794/generate`, smallest-fit GPU/CPU) Freestyle generator, and `50 Hz` `NeuralPose` controls ([neural motion guide](/posts/three-system-neural-architecture/)). |
-| **Simulation & Maintenance** | Local browser-simulator hosting, Quick Pair links, `body.ainek.io` Cloud Uplink, headless virtual robot runner, episode diagnostics, microSD clips, and Wi-Fi OTA firmware updates. |
+| **Freestyle & Neural Motion** | Editable choreography library, `< 2 ms` RAM-sensor `PoseManifold` intent compiler, `freestyle-dsl-v1` (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M` at `:8794/generate`), and single-frame C1 Hermite `pose_program` dispatch to on-chip `50 Hz` `NeuralPose v10` ([neural motion guide](/posts/three-system-neural-architecture/)). |
+| **Simulation & Maintenance** | Local browser-simulator hosting (preserving explicit LAN and Tailscale bind IPs), standalone `@freestyle` / `@body` routing (`sim_router_v1`), per-robot AI fencing, Quick Pair links, `body.ainek.io` Cloud Uplink, opt-in simulator standby, episode diagnostics, microSD clips, and Wi-Fi OTA firmware updates. |
 
 ## Command translation & idempotent receipts
 
@@ -52,7 +52,7 @@ When Ainekio OS sends an intent across the bridge, the gateway adapter maps it t
 | Cognitive Intent / Event | Gateway Execution Path |
 | --- | --- |
 | **Postures & Locomotion** | Dispatches checked stances, gestures, or measured walk/turn goals with `< 0.30 m` 3D floor-plane `MoGe-2` obstacle braking and an `8.0 s` orphan-walk timeout lease until completion. |
-| **Parameterized & Freestyle Motion** | Solves structured posture and 6-DoF gaze intents locally in `< 2 ms` from cached RAM sensor state, or translates free-form movement prompts once on CPU `0.8B` `Q8_0`, tracking targets closed-loop at `50 Hz` and aborting only on a real `I²t` thermal cutoff. |
+| **Parameterized & Freestyle Motion** | Compiles structured posture/gaze intents or 12-primitive `freestyle-dsl-v1` choreography (`Q4_K_M` / `Granite-350M` or direct `dsl` passthrough) in `< 2 ms` into a single C1 Hermite `pose_program` frame (`neural_pose_v1`), executed closed-loop at `50 Hz` on-chip by `NeuralPose v10` and aborting only on a real `I²t` thermal cutoff. |
 | **Freshness-Checked Snapshots** | Pushes live camera-readiness transitions, rejects cached frames when offline or `> 2.5 s` old, and captures action-correlated stills immediately before `done` so Ainekio OS verifies the real outcome. |
 | **Robot & Browser Speech Leases** | Paces `16 kHz` speech audio to the robot speaker or host computer, echoes spoken text into Cockpit and simulator chat, and tracks per-socket browser speech leases (`90 s` cap with disconnect cleanup) to block self-wake echoes. |
 | **Spoken Utterances (STT)** | Packages wake-word or Tap-to-Talk voice segments for local Whisper transcription while holding idle motors quiet. |
@@ -103,8 +103,9 @@ Powered by [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine), **
 
 Body Control includes a built-in **Virtual Simulation Manager** for pairing browser robots identically to physical Wi-Fi hardware:
 
-- **Local hosting, `simctl` CLI & Quick Pair:** Serves the simulator locally on `:8792`, issues scoped virtual tokens and Quick Pair links (over local WebSocket or Cloudflare relay), and provides `Master/simctl` (`start`, `status`, `stop`) to launch or inspect a 24/7 headless Chromium virtual robot and verify Ainekio OS bridge selection from the terminal.
-- **Full bidirectional hardware parity:** Streams `50 Hz` leg poses and live procedural LCD frames to the 3D rig, renders virtual chin-camera JPEGs *inside* the 3D world back into Body Control's vision pipeline, and bridges `16 kHz` speaker playback and browser microphone Tap-to-Talk end-to-end.
+- **Local hosting, LAN/Tailscale IPs, `simctl` CLI & Quick Pair:** Serves the simulator locally on `:8792` while preserving explicit LAN and Tailscale bind addresses, issues scoped virtual tokens and Quick Pair links (over local WebSocket or Cloudflare relay), and provides `Master/simctl` (`start`, `status`, `stop`) with opt-in simulator standby to launch or inspect a headless Chromium virtual robot and verify Ainekio OS bridge selection from the terminal.
+- **Standalone `@freestyle` router & per-robot AI fencing (`sim_router_v1`):** Simulator chat commands (`@freestyle`, `@body`) route directly through Body Control's `freestyle-dsl-v1` spline compiler over `/robot` even without Ainekio OS running, while per-robot AI fencing (`aiFenced` / `robot_fenced_standalone_control`) lets operators lock any physical or virtual robot to standalone control without dropping telemetry.
+- **Full bidirectional hardware parity:** Runs `50 Hz` `MicroDuck` and `NeuralPose v10` inside compiled WebAssembly firmware alongside live procedural LCD frames on the 3D rig, renders virtual chin-camera JPEGs *inside* the 3D world back into Body Control's vision pipeline, and bridges `16 kHz` speaker playback and browser microphone Tap-to-Talk end-to-end.
 
 ## GPU MuJoCo training twins (`4,096` parallel environments)
 

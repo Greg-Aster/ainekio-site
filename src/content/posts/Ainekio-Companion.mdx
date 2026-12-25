@@ -1,7 +1,7 @@
 ---
 title: "Ainekio as a Companion: Voice, 59-Expression Face, Physical Reactions & Memory Continuity"
 published: 2026-10-14
-updated: 2026-12-20
+updated: 2026-12-25
 description: "What Ainekio is like on a desk or living-room floor across V1, V2 Kanzagroth, V3 Killdozer (simulator), and standalone Ainekio OS: wake-word conversation, 59 animated expressions, varied pickup and tip reactions, multi-day memory continuity, and overnight sleep."
 image: "/posts/companion-guide/companion-loop.svg"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
@@ -39,15 +39,15 @@ In a room, talking to Ainekio starts with onboard **`microWakeWord`** and **WebR
 
 Rather than narrating every internal tool call (*"Step 1: standing up. Step 2: taking photo"*), all turns enter one resident 35B Qwen 4 MoE mind directly ([Ainekio OS architecture](/posts/ainekio-os/)):
 
-- **Direct MoE replies & `< 2 ms` gestures**: Interactive spoken remarks skip chain-of-thought on the first turn for quick replies and can pair `< 2 ms` sit-aware glances, nods, or waves directly with speech. Multi-step errands (*"look around the room and find my keys"*) run inside a KV-cached 6-tool loop that lets you steer Ainekio mid-task without losing context.
-- **One outward voice & duplex echo guard**: Graduated Persona LoRA weights shape spoken replies across the robot's onboard speaker, host speakers, or browser via local **Kokoro** text-to-speech (with **Piper** fallback). Both onboard playback (`800 ms` tail) and browser Web Audio playback (`650 ms` reverb tail + `90 s` socket-scoped gateway lease) suppress self-echo while preserving genuine human barge-in.
+- **Direct MoE replies & ordered coarticulation**: Interactive spoken remarks skip chain-of-thought on the first turn for quick replies and align multi-beat `< 2 ms` sit-aware glances, nods, or waves across TTS playback barriers. Multi-step errands (*"look around the room and find my keys"*) run inside a KV-cached 6-tool loop that lets you steer Ainekio mid-task without losing context.
+- **One outward voice, external-speech LCD sync & duplex echo guard**: Graduated Persona LoRA weights shape spoken replies across the robot's onboard speaker, host speakers, or browser via local **Kokoro** text-to-speech (with **Piper** fallback), animating talking-mouth overlays on the `ESP32-P4` LCD even when audio plays from a browser or host speaker. Both onboard playback (`800 ms` tail) and `requestId`-correlated browser Web Audio playback (`650 ms` reverb tail + `90 s` socket-scoped gateway lease) suppress self-echo while preserving genuine human barge-in.
 
 ## A 59-expression face and expressive body language
 
 Because a headless four-legged frame is hard to read across a desk, every Ainekio generation carries an animated front face—a `0.96"` monochrome OLED on **V1**, a `1.9"` color IPS visor on **V2 "Kanzagroth"**, and a recessed `2.8"` panoramic Cyclops display on **V3 "Killdozer"**:
 
 - **59 procedural expressions, 5 skins & intentional gaze**: V1, V2, and V3 share full parity across **59 animated expressions** and **five swappable procedural skins** (`Visor`, `Cyclops`, `Retro OLED`, `Mecha Slit`, `Aperture` with custom HSV and monochrome phosphor themes; [vision & face guide](/posts/vision-loop/))—paired with model-chosen 6-DoF torso orientations (`orient`, `head_tilt`, `nod`) on `50 Hz` `NeuralPose`.
-- **Natural-language movement**: Alongside built-in gaits, onboard neural walking (`MicroDuck`), `< 2 ms` parameterized `PoseManifold` presets, and 23 firmware gestures, Ainekio translates open-ended plain-English requests on CPU (`Qwen3.5-0.8B` `Q8_0`) into closed-loop **Freestyle** postures tracked at `50 Hz` by `NeuralPose` ([3-path neural motion](/posts/three-system-neural-architecture/)).
+- **Natural-language movement (`freestyle-dsl-v1` + on-chip `NeuralPose v10`)**: Alongside built-in gaits, onboard neural walking (`MicroDuck`), `< 2 ms` parameterized `PoseManifold` presets, and 23 firmware gestures, Ainekio compiles open-ended plain-English requests (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M`) into single-frame C1 Hermite `pose_program` splines tracked closed-loop at `50 Hz` on-chip by `NeuralPose v10` ([3-path neural motion](/posts/three-system-neural-architecture/)).
 
 ## Physical reactions when picked up, tipped, or stalled
 
@@ -82,7 +82,7 @@ Because the physical V2 body runs on a microcontroller (while **V3 "Killdozer"**
 
 | Operating Setup | Onboard the `ESP32-P4` V2 robot | Added by the Host PC or `Radxa Dragon Q6A` |
 | --- | --- | --- |
-| **Standalone Body (`ESP32-P4` only)** | Closed-loop `Stand`, analytic gaits, 23 built-in gestures, on-chip `50 Hz` `MicroDuck` neural walking, `208 Hz` IMU self-leveling, 4th-wire jam & thermal fuse, 59 LCD expressions, wake-word detection, microSD recording, and failsafe `Rest` | *Not required for self-contained standing, leveling, or onboard gait testing* |
+| **Standalone Body (`ESP32-P4` only)** | Closed-loop `Stand`, analytic gaits, 23 built-in gestures, on-chip `50 Hz` `MicroDuck` walking and `NeuralPose v10` posture execution, `208 Hz` IMU self-leveling, 4th-wire jam & thermal fuse, 5-skin / 59-expression LCD rendering, wake-word detection, microSD recording, and failsafe `Rest` | *Not required for self-contained standing, leveling, or onboard gait testing* |
 | **Connected Companion (Body + Host Gateway & Ainekio OS)** | All real-time motor control, workspace projection, shaft verification, audio capture/playback, and camera/IMU streaming | Whisper STT, Kokoro/Piper TTS, Standing Persona conversation & cognitive workflows, 3D vision & spatial affordances ([vision loop](/posts/vision-loop/)), Freestyle + `NeuralPose` posture control, attributed memory, Reactive/Semi/Full Auto agency ([autonomy guide](/posts/bounded-autonomy/)), and overnight `02:00` sleep consolidation |
 | **Standalone Ainekio OS (No Robot Required)** | *Robot powered off or disconnected* | Full web workbench, terminal CLI, and Android app in Dual Consciousness, Agent, or Emulation mode—or live pairing with virtual robots in **[`simulator.ainek.io`](https://simulator.ainek.io/)** |
 

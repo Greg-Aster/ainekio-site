@@ -1,7 +1,7 @@
 ---
 title: "Ainekio: Quadruped Robot & Ainekio OS Overview"
 published: 2026-08-27T09:45:00-07:00
-updated: 2026-12-20
+updated: 2026-12-25
 description: "High-level architecture overview of Ainekio: how the 3D-printed quadruped bodies (V1, V2 Kanzagroth, V3 Killdozer), Body Control gateway, browser simulator, and Ainekio OS fit together."
 image: "/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -52,19 +52,19 @@ Work is divided across three layers so real-time motor control and stall protect
 ### 1. Onboard Robot Body
 
 - **Real-time control & safety:** An onboard `ESP32-P4` microcontroller handles servo drive, IMU leveling, position feedback, and per-joint thermal jam protection—so a stalled leg cuts power locally without waiting on a host computer ([jam protection guide](/posts/jam-protection-and-thermal-safety/)).
-- **On-chip neural walking:** Trained walking policies run directly on the microcontroller alongside closed-loop posture control ([neural motion guide](/posts/three-system-neural-architecture/)).
+- **On-chip neural walking & posture:** Trained `50 Hz` `MicroDuck` walking and `NeuralPose v10` posture policies run directly on the `ESP32-P4` microcontroller ([neural motion guide](/posts/three-system-neural-architecture/)).
 - **Face, camera & audio:** Each robot carries an onboard display for expressive faces, a front camera, an IMU, and local audio hardware ([vision guide](/posts/vision-loop/), [voice guide](/posts/voice-loop/)).
 
 ### 2. Body Control Gateway & 3D Simulator
 
 - **Host bridge, Cockpit HUD & Cloud Uplink:** Runs on a nearby PC or single-board computer (or onboard V3 Killdozer), streaming camera video with live readiness checks, running depth and object perception, serving the web cockpit for manual driving and calibration, and linking optionally through the 24/7 `body.ainek.io` relay ([Cockpit guide](/posts/ainekio-cockpit/)).
-- **Sub-2 ms posture intents & Freestyle choreography:** Solves sit-aware gaze and social gestures onto the `50 Hz` posture manifold in under `2 ms` from live sensor feedback alongside CPU `0.8B` (`Q8_0`) free-form choreography and browser-speech echo guards.
+- **Sub-2 ms posture intents & `freestyle-dsl-v1` choreography:** Compiles sit-aware gaze, social gestures, and 12-primitive `freestyle-dsl-v1` choreography (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M`) into single-frame C1 Hermite `pose_program` splines for on-chip `NeuralPose v10`, paired with ordered speech coarticulation and browser-speech echo guards.
 - **Browser digital twin:** Connects identically to live simulated V1, V2, and V3 robots across connected World Transit levels in [simulator.ainek.io](https://simulator.ainek.io/) ([gateway & simulator guide](/posts/gateway-and-simulator/)).
 
 ### 3. Ainekio OS (The Mind)
 
 - **Standalone local-first AI:** Runs on your own hardware via web UI, CLI, or mobile app, and connects to the robot over Wi-Fi when the body is powered on.
-- **Local MoE brain & durable workflows:** Runs one resident Qwen 4 Mixture-of-Experts model inside 24 GB of local VRAM with plug-in personality, physical task, and self-coding LoRA adapters, backed by durable SQLite checkpoints so multi-step tasks survive disconnects ([Ainekio OS guide](/posts/ainekio-os/)).
+- **Local MoE brain & durable workflows:** Runs one resident `35B` Mixture-of-Experts model (`unsloth/Qwen4-35B-A3B`) inside `24 GB` of local dual-GPU VRAM—or a maintained `16 GB` single-GPU `Qwen3.5-9B` preset—with plug-in personality, physical task, and self-coding LoRA adapters backed by durable SQLite checkpoints ([Ainekio OS guide](/posts/ainekio-os/)).
 
 ## Three robot generations at a glance
 
@@ -97,7 +97,7 @@ For detailed dimensions, wiring pinouts, and CAD breakdowns, open the dedicated 
 ## How a spoken request becomes physical motion
 
 1. **Sense:** A spoken request (via wake word or Cockpit), a fresh camera observation, or a physical event like a tilt or stalled leg reaches the Host Gateway and replaces older queued observations in Ainekio OS.
-2. **Decide:** One context-aware mind in Ainekio OS interprets conversation, current body stance, physical events, and room vision together through its resident 35B Qwen 4 MoE model—pairing spoken replies directly with `< 2 ms` nods, glances, or gestures in a single pass.
+2. **Decide:** One context-aware mind in Ainekio OS interprets conversation, current body stance, physical events, and room vision together through its resident `35B` `Qwen4-35B-A3B` MoE model—pairing spoken replies with ordered multi-beat `< 2 ms` nods, glances, or Freestyle gestures and synchronized LCD talking overlays.
 3. **Move & Verify:** The gateway sends checked motion targets to the robot. Onboard firmware enforces workspace limits, runs `50 Hz` walking or posture control, verifies joint arrival via 4th-wire feedback, and cuts power locally to any locked servo.
 4. **Confirm:** Action receipts, updated stance readings, and freshness-checked camera photos return to Ainekio OS so it confirms what actually happened before taking the next step.
 

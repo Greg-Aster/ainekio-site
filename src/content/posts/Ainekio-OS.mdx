@@ -1,8 +1,8 @@
 ---
 title: "Ainekio OS Architecture: Local-First Personal AI, Visual Workflows & Overnight Sleep"
 published: 2026-11-09T09:00:00-08:00
-updated: 2026-12-20
-description: "Canonical architectural guide to Ainekio OS (Greg-Aster/ainekio-os): resident 24 GB Qwen 4 MoE brain, Layer 0–3 modular core, 4-stage evolving Persona LoRA, self-coding LoRA, 5 Hz SubconsciousCore autonomy, crash-safe SQLite execution, and 10-stage overnight Sleep."
+updated: 2026-12-25
+description: "Canonical architectural guide to Ainekio OS (Greg-Aster/ainekio-os): resident 24 GB Qwen4-35B-A3B MoE brain (plus 16 GB Qwen3.5-9B preset), Layer 0–3 modular core, 4-stage Persona LoRA, self-coding LoRA, 5 Hz SubconsciousCore autonomy, ordered TTS coarticulation, and 10-stage Sleep."
 image: "/posts/ainekio-os/ainekio-os-architecture-nov28.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
@@ -45,7 +45,7 @@ Keeping the mind in its own repository decouples hard real-time motor safety fro
 | **Ainekio OS (Mind)** | [`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os) | 4-stage evolving Persona LoRA, web/CLI/Android clients, 21 visual cognitive workflows, crash-safe SQLite execution, episodic memory, 5 Hz subconscious governance, local model and voice routing, and the embodied bridge. |
 | **Ainekio-bot (Body & Gateway)** | [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) | Physical V1, V2 "Kanzagroth", and V3 "Killdozer" hardware, ESP32-P4 firmware, on-chip walking and thermal jam cutoffs, Body Control Cockpit, and browser simulation ([hardware overview](/posts/project-overview/)). |
 
-Every client—web workbench, terminal CLI, Android app, and embodied robot bridge—talks to one shared core engine and profile store, with optional AES encryption for private profile data.
+Every client—web workbench, terminal CLI, Android app, and embodied robot bridge—talks to one shared core engine and profile store, with optional AES encryption for private profile data. A built-in systemd user unit installer and laptop mobility helpers keep background services portable across workstations and mobile hosts, while disabling the Embodied Bridge puts physical loops into a clean dormant mute without triggering offline downtime churn.
 
 ---
 
@@ -85,7 +85,7 @@ Long-running companions break in predictable ways: internal thoughts get confuse
 - **Provenance-tagged episodic memory & bounded dream residue:** Every record stores its origin—human chat, room voice transcript, camera sighting, verified physical result, reflection, or symbolic dream. Overnight dream residue in working memory expires after **`18 hours`** (and waking daydreams after **`4 hours`**), while semantic embeddings run on CPU so memory search never uses GPU VRAM.
 - **Inner dialogue window:** Internal reasoning, reflections, and autonomous intentions write into a separate `inner` buffer so the owner can inspect the companion's mind without polluting physical telemetry.
 - **Crash-safe SQLite step commits & voice priority:** Multi-step reasoning loops commit each step checkpoint to write-ahead-logged SQLite so reconnects **never replay a physical robot motion twice**. Human speech and physical jolts interrupt active autonomy in under `20 ms`, drop stale queued observations, and run local language-model turns one at a time on a dedicated queue slot.
-- **Visible speech nodes & `650 ms` browser echo guard:** Outward speech flows solely through visible `TTS Output` nodes on the workflow canvas, while private inner-thought graphs stay wired with a non-destructive `muted` toggle enabled by default. When speech plays in a web browser, active playback windows propagate to Body Control (`650 ms` room-reverb guard plus `90 s` self-cleaning socket leases) so open robot microphones ignore computer-speaker echo while still passing genuine human interruptions (`>= 900 ms`).
+- **Visible speech nodes, ordered coarticulation & `650 ms` browser echo guard:** Outward speech flows solely through visible `TTS Output` nodes on the workflow canvas, while private inner-thought graphs stay wired with a non-destructive `muted` toggle enabled by default. Ordered speech-motion coarticulation tokens (`UtteranceCoarticulator`) align multi-beat gestures across TTS synthesis and multi-chunk playback, while `requestId`-correlated Web Audio `playback_state` reports drive `ESP32-P4` LCD talking overlays and propagate active playback windows to Body Control (`650 ms` room-reverb guard plus `90 s` self-cleaning socket leases) so open robot microphones ignore computer-speaker echo while passing human barge-in (`>= 900 ms`).
 
 ---
 
@@ -102,9 +102,9 @@ Rather than hiding prompt logic in opaque scripts, Ainekio OS models every behav
 
 ## 5. Local 24 GB MoE model, LoRA adapters & voice
 
-The companion mind runs inside **24 GB of local dual-GPU VRAM** (with an optional 9B preset kept for single-card 16 GB machines):
+The companion mind runs inside **`24 GB` of local dual-GPU VRAM (`16 GB + 8 GB`)**, with a maintained **`16 GB` single-GPU `Qwen3.5-9B` preset** for single-card machines:
 
-- **One resident Qwen 4 MoE brain with three plug-in LoRAs:** Rather than juggling separate 9B and 0.8B GPU models across roles, one always-loaded 35B Mixture-of-Experts model (activating 3B parameters per token) handles conversation, vision, planning, and coding with zero daytime loading swaps ([24 GB MoE & self-coding update](/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/)). Three adapters stay mounted and switch per request: the graduated **Persona LoRA**, the **Embodied Task LoRA**, and a **Self-Coding LoRA** trained on months of engineering work. Open-ended Freestyle choreography runs separately on CPU (`Qwen3.5-0.8B` `Q8_0`, `0 MiB` VRAM) alongside `< 2 ms` posture primitives and CPU memory search.
+- **One resident `unsloth/Qwen4-35B-A3B` MoE brain with three plug-in LoRAs:** Rather than juggling separate `9B` and `0.8B` GPU models across roles, one resident `35B` Mixture-of-Experts model (`3B` active parameters per token + `20.5B` CPU Engram table + multimodal vision) handles conversation, vision, planning, and coding with zero daytime loading swaps and KV-cache-preserving zero-thinking prefill on `body_event` and mid-loop tool steps ([24 GB MoE & self-coding update](/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/)). Three adapters stay mounted and switch per request: the graduated **Persona LoRA**, the **Embodied Task LoRA**, and a **Self-Coding LoRA** fitted locally via `gguf_packed` training with safe `llama-server` reload. Open-ended Freestyle choreography runs separately via `freestyle-dsl-v1` (`Qwen3.5-0.8B` `Q4_K_M` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M`, plus direct `dsl` passthrough) alongside `< 2 ms` posture primitives and CPU memory search.
 - **Offline-first voice & automatic nightly VRAM unload:** **Whisper** handles speech-to-text locally while **Kokoro** (with **Piper** fallback) synthesizes speech ([voice loop guide](/posts/voice-loop/)). During overnight Sleep, Ainekio OS unloads the resident model automatically so the same 24 GB machine can train personality, task, and coding LoRAs plus simulated walking gaits before reloading for morning.
 - **Local self-repair first, external tools only as fallback:** With its own layered architecture trained into the coding LoRA, Ainekio OS inspects, tests, and patches its own stack inside confined sandboxes, reserving external CLI coding agents as optional fallback tools ([why companion minds stay local](/posts/2026-12-10-big-brother-local-minds-and-self-improvement/)).
 
@@ -112,7 +112,7 @@ The companion mind runs inside **24 GB of local dual-GPU VRAM** (with an optiona
 
 ## 6. Causal 10-stage nightly `02:00 AM` Sleep cycle
 
-During a configurable overnight window (default `02:00 AM`), Ainekio OS pauses autonomous robot motion, frees GPU VRAM when training runs, and executes a **10-stage Sleep cycle** in strict causal order—waking immediately if someone speaks to it:
+During a configurable overnight window (default `02:00 AM`, runnable in **Reactive** as well as **Semi** and **Full Auto** modes), Ainekio OS pauses autonomous robot motion, frees GPU VRAM when training runs, and executes a **10-stage Sleep cycle** in strict causal order—waking immediately if someone speaks to it:
 
 1. **Organize Memories:** Tags the day's raw conversations, observations, and action results with entities and context.
 2. **Psychotherapist Persona Review:** Reviews attributed conversations, inner reflections, dreams, and physical outcomes, making auditable updates to persona notes and saving a therapy synthesis for curation.

@@ -10,24 +10,30 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Shipped a 5-skin procedural face engine with live phosphor themes and 83 KB WebAssembly parity, smallest-fit GPU/CPU placement for vision and voice, sub-2 ms conversational posture, and browser echo guards."
+  status: "Moved 50 Hz NeuralPose v10 directly onto ESP32-P4 Core 1 via RISC-V PIE SIMD, shipped 12-primitive freestyle-dsl-v1 (Qwen3.5-0.8B & pure-CPU Granite-350M Q4_K_M), ordered multi-beat TTS coarticulation, and standalone simulator @freestyle routing."
   location: "ESP32-P4 Firmware · Body Control · Ainekio OS"
-  updated: 2026-12-20
-  mileage: "5-skin C/WASM face engine · Smallest-fit GPU/CPU · Sub-2 ms posture · 650 ms echo guard"
-  section: "Swappable procedural face skins and phosphor themes across V1–V3 and web tools, pre-CUDA smallest-fit device placement for vision and voice, and sit-aware conversational body language."
+  updated: 2026-12-25
+  mileage: "On-chip NeuralPose v10 · freestyle-dsl-v1 Q4_K_M · Multi-beat TTS coarticulation · Standalone @freestyle"
+  section: "Single-frame C1 Hermite pose_program execution on ESP32-P4 Core 1 (~1.05 ms/tick PIE SIMD), sub-1B Freestyle DSL compilation, ordered speech-motion coarticulation, and per-robot AI fencing."
   nextStop: "Extended physical V2 floor runs, 10-stage overnight Sleep cycles, and V3 Killdozer print bring-up."
-  note: "Expanded the zero-heap C face renderer to five swappable skins (Visor, Cyclops, Retro OLED, Mecha Slit, Aperture) with NVS-saved HSV and monochrome phosphor themes, compiled to 83 KB WebAssembly across Cockpit, simulator.ainek.io, and ainek.io. Added pre-CUDA smallest-fit GPU/CPU placement across vision, depth, Freestyle, and voice, alongside sub-2 ms sit-aware posture intents and browser-speaker echo guards."
+  note: "Moved 50 Hz NeuralPose v10 (838.5 KiB int8, ~1.05 ms/tick RISC-V PIE SIMD) directly onto ESP32-P4 Core 1 so Body Control sends one C1 Hermite pose_program frame per gesture with zero 50 Hz Wi-Fi streaming. Trained 12-primitive freestyle-dsl-v1 across 8,000 500 Hz MuJoCo + I²t episodes (Qwen3.5-0.8B Q4_K_M and pure-CPU Granite-4.0-H-350M edge profiles), added ordered multi-beat speech-motion coarticulation with external-speech P4 LCD sync, and shipped standalone simulator @freestyle routing plus per-robot AI fencing."
   areas:
-    - label: "5-Skin Procedural Face Engine"
-      status: "5 skins · HSV & mono themes · 83 KB WASM"
-      detail: "Swappable Visor, Cyclops, Retro OLED, Mecha Slit, and Aperture skins saved to flash over the wire, with pixel-identical WebAssembly previews."
-    - label: "Smallest-Fit Vision & Voice"
-      status: "Pre-CUDA probe · Fresh photos only"
-      detail: "Vision, MoGe-2 depth, Freestyle, Kokoro, and Whisper pick the smallest GPU that fits or drop cleanly to CPU, alongside 2.5 s stale-photo checks."
-    - label: "Sub-2 ms Posture & Layered Core"
-      status: "Sit-aware · 650 ms echo guard · Modular"
-      detail: "Model-chosen nods and glances fire alongside speech, open robot mics ignore browser speakers, and eight oversized files split into layered modules."
+    - label: "On-Chip NeuralPose v10"
+      status: "838.5 KiB int8 · ~1.05 ms/tick PIE SIMD"
+      detail: "Runs 50 Hz closed-loop posture and tripod weight shifts natively on ESP32-P4 Core 1 from a single C1 Hermite pose_program frame."
+    - label: "freestyle-dsl-v1 & Simulator Router"
+      status: "0.8B & Granite-350M Q4_K_M · @freestyle"
+      detail: "12 primitives compile onto C1 splines in under 2 ms, with direct Ainekio OS dsl passthrough, standalone @freestyle sim routing, and per-robot AI fencing."
+    - label: "Multi-Beat Speech Coarticulation"
+      status: "Ordered beats · requestId echo leases"
+      detail: "Aligns gestures across TTS synthesis and multi-chunk playback while syncing ESP32-P4 LCD talking mouths during external browser or host speech."
 entries:
+  - title: "On-chip NeuralPose v10, freestyle-dsl-v1 choreography, ordered TTS coarticulation, and standalone simulator @freestyle"
+    date: 2026-12-25
+    location: "ESP32-P4 PIE SIMD, Body Control & Ainekio OS"
+    mileage: "On-chip NeuralPose v10 · freestyle-dsl-v1 (0.8B / Granite-350M Q4_K_M) · Multi-beat coarticulation · @freestyle"
+    summary: "Moved 50 Hz NeuralPose v10 (~1.05 ms/tick RISC-V PIE SIMD) onto ESP32-P4 Core 1 with single-frame C1 Hermite pose_program dispatch, trained 12-primitive freestyle-dsl-v1 (Qwen3.5-0.8B and pure-CPU Granite-4.0-H-350M Q4_K_M), added ordered multi-beat TTS coarticulation and external-speech LCD sync, and shipped standalone simulator @freestyle routing with per-robot AI fencing."
+    url: "/posts/three-system-neural-architecture/"
   - title: "A five-skin procedural face engine, live phosphor themes, and smallest-fit vision compute"
     date: 2026-12-20
     location: "ESP32-P4 Face Firmware, Body Control & Ainekio OS"

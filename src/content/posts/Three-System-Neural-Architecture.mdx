@@ -1,8 +1,8 @@
 ---
 title: "Three-Path 50 Hz Neural Motion: MicroDuck, Sub-2 ms Posture Intents & Freestyle Choreography"
 published: 2026-11-16T09:30:00-08:00
-updated: 2026-12-20
-description: "Architecture and benchmarks for Ainekio's three active 50 Hz motion paths—on-chip MicroDuck walking, sub-2 ms parameterized posture and gaze intents, and CPU 0.8B Q8_0 free-form Freestyle choreography—plus ESP32-P4 RISC-V PIE fixes."
+updated: 2026-12-25
+description: "Architecture and benchmarks for Ainekio's three active 50 Hz motion paths—on-chip MicroDuck walking, sub-2 ms parameterized posture intents, and 12-primitive freestyle-dsl-v1 choreography executed on-chip by NeuralPose v10—plus ESP32-P4 RISC-V PIE fixes."
 image: "/posts/three-system-neural/three-system-neural-stack.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
@@ -26,9 +26,9 @@ Rather than forcing one monolithic network to walk over cables, tilt its gaze mi
 
 | Path | Rate & Footprint | Active Policy / Owner | Role |
 | :--- | :--- | :--- | :--- |
-| **Path 1 · Locomotion** | `50 Hz` · `107.8 KB` `int8` on V2 (`53.7 KB` V1 · `66.9 KB` V3, in L2 cache) | `MicroDuck v20` (+ V1 & V3 policies) | Omnidirectional walking, wood-to-carpet seams, weak-servo compensation, and swing-foot snag clearance |
-| **Path 2 · Parameterized Intents** | `< 2 ms` RAM-sensor compile → `50 Hz` ONNX (`0.4 ms` CPU) | `PoseManifold` → `NeuralPoseActor` (`policy.onnx`) | `13` sit-aware stances/gestures (`orient`, `head_tilt`, `nod`, `wave`, `bow`, `stretch`, `shrug`) + 6-DoF torso `yaw`/`pitch`/`roll`/`dz` dispatched concurrently with speech (`NeuralPosePresence` retired) |
-| **Path 3 · Free-Form Freestyle** | One-shot CPU `Qwen3.5-0.8B` `Q8_0` (`0 MiB` VRAM) → `50 Hz` ONNX | `:8794/generate` (`1,482` rows) → `NeuralPoseActor` | Open-ended natural-language choreography tracked closed-loop with tripod weight shift and carpet paw unloading |
+| **Path 1 · Locomotion** | `50 Hz` · `107.8 KB` `int8` on V2 (`53.7 KB` V1 · `66.9 KB` V3, in L2 cache) | `MicroDuck v20` (+ V1 & V3 policies) | Omnidirectional walking, wood-to-carpet seams, calibrated-range 4th-wire gating, weak-servo compensation, and swing-foot snag clearance |
+| **Path 2 · Parameterized Intents** | `< 2 ms` RAM-sensor spline → single `pose_program` frame → `50 Hz` on-chip (`~1.05 ms/tick` PIE SIMD) | `PoseManifold` → `NeuralPose v10` (`838.5 KiB` `int8` on `ESP32-P4` Core 1) | `13` sit-aware stances/gestures + 6-DoF torso `yaw`/`pitch`/`roll`/`dz` and ordered multi-beat speech coarticulation (`NeuralPosePresence` retired) |
+| **Path 3 · Free-Form Freestyle** | One-shot `freestyle-dsl-v1` `Q4_K_M` (`504.8 MiB` `0.8B` or `212.3 MiB` `Granite-350M` CPU) → `< 2 ms` spline → `50 Hz` on-chip | `:8794/generate` (or direct `dsl` passthrough) → `NeuralPose v10` | 12-primitive choreography trained on `8,000` `500 Hz` MuJoCo + `I²t`-verified episodes, tracked closed-loop on-chip with zero `50 Hz` Wi-Fi streaming |
 
 ---
 
@@ -48,7 +48,7 @@ Injecting per-leg gain/effort randomization, diagonal shoulder compliance, a gro
 
 <figure className="my-6">
   <img src="/posts/three-system-neural/neuralpose-v8-presence-50hz-chart.webp" alt="Three-system 50 Hz neural motion stack diagram showing System 1 MicroDuck, System 2 NeuralPose tripod weight shift, and System 3 NeuralPosePresence audio/motion timeline." width="3200" height="1960" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Three-system <code>50 Hz</code> coordination: on-chip MicroDuck walking (top), NeuralPose tripod weight shift and vertical carpet unload (bottom-left), and motor-silent Presence listening/speaking timeline (bottom-right).</figcaption>
+  <figcaption>Three-system <code>50 Hz</code> coordination: on-chip MicroDuck walking (top) and NeuralPose tripod weight shift with vertical carpet unload (bottom-left). <em>Historical note:</em> the bottom-right <code>NeuralPosePresence</code> audio-RMS timeline was retired in December 2026 in favor of explicit <code>&lt; 2 ms</code> <code>freestyle-dsl-v1</code> posture intents and ordered speech coarticulation beats.</figcaption>
 </figure>
 
 <figure className="my-6">
@@ -79,21 +79,21 @@ Running `ESP32-P4` RISC-V PIE SIMD acceleration under multi-task FreeRTOS uncove
 
 ---
 
-## 3. Path 2 & Path 3: `50 Hz` `NeuralPoseActor` (`policy.onnx`) & CPU `0.8B` `Q8_0` Freestyle
+## 3. Path 2 & Path 3: On-Chip `50 Hz` `NeuralPose v10` & `freestyle-dsl-v1`
 
-When Ainekio stops walking to glance toward a speaker, bow, wave, sit, recover from a splay, or perform an open-ended Freestyle move, control hands off to **`NeuralPoseActor` (`policy.onnx`)** at `50 Hz`:
+When Ainekio stops walking to glance toward a speaker, bow, wave, sit, recover from a splay, or perform an open-ended Freestyle move, control hands off to **`NeuralPose v10`** (`0.8.161-p4-neural-pose-v10`) running natively at `50 Hz` on **`ESP32-P4` Core 1** (and in simulator WebAssembly):
 
-- **Re-locking carpet friction:** Training models how carpet pile grips 3D-printed feet whenever lateral motion pauses (`mu = 0.10..2.05`), forcing the policy to unload weight vertically before sliding a paw (`<= 5.0°` settle band, inside firmware's `6.5°` zero-heat zone).
-- **Stand-before-step & Schmitt-trigger single-leg stepping:** Requires upright carrier convergence (`|ca_err| ≤ 14°`) before lifting a foot, then steps one leg at a time—triggering strictly above `6.5°` shoulder splay and latching until `≤ 3.0°`, eliminating continuous hunting.
-- **Tripod weight shift:** Shifts torso mass onto the three planted legs (`±14 mm` lateral, `±9 mm` fore-aft) before lifting the fourth paw—passing `12/12` 3D MuJoCo qualification suites with 0 falls.
-- **Path 3 · CPU `Qwen3.5-0.8B` `Q8_0` free-form Freestyle (`:8794/generate`):** Novel natural-language prompts (*"pretend you are a motorcycle leaning through corners"*) run once through an offline-merged `Qwen3.5-0.8B` `Q8_0` CPU preset (`1,482` cleaned non-locomotion rows, `0 MiB` GPU VRAM; `18` common single-posture names resolve in `< 10 ms` from the motion library). Firmware yields posture holding while `NeuralPose` runs, keeping 4th-wire telemetry and the `8–10 s` per-joint `I²t` thermal fuse active ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
+- **On-chip RISC-V PIE inference & single-frame `pose_program`:** `NeuralPose v10` quantizes its `[1290 → 512 → 256 → 128 → 12]` network to `838.5 KiB` `int8` in `200 MHz` PSRAM, executing in `~1.05 ms/tick` via RISC-V PIE `s8×s8` SIMD while sharing internal SRAM scratch buffers with `MicroDuck`. Body Control fits Fritsch-Carlson C1 cubic Hermite spline knots and sends a single `pose_program` frame (`neural_pose_v1`) per gesture—requiring zero host ONNX warmup and zero `50 Hz` Wi-Fi packet streaming.
+- **Re-locking carpet friction & tripod weight shift:** Training models how carpet pile grips 3D-printed feet whenever lateral motion pauses (`mu = 0.10..2.05`), forcing the policy to shift torso mass onto three planted legs (`±14 mm` lateral, `±9 mm` fore-aft) and unload weight vertically before sliding a paw (`<= 5.0°` settle band, inside firmware's `6.5°` zero-heat zone).
+- **Stand-before-step & Schmitt-trigger single-leg stepping:** Requires upright carrier convergence (`|ca_err| ≤ 14°`) before lifting a foot, then steps one leg at a time—triggering strictly above `6.5°` shoulder splay and latching until `≤ 3.0°` to prevent hunting.
+- **Path 3 · `freestyle-dsl-v1` (`Q4_K_M` & pure-CPU `Granite-350M`):** Rather than generating raw joint tables, `:8794/generate` emits **`freestyle-dsl-v1`**—12 physical primitives (`face`, `stance`, `crouch`, `lean`, `knead`, `paw`, `stir`, `stomp|tap|wave|scratch`, `groove`, `bow|stretch|arch`, `hold`, `via`) compiled onto C1 Hermite splines in `< 2 ms` and trained on an `8,000`-episode `500 Hz` MuJoCo + `I²t`-verified curriculum. Desktop hosts run `freestyle-dsl-v1-qwen3.5-0.8b.Q4_K_M.gguf` (`504.8 MiB`) by default, while `Radxa Dragon Q6A` edge builds run pure-CPU `freestyle-dsl-v1-granite-4.0-h-350m.Q4_K_M.gguf` (`212.3 MiB`, `~824 ms` on `4× Cortex-A78`). Ainekio OS can also pass direct `dsl` programs through `control_posture_or_expression` with zero `:8794` LLM tokens, while onboard `8–10 s` `I²t` thermal fuses stay active throughout ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
 
 ---
 
-## 4. Path 2 Detail: `< 2 ms` Parameterized Posture & Gaze Intents
+## 4. Path 2 Detail: `< 2 ms` Posture Intents & Multi-Beat Speech Coarticulation
 
-Automatic background speech-shiver bobbing (`NeuralPosePresence`) was retired in December 2026 ([Dec 20 milestone](/posts/2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core/)). Instead of background code moving limbs whenever audio plays, the `35B` Qwen 4 mind selects posture, gaze, and social gestures explicitly through **`< 2 ms` parameterized intents**:
+Automatic background speech-shiver bobbing (`NeuralPosePresence`) was retired in December 2026 ([Dec 20 milestone](/posts/2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core/)). Instead of background code moving limbs whenever audio plays, the `35B` `Qwen4-35B-A3B` mind selects posture, gaze, and timed gestures explicitly:
 
-- **Sub-2 ms sensor compilation:** Thirteen structured presets (`stand`, `sit`, `crouch`, `lay_down`, `rest`, `orient`, `head_tilt`, `nod`, `perk_up`, `wave`, `bow`, `stretch`, `shrug`) plus continuous torso `yaw`, `pitch`, `roll`, and height offsets read fresh (`<= 1.0 s`) gateway RAM sensor telemetry and project directly onto the calibrated four-bar manifold in `< 2 ms` without calling `:8794`.
-- **Sit-aware stances & concurrent speech:** The bridge reports live stance (`stand`, `sit`, `crouch`, `prone`, or `released`) from 4th-wire angles and IMU attitude. Social intents preserve a seated or crouched stance rather than forcing a stand-up, and conversational emotes fire alongside spoken replies in a single pass.
+- **Sub-2 ms sensor compilation:** Thirteen structured presets (`stand`, `sit`, `crouch`, `lay_down`, `rest`, `orient`, `head_tilt`, `nod`, `perk_up`, `wave`, `bow`, `stretch`, `shrug`) plus continuous torso `yaw`, `pitch`, `roll`, and height offsets read fresh (`<= 1.0 s`) gateway RAM sensor telemetry and compile directly into C1 Hermite `pose_program` splines in `< 2 ms` without calling `:8794`.
+- **Sit-aware stances & ordered TTS coarticulation:** The bridge reports live stance (`stand`, `sit`, `crouch`, `prone`, or `released`) from 4th-wire angles and IMU attitude so social intents preserve a seated or crouched posture. Multi-beat replies pair ordered speech-motion coarticulation tokens (`UtteranceCoarticulator`) with cross-step TTS chunk barriers, sustained Freestyle expressions, and `ESP32-P4` LCD talking-mouth sync during external browser or host speech ([voice loop guide](/posts/voice-loop/)).
 - **Firmware safety & inactivity boundaries:** While listening on an open microphone, idle motors stay quiet without issuing disruptive `stop` resets. Independently on the `ESP32-P4`, the `8–10 s` `I²t` thermal fuse protects locked windings and the three-minute inactivity timer plays `Lay Down` and releases servo PWM during extended quiet.

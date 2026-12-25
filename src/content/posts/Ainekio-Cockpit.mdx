@@ -1,8 +1,8 @@
 ---
 title: "Ainekio Cockpit: Full-Screen Camera HUD, Tap-to-Talk & Live AI Stream"
 published: 2026-11-16T09:00:00-08:00
-updated: 2026-12-20
-description: "Operator guide to Ainekio Cockpit and Body Control: full-viewport camera HUD, one-tap Tap-to-Talk, live Ainekio OS stream, 10 instant runtime switches, joystick and Freestyle driving, and calibration tools."
+updated: 2026-12-25
+description: "Operator guide to Ainekio Cockpit and Body Control: full-viewport camera HUD, one-tap Tap-to-Talk, live Ainekio OS stream, 9 instant runtime switches, per-robot AI fencing, joystick and Freestyle driving, and calibration tools."
 image: "/posts/cockpit/cockpit-hud-architecture.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
@@ -49,20 +49,19 @@ Driving Ainekio while talking to or debugging **Ainekio OS** no longer requires 
 
 ---
 
-## 3. Ten instant runtime controls
+## 3. Nine instant runtime controls
 
-Opening **Settings** inside Cockpit exposes ten live switches that apply immediately without leaving the camera view:
+Opening **Settings** inside Cockpit exposes nine live switches that apply immediately without leaving the camera view:
 
 1. **Auto-leveling:** Enables or pauses IMU roll/pitch self-leveling with a quiet deadband.
 2. **Jam detection:** Toggles closed-loop 4th-wire stall monitoring across all 12 servos ([jam & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
-3. **Unsnag & carpet recovery:** Coordinates neural posture stance alignment and automatic reverse carpet-unsnag.
-4. **Living Presence (System 3):** Toggles motor-silent listening, subtle speaking nods, and inactivity rest ([neural motion guide](/posts/three-system-neural-architecture/)).
-5. **Auto self-right & gyro reflex:** Feeds live IMU state into presence and enables pickup release and self-righting.
-6. **Walking heading correction:** Corrects yaw drift during straight-line walking.
-7. **On-chip vs. Host neural gait:** Switches walking live between on-chip microcontroller inference (zero Wi-Fi jitter) and host-streamed policies.
-8. **Host policy selector:** Hot-swaps runnable host walking checkpoints.
-9. **Vision navigation source:** Switches obstacle and odometry sensing between calibrated floor homography (optical flow) and metric monocular depth (`MoGe-2`).
-10. **Ainekio OS autonomous control:** Pauses or resumes autonomous actions while keeping telemetry and conversation live.
+3. **Unsnag & carpet recovery:** Coordinates on-chip `NeuralPose v10` stance alignment and automatic reverse carpet-unsnag ([neural motion guide](/posts/three-system-neural-architecture/)).
+4. **Auto self-right & gyro reflex:** Feeds live IMU state into reflex boundaries and enables pickup release and self-righting.
+5. **Walking heading correction:** Corrects yaw drift during straight-line walking.
+6. **On-chip vs. Host neural gait:** Switches walking live between on-chip microcontroller inference (zero Wi-Fi jitter) and host-streamed policies.
+7. **Host policy selector:** Hot-swaps runnable host walking checkpoints.
+8. **Vision navigation source:** Switches obstacle and odometry sensing between calibrated floor homography (optical flow) and metric monocular depth (`MoGe-2`).
+9. **Ainekio OS autonomous control & per-robot AI fence:** Pauses or resumes autonomous actions—or fences off a specific physical or simulated body (`robot_fenced_standalone_control`) for standalone driving—while keeping telemetry and conversation live.
 
 ---
 
@@ -93,4 +92,4 @@ Outside the full-screen Cockpit overlay, Body Control's engineering tabs provide
 - **5-Skin WASM Face Theme Console:** Live `83 KB` C-firmware WebAssembly previewer and wire theme picker across all five procedural skins (`Visor`, `Cyclops`, `Retro OLED`, `Mecha Slit`, `Aperture`), `0°–359°` HSV hue presets, and `Identity` vs. `Monochrome` phosphor modes saved to onboard NVS flash ([vision & face guide](/posts/vision-loop/)).
 - **Automated Servo Calibration:** Automates 12-channel servo zeroing and load-balanced leg alignment in either `floor` or `legs_free` mode, protected by a `25°` tilt abort guard.
 - **Episode Telemetry Inspector:** Joins action receipts, Freestyle metadata, IMU turns, and peak 4th-wire tracking error into one chronological audit view for floor and simulator runs.
-- **Virtual Simulation Manager:** Hosts `simulator.ainek.io` locally, issues Quick Pair links, and supervises headless virtual robots ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).
+- **Virtual Simulation Manager:** Hosts `simulator.ainek.io` locally (preserving explicit LAN and Tailscale bind IPs), routes standalone `@freestyle` and `@body` simulator prompts via `sim_router_v1`, issues Quick Pair links, and supervises opt-in standby or headless virtual robots ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).

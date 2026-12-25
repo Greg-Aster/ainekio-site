@@ -1,7 +1,7 @@
 ---
 title: "Quadruped Robot Control Protocol: Framing, Leases, Watchdogs & 4th-Wire Safety Bounds"
 published: 2026-08-27T09:00:00-07:00
-updated: 2026-12-20
+updated: 2026-12-25
 description: "How protocol-v1 frames binary media and JSON control messages between the host gateway and ESP32-P4 / ESP32-S3 firmware, enforces command leases, orphan-walk shutdown, startup slew limiting, workspace projection, and per-joint stall safety."
 image: "/assets/ainekio/v2/protocol-safety-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -38,7 +38,7 @@ An authenticated WebSocket session carries structured control envelopes alongsid
 | **Named postures & gaits** | Prepared postures (`Stand`, `Sit`, `Rest`, `Lay Down`, `Play Dead`, `Upright`), analytic gaits (`Walk`, `Run`, `Crawl`, `Crab`), and 23 finite gestures (`Wave`, `Bow`, `Stretch`, `Worm`, `Shrug`) |
 | **On-chip neural twist (`50 Hz`)** | Bounded velocity twists (`[-0.22, +0.26] m/s` fore/aft, `±0.08 m/s` strafe, `±1.25 rad/s` yaw) executed on Core 1 by the onboard `MicroDuck` actor with `1.8 s` reverse unsnag ([3-system neural motion](/posts/three-system-neural-architecture/)) |
 | **In-stride gait updates** | Adjusts speed, stride percentage, motion rate, or heading on an active walk while preserving gait phase and the command lease |
-| **Freestyle target programs** | Finite sequences of 12-DOF joint, foot, or body targets with explicit speeds, holds, and 59 LCD expressions tracked closed-loop at `50 Hz` by `NeuralPose` |
+| **Freestyle target programs (`neural_pose_v1`)** | Single-frame Fritsch-Carlson C1 cubic Hermite `pose_program` knot envelopes compiled from `< 2 ms` `PoseManifold` or `freestyle-dsl-v1`, executed closed-loop at `50 Hz` on-chip by `NeuralPose v10` (`walk_nominal_v1` fallback) with 59 LCD expressions |
 | **Face skins & themes (`face_style_v1`)** | Live selection across 5 procedural skins (`visor`, `cyclops`, `retro_oled`, `mecha_slit`, `aperture`), HSV hue (`auto` or `0°–359°`), `Identity`/`Monochrome` tinting, and lock-free NVS flash persistence without disarming servo PWM ([vision & face guide](/posts/vision-loop/)) |
 | **Host neural policy frames (`50 Hz`)** | Streamed 12-joint target offsets from host RL policies, clamped by firmware calibration and Cartesian workspace projection |
 | **Emergency `stop`** | High-priority direct path that preempts queued work, halts active motion immediately, and parks or detaches actuators |

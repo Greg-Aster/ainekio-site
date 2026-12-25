@@ -1,7 +1,7 @@
 ---
 title: "Embodied Robot Integration: Bridging Ainekio OS to the Physical ESP32-P4 Body"
 published: 2026-08-27T08:00:00-07:00
-updated: 2026-12-20
+updated: 2026-12-25
 description: "How the embodied bridge carries camera snapshots, live body stance and 4th-wire telemetry, duplex voice state, and body-contact events into Ainekio OS with zero-pinning auto-following, and dispatches bounded intents back down."
 image: "/assets/ainekio/v2/metahuman-loop-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -36,7 +36,7 @@ Instead of letting a language model poll sensors or stream raw servo angles over
 The bridge links Ainekio OS to the robot's **Host Gateway** ([gateway guide](/posts/gateway-and-simulator/)) over local loopback, home Wi-Fi LAN, an edge `Radxa Dragon Q6A`, an SSH tunnel, or the 24/7 **Body Control Online** relay (`wss://body.ainek.io/environment`):
 
 - **Zero-pinning robot auto-following**: Body Control solely owns robot attachment. Ainekio OS automatically follows whichever physical robot (12-servo V2 "Kanzagroth" or 8-servo V1) or virtual simulator body (`V1`, `V2`, or `V3 "Killdozer"` from [`simulator.ainek.io`](https://simulator.ainek.io/)) is currently active on one stream—with zero bridge restart and a `1,000 ms` base / `2,500 ms` capped reconnect backoff.
-- **Instant operator override**: A top-bar switch in Body Control and [Cockpit HUD](/posts/ainekio-cockpit/) pauses or resumes Ainekio OS control immediately without dropping telemetry or manual teleoperation.
+- **Instant operator override, AI fencing & dormant mute**: A top-bar switch in Body Control and [Cockpit HUD](/posts/ainekio-cockpit/) pauses or resumes Ainekio OS control—or fences off an individual physical or simulated body (`robot_fenced_standalone_control`)—without dropping telemetry or manual teleoperation. Disabling the Embodied Bridge in Ainekio OS enters a clean dormant mute without triggering offline downtime churn.
 
 ## Upward flow: how sensory data enters Ainekio OS
 
@@ -52,12 +52,12 @@ Not every hardware reading should trigger a language-model call. The bridge sepa
 
 ## Downward flow: direct 6-tool dispatch & motion separation
 
-Downward commands enter directly from the 35B Qwen 4 embodied reasoning loop ([Ainekio OS architecture](/posts/ainekio-os/))—with zero `0.8B` GPU pre-router—while keeping three physical motion boundaries separate: (1) `< 2 ms` posture compilation or one-shot CPU `0.8B` `Q8_0` Freestyle choreography, (2) continuous `50 Hz` `NeuralPose` / `MicroDuck` control, and (3) onboard `ESP32-P4` `I²t` winding protection:
+Downward commands enter directly from the `35B` `Qwen4-35B-A3B` embodied reasoning loop ([Ainekio OS architecture](/posts/ainekio-os/))—with zero `0.8B` GPU pre-router and KV-cache-preserving zero-thinking prefill on `body_event` and mid-loop steps—while keeping three physical motion boundaries separate: (1) `< 2 ms` posture or `freestyle-dsl-v1` C1 Hermite spline compilation, (2) on-chip `50 Hz` `NeuralPose v10` and `MicroDuck` execution, and (3) onboard `ESP32-P4` `I²t` winding protection:
 
-1. **Direct 6-tool loop & concurrent emotes**: All turns share six capability-gated tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`). When a spoken reply pairs with a social gesture or LCD expression, the `< 2 ms` posture intent (`orient`, `head_tilt`, `nod`, `wave`, `bow`, `stretch`, `shrug`, or 6-DoF torso offset) fires concurrently without blocking speech.
-2. **Sit-aware postures & free-form Freestyle**: Structured intents preserve a seated or crouched stance rather than forcing a stand-up, while open-ended choreography prompts compile once on CPU (`Qwen3.5-0.8B` `Q8_0` at `:8794/generate`) and stream at `50 Hz` through `NeuralPose`.
+1. **Direct 6-tool loop & ordered speech coarticulation**: All turns share six capability-gated tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`). Ordered speech-motion coarticulation tokens (`UtteranceCoarticulator`) align multi-beat `< 2 ms` posture intents or direct `freestyle-dsl-v1` `dsl` programs across TTS synthesis and multi-chunk playback barriers while sustaining Freestyle facial expressions.
+2. **Sit-aware postures & single-frame `freestyle-dsl-v1` (`pose_program`)**: Structured intents preserve a seated or crouched stance rather than forcing a stand-up, while open-ended choreography prompts compile via `freestyle-dsl-v1` (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M` at `:8794/generate`, or direct `dsl` passthrough) into a single C1 Hermite `pose_program` frame executed at `50 Hz` on-chip by `NeuralPose v10`.
 3. **Closed-loop locomotion & standing-hold stops**: Active walking tasks stream bounded goals to onboard `MicroDuck` with `< 0.30 m` 3D floor-plane `MoGe-2` braking and a `3.5 s` zero-progress stall stop in powered standing hold, reserving full servo PWM release strictly for explicit human requests.
-4. **Two-stage audio & browser echo leases**: Spoken replies route through visible `TTS Output` nodes (`Ainekio OS: Off / Browser / Body Control` → `Body Control: robot speaker / computer`) paired with 59 LCD expressions. Browser Web Audio playback reports half-duplex speech windows (`650 ms` room-reverb guard plus `90 s` self-cleaning gateway leases) so open robot mics ignore browser echo.
+4. **Two-stage audio, `requestId` echo leases & external-speech LCD sync**: Spoken replies route through visible `TTS Output` nodes (`Ainekio OS: Off / Browser / Body Control` → `Body Control: robot speaker / computer`) paired with 59 LCD expressions. Browser and host playback report `requestId`-correlated `playback_state` windows (`650 ms` room-reverb guard plus `90 s` self-cleaning gateway leases) that block open-mic self-echo and animate talking-mouth overlays on the `ESP32-P4` LCD during external speech.
 
 ## Context-grounded body events vs. crash-safe receipts
 

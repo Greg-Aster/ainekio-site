@@ -1,8 +1,8 @@
 ---
 title: 'Ainekio V2 "Kanzagroth": 12-Servo ESP32-P4 Hardware & Wiring Guide'
 published: 2026-09-07T12:00:00-07:00
-updated: 2026-12-08
-description: 'Canonical hardware and wiring guide for Ainekio V2 "Kanzagroth": interactive 3D CAD, 650 g 12-servo closed-loop chassis, Study A four-bar leg geometry, 4th-wire MG90S feedback, ESP32-P4 pinout, and 2S Keeper Bridge power.'
+updated: 2026-12-25
+description: 'Canonical hardware and wiring guide for Ainekio V2 "Kanzagroth": interactive 3D CAD, ~$85–$95 650 g 12-servo closed-loop chassis, Study A four-bar leg geometry, 4th-wire MG90S feedback, ESP32-P4 pinout, and 2S 21700 Keeper Bridge power.'
 image: "/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -23,13 +23,13 @@ reading:
 ---
 import RobotModelViewer from '../../components/RobotModelViewer.svelte'
 
-**Ainekio V2 "Kanzagroth"** (evolved from the original "Berkowitz" floor build) is a `650 g`, twelve-servo, closed-loop quadruped built around the **Waveshare `ESP32-P4-WIFI6`**.
+**Ainekio V2 "Kanzagroth"** (evolved from the original "Berkowitz" floor build) is a `650 g`, `~$85–$95` parts-BOM, twelve-servo closed-loop quadruped built around the **Waveshare `ESP32-P4-WIFI6`** (also supporting `ESP32-P4-WIFI6-DB` `rev >= 3.1` with `ESP32-C5` SDIO Wi-Fi).
 
-Compared to eight-servo V1, V2 adds lateral hip roll (3 DOF per leg), inverted-leverage **Study A** four-bar legs, 4th-wire potentiometer feedback on all twelve servos, on-chip neural walking, and a modular rear `2S` power carrier.
+Compared to eight-servo V1, V2 adds lateral hip roll (3 DOF per leg), inverted-leverage **Study A** four-bar legs, 4th-wire potentiometer feedback on all twelve servos, on-chip `50 Hz` neural walking and posture control, and a rear `2S 21700 (5000 mAh)` power spine.
 
 <figure className="my-6">
-  <img src="/posts/2026-11-23-progress/ainekio-v2-closeup-hero.webp" alt="Close-up studio view of the 650 g crimson-and-black Ainekio V2 prototype showing its head visor, 1.9-inch LCD display, chin camera, and four-bar legs." width="787" height="612" loading="lazy" className="mx-auto rounded-xl" />
-  <figcaption>Physical V2 "Berkowitz" baseline—evolved into <strong>V2 "Kanzagroth"</strong> in the interactive 3D studio below with the Crimson Scout carapace, raised <code>1.9"</code> visor, and Study A legs.</figcaption>
+  <img src="/gallery/v2-kanzagroth-carpet-three-quarter-1600.webp" alt="Physical 650 g Ainekio V2 Kanzagroth standing on living-room carpet with reinforced Study A four-bar legs, crimson faceted head shell, 1.9-inch ST7789 visor LCD, chin camera, and 4th-wire feedback harness." width="1600" height="892" loading="lazy" className="mx-auto rounded-xl" />
+  <figcaption>Physical <strong>Ainekio V2 "Kanzagroth"</strong> on living-room carpet fitted with reinforced Study A four-bar legs, crimson faceted carapace, raised <code>1.9"</code> <code>ST7789</code> visor, lower-jaw <code>OV5647</code> camera, and <code>2S 21700</code> rear power spine.</figcaption>
 </figure>
 
 <RobotModelViewer
@@ -37,7 +37,7 @@ Compared to eight-servo V1, V2 adds lateral hip roll (3 DOF per leg), inverted-l
   initialModel="v2"
   pageGeneration="v2"
   compact={true}
-  caption="Interactive 1:1 CAD studio for Ainekio V2 Kanzagroth. Preview 22 closed-loop microduck-v20-studya-p4 & neural-pose-v9-studya MuJoCo rollouts, or toggle Explode and X-Ray to inspect the Study A four-bar legs, ESP32-P4 deck, 4th-wire mux, and rear 2S power carrier."
+  caption="Interactive 1:1 CAD studio for Ainekio V2 Kanzagroth. Preview 22 closed-loop microduck-v20-studya-p4 & on-chip NeuralPose v10 MuJoCo rollouts, or toggle Explode and X-Ray to inspect the Study A four-bar legs, ESP32-P4 deck, 4th-wire mux, and rear 2S 21700 power spine."
 />
 
 ![Ainekio V2 Assembly Reference](/gallery/diagram-assembly-reference-960.webp)
@@ -46,18 +46,18 @@ Compared to eight-servo V1, V2 adds lateral hip roll (3 DOF per leg), inverted-l
 
 | Parameter | V2 "Kanzagroth" Specification |
 | --- | --- |
-| **Assembled mass** | `650 g` complete with 12 servos, shell, LCD, camera, and `2S` battery |
+| **Assembled mass & BOM** | `650 g` complete (`~$85–$95` parts BOM including 12 servos, controller, LCD, camera, printed parts, and `2S 21700` pack) |
 | **Neutral envelope** | `237.6 × 141.5 × 125.9 mm` (`L × W × H`) |
 | **Degrees of freedom** | 12 actuated joints (3 per leg: shoulder roll, upper-carrier pitch, knee crank) |
 | **Study A leg linkage** | `28 mm` upper carrier, `16 mm` input crank, `31 mm` coupler rod, `37 mm` pickup radius, `55 mm` shin (`2.31:1` knee reduction) |
 | **Actuators** | 12× `MG90S` metal-gear micro servos modified with a 4th potentiometer feedback wire |
 | **PWM driver** | `PCA9685` 16-channel 12-bit I2C driver (`50 Hz`, staggered phases, selective per-channel cutoff) |
-| **Position feedback** | `CD74HC4067` 16-channel analog mux (`C4–C15` → `GPIO49` / `ADC2_CH0`, select `S0–S3` on `GPIO27–30`) with One-Euro filtering and [per-joint thermal jam fuse](/posts/jam-protection-and-thermal-safety/) |
-| **Main controller** | `Waveshare ESP32-P4-WIFI6` (dual-core `360 MHz` RISC-V, `32 MB` PSRAM/flash, `ESP32-C6` Wi-Fi 6) running `50 Hz` on-chip neural walking inside the `128 KB` L2 cache |
+| **Position feedback** | `CD74HC4067` 16-channel analog mux (`C4–C15` → `GPIO49` / `ADC2_CH0`, select `S0–S3` on `GPIO27–30`) with One-Euro filtering, calibrated-range walk gating, mid-gait pickup wrench detection, and [per-joint thermal jam fuse](/posts/jam-protection-and-thermal-safety/) |
+| **Main controller** | `Waveshare ESP32-P4-WIFI6` (`ESP32-C6`) or `ESP32-P4-WIFI6-DB` (`rev >= 3.1` + `ESP32-C5` streaming SDIO), dual-core `360 MHz` RISC-V (`32 MB` PSRAM/flash) running `50 Hz` `MicroDuck` (`128 KB` L2 cache) and `50 Hz` `NeuralPose v10` (`838.5 KiB` `int8` PSRAM, PIE SIMD) on Core 1 |
 | **IMU** | `LSM6DS3` 6-axis accelerometer/gyroscope (`208 Hz` attitude filter) |
-| **Face & camera** | `1.9"` `ST7789` IPS LCD (`320 × 170`, 59 animated expressions) + chin-mounted `OV5647` MIPI-CSI camera |
+| **Face & camera** | `1.9"` `ST7789` IPS LCD (`320 × 170`, shared 5-skin procedural face engine across 59 expressions) + chin-mounted `OV5647` MIPI-CSI camera (with calibrated chin lever-arm offset) |
 | **Audio** | Onboard `ES8311` codec, `NS4150B` amp, mic, `20 × 30 mm` `2 W` speaker, on-chip wake-word + VAD |
-| **Power & Keeper Bridge** | `2S` (`7.4 V` nom / `8.4 V` max) Li-ion pack, `Mini560` `5 V / 5 A` buck, `HiLetgo 2S` USB-C charger |
+| **Power & Keeper Bridge** | `2S 21700 (5000 mAh)` (`7.4 V` nom / `8.4 V` max) Li-ion power spine, `Mini560` `5 V / 5 A` buck, `HiLetgo 2S` USB-C charger |
 
 ## Study A (`28/16/31/37 mm`) four-bar legs
 
@@ -102,7 +102,7 @@ This feedback loop powers real shaft-angle verification, automated servo calibra
 
 Early prototypes tested bulky external USB-PD power banks; both were dropped to hold total robot weight to `650 g`. V2 integrates power and PCB retention into a rear **Wireless Keeper Bridge**:
 
-1. **Battery pack:** Compact `2S` (`7.4 V` nom / `8.4 V` max) Li-ion pack seated in the lower rear cradle.
+1. **Battery pack:** `2S 21700 (5000 mAh)` (`7.4 V` nom / `8.4 V` max) Li-ion power spine seated in the lower rear cradle.
 2. **Regulation:** `Mini560` `5 V / 5 A` buck converter sustaining twelve-servo standing and walking loads.
 3. **USB-C charging & PCB clips:** `HiLetgo 2S` USB-C boost charger plus printed snap-in clips retaining the `ESP32-P4`, `PCA9685`, charger, and IMU carrier during dynamic walking.
 

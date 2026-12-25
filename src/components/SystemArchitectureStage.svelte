@@ -112,10 +112,10 @@ const SCENARIOS: readonly ScenarioSpec[] = [
         face: 'surprised',
       },
       {
-        layer: 'HOME PC BRIDGE',
+        layer: 'ON THE ROBOT',
         title: 'Shift weight to free carpet drag',
         detail:
-          'For minor carpet snags, the posture loop shifts weight onto three legs and lifts the caught paw cleanly.',
+          'For minor carpet snags, on-chip 50 Hz NeuralPose v10 shifts weight onto three legs and lifts the caught paw cleanly.',
         face: 'thinking',
       },
       {

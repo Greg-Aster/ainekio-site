@@ -1,7 +1,7 @@
 ---
 title: 'Ainekio V3 "Killdozer": DS3225 PRO Quadruped & Onboard Linux SBC Guide'
 published: 2026-11-13
-updated: 2026-11-30
+updated: 2026-12-25
 description: 'Canonical CAD, electronics, leg-kinematics, and simulator reference for Ainekio V3 "Killdozer": 12× DS3225 PRO HV servos, Option A-1 self-leveling crawler feet, panoramic Cyclops display, and onboard Radxa Dragon Q6A + ESP32-P4.'
 image: "/posts/ainekio-v3/v3-armored-three-quarter.webp"
 authorName: "Greg the Mechanic"
@@ -22,7 +22,7 @@ reading:
 import RobotModelViewer from '../../components/RobotModelViewer.svelte'
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
-**Ainekio V3 "Killdozer"** is our heavy-duty quadruped platform—currently verified in CAD, compiled `ESP32-P4` firmware, and live physics simulation on [simulator.ainek.io](https://simulator.ainek.io/#model=v3) while physical 3D printing is pending.
+**Ainekio V3 "Killdozer"** is our heavy-duty quadruped platform—currently verified in CAD, compiled `ESP32-P4` firmware, and live physics simulation on [simulator.ainek.io](https://simulator.ainek.io/#model=v3) with initial test STLs exported while full physical 3D printing is queued.
 
 Walking the `650 g` micro-servo [V2 "Kanzagroth"](/posts/ainekio-v2/) exposed two physical limits of hobby micro servos:
 
@@ -64,14 +64,14 @@ V3's hull is consolidated for standard FDM 3D printers, inside-out `M3` fastenin
 
 | Parameter | Ainekio V3 "Killdozer" Specification |
 | :--- | :--- |
-| **Status** | Printable CAD, compiled `ESP32-P4` firmware, and trained RL live in simulator; physical print pending |
+| **Status** | Printable CAD (initial test STLs exported), compiled `ESP32-P4` firmware, and trained RL live in simulator; full print queued |
 | **Estimated mass** | `~2.97 kg` assembled |
 | **Standing envelope** | `406.4 × 236.5 × 385.6 mm` (`L × W × H`) · `181 mm` shoulder height · `125 mm` belly clearance |
 | **Wheelbase × track** | `219.5 × 190.7 mm` |
 | **Actuators** | 12× `DS3225 PRO` HV coreless servos (`270°` on direct `2S` `7.4 V`, `35 kg·cm` stall, `800 deg/s`, `25T` aluminum clamping horns) |
 | **Leg & ankle linkage** | `Option A-1` four-bar (`54 / 22 / 46 / 56 / 135 mm`, `-35°` bellcrank) + 1:1 double-parallelogram self-leveling crawler ankle (`±27.5°`, `≤ 0.27°` error), PETG spiral knee spring, and `22 N` servo-saver rod |
 | **Chassis & service access** | Continuous sealed belly tub, `40°` sloped rear undertray, `F688ZZ`/`683ZZ` bearings, `Clip 26` leaf-spring latch, `72 mm` rear piano hinge (`Ø2.0 mm` stainless pin), 46-piece `M3` rear subframe |
-| **Face & cameras** | Recessed `2.8"` `MSP2807` (`ILI9341` `320×240` SPI TFT) running procedural `face_cyclops.c` + dual brow `Arducam B0066` (`OV5647` CSI) pods |
+| **Face & cameras** | Recessed `2.8"` `MSP2807` (`ILI9341` `320×240` SPI TFT) running the shared 5-skin procedural C/WASM face engine (`cyclops` default across 59 expressions) + dual brow `Arducam B0066` (`OV5647` CSI) pods |
 | **Onboard compute** | Stacked `Radxa Dragon Q6A` Linux SBC (`+ Armor 7056A` heatsink) + `Waveshare ESP32-P4-WIFI6` + `CD74HC4067` mux + `GY-LSM6DS3` IMU |
 | **Power & charging** | Belly `4× 21700` (`2S2P`, direct `7.4 V` servo rail) + `14 AWG` copper-busbar `PCA9685` + `Mini560` `5 V` logic buck + rear `HiLetgo 2S` USB-C charger |
 | **Simulated RL policies** | `v3-microduck-p4` (`66.9 KB`, `0.31 m/s` trot, `40 mm` lift) & `neural_pose_v3` postures (`8/8` scenarios passed) |
@@ -119,7 +119,7 @@ Early drafts placed an exposed `5.0"` glass tablet on the nose, directly in the 
   <figcaption>Front vault and leg detail: recessed <code>2.8"</code> display behind a 4-bolt bezel and ROPS bull-bar, brow camera pods, LED worklights, and chin tow shackle.</figcaption>
 </figure>
 
-- **Recessed `2.8"` Cyclops display (`face_cyclops.c`):** Seats an `MSP2807` (`ILI9341` SPI TFT) behind a 4-bolt widescreen bezel wired to the `ESP32-P4` SPI bus (`SCK 20`, `SDI 21`, `CS 22`, `DC 23`, `RESET 26`). Firmware procedurally renders the glowing iris ring, 24 aperture ticks, eyelid shutters, and flanking arcs immediately at boot—even before Linux finishes starting.
+- **Recessed `2.8"` Cyclops display (shared 5-skin procedural face engine):** Seats an `MSP2807` (`ILI9341` SPI TFT) behind a 4-bolt widescreen bezel wired to the `ESP32-P4` SPI bus (`SCK 20`, `SDI 21`, `CS 22`, `DC 23`, `RESET 26`). Firmware runs the shared zero-heap 5-skin C/WASM procedural renderer (`cyclops`, `visor`, `retro_oled`, `mecha_slit`, `aperture` with NVS-saved HSV and monochrome phosphor themes)—drawing the glowing iris ring, 24 aperture ticks, eyelid shutters, and flanking arcs immediately at boot before Linux finishes starting ([vision & face guide](/posts/vision-loop/)).
 - **Brow cameras & lighting:** Symmetric upper brow pods house the `Arducam B0066` (`OV5647` CSI) camera above dual main worklight pods, lower foglight pods, and a chin skid with a curved D-ring tow shackle.
 
 <figure className="my-6">
