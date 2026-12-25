@@ -3419,12 +3419,12 @@ onDestroy(() => {
   }
 
   .rv-touch-toggle:hover {
-    border-color: rgb(56 189 248 / 0.55);
+    border-color: color-mix(in srgb, var(--primary, #22d3ee) 55%, transparent);
     color: #fff;
   }
 
   .rv-touch-toggle:focus-visible {
-    outline: 2px solid var(--primary, #38bdf8);
+    outline: 2px solid var(--primary, #22d3ee);
     outline-offset: 2px;
   }
 
@@ -3432,9 +3432,9 @@ onDestroy(() => {
     min-height: 2.35rem;
     padding: 0 0.65rem;
     font-size: 0.74rem;
-    background: rgb(56 189 248 / 0.22);
-    border-color: rgb(56 189 248 / 0.72);
-    color: #e0f2fe;
+    background: color-mix(in srgb, var(--primary, #22d3ee) 22%, rgb(6 11 15 / 0.88));
+    border-color: color-mix(in srgb, var(--primary, #22d3ee) 72%, transparent);
+    color: #f8fafc;
   }
 
   .rv-canvas:active {
@@ -3550,8 +3550,8 @@ onDestroy(() => {
     width: 1.05rem;
     height: 1.05rem;
     border-radius: 999px;
-    border: 2px solid rgb(56 189 248 / 0.25);
-    border-top-color: #38bdf8;
+    border: 2px solid color-mix(in srgb, var(--primary, #22d3ee) 25%, transparent);
+    border-top-color: var(--primary, #22d3ee);
     animation: rv-spin 0.75s linear infinite;
     flex-shrink: 0;
   }
@@ -3594,7 +3594,7 @@ onDestroy(() => {
     font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: #38bdf8;
+    color: var(--primary, #22d3ee);
   }
 
   .rv-md-title {
@@ -3655,9 +3655,9 @@ onDestroy(() => {
 
   .rv-md-lineup-target button.is-active,
   .rv-md-speed-chip.is-active {
-    color: #061015;
-    background: #38bdf8;
-    border-color: #38bdf8;
+    color: #031217;
+    background: var(--primary, #22d3ee);
+    border-color: var(--primary, #22d3ee);
   }
 
   .rv-md-transport {
@@ -3724,7 +3724,7 @@ onDestroy(() => {
   .rv-md-scrubber {
     flex: 1;
     min-width: 0;
-    accent-color: #38bdf8;
+    accent-color: var(--primary, #22d3ee);
     height: 4px;
     cursor: pointer;
   }
@@ -3773,9 +3773,9 @@ onDestroy(() => {
   }
 
   .rv-md-tabs button.is-active {
-    color: #7dd3fc;
-    background: rgb(56 189 248 / 0.14);
-    border-color: rgb(56 189 248 / 0.45);
+    color: var(--primary, #22d3ee);
+    background: color-mix(in srgb, var(--primary, #22d3ee) 14%, transparent);
+    border-color: color-mix(in srgb, var(--primary, #22d3ee) 45%, transparent);
   }
 
   .rv-md-search {
@@ -3786,11 +3786,13 @@ onDestroy(() => {
     color: #f1f5f9;
     background: #050b0f;
     border: 1px solid rgb(255 255 255 / 0.13);
-    outline: none;
   }
 
-  .rv-md-search:focus {
-    border-color: #38bdf8;
+  .rv-md-search:focus,
+  .rv-md-search:focus-visible {
+    border-color: var(--primary, #22d3ee);
+    outline: 2px solid var(--primary, #22d3ee);
+    outline-offset: 1px;
   }
 
   .rv-md-list {
@@ -3839,8 +3841,8 @@ onDestroy(() => {
   }
 
   .rv-clip-btn:hover {
-    background: rgb(56 189 248 / 0.1);
-    border-color: rgb(56 189 248 / 0.42);
+    background: color-mix(in srgb, var(--primary, #22d3ee) 10%, transparent);
+    border-color: color-mix(in srgb, var(--primary, #22d3ee) 42%, transparent);
   }
 
   .rv-clip-btn.is-selected {
@@ -3894,7 +3896,7 @@ onDestroy(() => {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #64748b;
+    color: var(--text-color-muted, #94a3b8);
   }
 
   .rv-spec-val {
@@ -3914,7 +3916,7 @@ onDestroy(() => {
 
   .rv-links a,
   .rv-link-btn {
-    color: #38bdf8;
+    color: var(--primary, #22d3ee);
     text-decoration: none;
     white-space: nowrap;
     background: transparent;
@@ -3922,6 +3924,23 @@ onDestroy(() => {
     padding: 0;
     font: inherit;
     cursor: pointer;
+  }
+
+  .rv-segmented button:focus-visible,
+  .rv-motion-toggle:focus-visible,
+  .rv-md-close:focus-visible,
+  .rv-md-lineup-target button:focus-visible,
+  .rv-md-speed-chip:focus-visible,
+  .rv-md-play-btn:focus-visible,
+  .rv-md-util-btn:focus-visible,
+  .rv-md-tabs button:focus-visible,
+  .rv-clip-btn:focus-visible,
+  .rv-links a:focus-visible,
+  .rv-link-btn:focus-visible,
+  .rv-explode-slider input[type='range']:focus-visible,
+  .rv-md-scrubber:focus-visible {
+    outline: 2px solid var(--primary, #22d3ee);
+    outline-offset: 2px;
   }
 
   .rv-links a:hover,
@@ -3955,6 +3974,27 @@ onDestroy(() => {
     }
   }
 
+  @media (max-width: 767px), (pointer: coarse) {
+    .rv-segmented button,
+    .rv-motion-toggle,
+    .rv-touch-toggle,
+    .rv-touch-toggle.is-active,
+    .rv-md-play-btn,
+    .rv-md-util-btn,
+    .rv-md-tabs button,
+    .rv-md-speed-chip,
+    .rv-md-lineup-target button,
+    .rv-clip-btn,
+    .rv-md-search {
+      min-height: 44px;
+    }
+    .rv-icon-btn,
+    .rv-md-close {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
   @media (max-width: 680px) {
     .rv-topbar {
       padding: 0.6rem 0.75rem;
@@ -3970,15 +4010,15 @@ onDestroy(() => {
       grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
     }
     .rv-segmented button {
-      min-height: 2.05rem;
+      min-height: 44px;
       padding: 0.25rem 0.2rem;
       font-size: 0.7rem;
       text-align: center;
       white-space: nowrap;
     }
     .rv-motion-toggle {
-      height: 2.2rem;
-      padding: 0 0.58rem;
+      min-height: 44px;
+      padding: 0 0.7rem;
     }
     .rv-motion-label {
       display: none;
@@ -3998,16 +4038,17 @@ onDestroy(() => {
     .rv-touch-toggle {
       bottom: 0.45rem;
       left: 0.45rem;
+      min-height: 44px;
     }
     .rv-touch-toggle.is-active {
-      min-height: 2.45rem;
-      padding: 0 0.55rem;
+      min-height: 44px;
+      padding: 0 0.65rem;
       gap: 0.32rem;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
     }
     .rv-icon-btn {
-      width: 2.05rem;
-      height: 2.05rem;
+      width: 44px;
+      height: 44px;
     }
     .rv-zoom-btn {
       display: none;
@@ -4019,7 +4060,7 @@ onDestroy(() => {
     .rv-md-util-btn,
     .rv-md-tabs button,
     .rv-md-speed-chip {
-      min-height: 2.1rem;
+      min-height: 44px;
     }
   }
 </style>

@@ -1220,6 +1220,15 @@ const subsystemIndex = [
     }
   }
 
+  @media (max-width: 767px), (pointer: coarse) {
+    .home-primary-link,
+    .home-secondary-link,
+    .proof-jump,
+    .bench-telemetry {
+      min-height: 44px;
+    }
+  }
+
   @media (max-width: 680px) {
     .hero-proof-strip {
       grid-template-columns: auto minmax(0, 1fr);

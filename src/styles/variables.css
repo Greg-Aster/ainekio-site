@@ -1,5 +1,6 @@
 /* utils */
 :root {
+  --hue: 190;
   --radius-large: 1rem;
   --content-delay: 150ms;
 }

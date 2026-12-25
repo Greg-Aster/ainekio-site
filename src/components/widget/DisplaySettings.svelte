@@ -167,6 +167,13 @@ $: if (mounted && (hue || hue === 0)) {
     border-color: var(--hairline-accent);
   }
 
+  .accent-reset:focus-visible,
+  .preset-chip:focus-visible,
+  .accent-slider-wrap input[type="range"]:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   .accent-reset.is-hidden {
     opacity: 0;
     pointer-events: none;
@@ -286,8 +293,8 @@ $: if (mounted && (hue || hue === 0)) {
     }
 
     .accent-reset {
-      min-height: 38px;
-      padding: 0.25rem 0.6rem;
+      min-height: 44px;
+      padding: 0.25rem 0.65rem;
     }
   }
 </style>

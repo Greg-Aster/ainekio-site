@@ -299,6 +299,11 @@ function isLinkActive(link: NavBarLink): boolean {
     opacity: 0.96;
   }
 
+  .dock-brand:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   .dock-wordmark {
     font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.92rem;
@@ -337,11 +342,16 @@ function isLinkActive(link: NavBarLink): boolean {
       box-shadow 150ms ease;
   }
 
-  .dock-nav-link:hover,
+  .dock-nav-link:hover {
+    color: #f1f5f9;
+    background: rgb(255 255 255 / 0.05);
+  }
+
   .dock-nav-link:focus-visible {
     color: #f1f5f9;
     background: rgb(255 255 255 / 0.05);
-    outline: none;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   .dock-nav-link.is-active {
@@ -383,11 +393,16 @@ function isLinkActive(link: NavBarLink): boolean {
       background-color 140ms ease;
   }
 
-  .dock-dropdown-link:hover,
+  .dock-dropdown-link:hover {
+    color: #f8fafc;
+    background: rgb(255 255 255 / 0.07);
+  }
+
   .dock-dropdown-link:focus-visible {
     color: #f8fafc;
     background: rgb(255 255 255 / 0.07);
-    outline: none;
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
   .dock-dropdown-link.is-active {
@@ -428,11 +443,16 @@ function isLinkActive(link: NavBarLink): boolean {
       transform 120ms ease;
   }
 
-  .dock-icon-btn:hover,
+  .dock-icon-btn:hover {
+    color: var(--primary);
+    background: rgb(255 255 255 / 0.06);
+  }
+
   .dock-icon-btn:focus-visible {
     color: var(--primary);
     background: rgb(255 255 255 / 0.06);
-    outline: none;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   .dock-icon-btn:active {

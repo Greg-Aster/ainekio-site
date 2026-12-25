@@ -174,16 +174,21 @@ const isLinkActive = (link: NavBarLink) =>
   }
 
   .mobile-nav-link.is-child {
-    min-height: 2.5rem;
+    min-height: 44px;
     font-size: 0.85rem;
     font-weight: 500;
   }
 
-  .mobile-nav-link:hover,
+  .mobile-nav-link:hover {
+    color: #f8fafc;
+    background: rgb(255 255 255 / 0.06);
+  }
+
   .mobile-nav-link:focus-visible {
     color: #f8fafc;
     background: rgb(255 255 255 / 0.06);
-    outline: none;
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
   .mobile-nav-link.is-active {

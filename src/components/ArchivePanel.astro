@@ -396,7 +396,10 @@ const dateFormat = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
     font-size: 0.68rem;
-    opacity: 0.7;
+    color: var(--text-color-muted);
+  }
+  .quick-tab.is-active .tab-count {
+    color: var(--primary);
   }
 
   .lineage-key {
@@ -575,6 +578,16 @@ const dateFormat = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',
     .library-query { grid-column: span 2; }
     .library-list article { grid-template-columns: 9.5rem minmax(0, 1fr); }
     .library-item-side { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    .quick-tab,
+    select,
+    input,
+    .library-buttons,
+    .library-buttons button {
+      min-height: 44px;
+    }
   }
 
   @media (max-width: 640px) {

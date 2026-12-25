@@ -336,6 +336,17 @@ let isVisible = true
 let faceStartMs = 0
 let lastPaintMs = -1000
 let reducedMotion = false
+let reducedMotionMql: MediaQueryList | null = null
+
+function handleReducedMotionChange(e: MediaQueryListEvent) {
+  reducedMotion = e.matches
+  if (reducedMotion) {
+    stopLoop()
+    paintOnce(0)
+  } else {
+    startLoop()
+  }
+}
 
 $: currentScenario =
   SCENARIOS.find(s => s.id === activeScenarioId) ?? SCENARIOS[0]
@@ -449,8 +460,10 @@ function stopLoop() {
 
 onMount(() => {
   if (!canvasEl) return
-  reducedMotion =
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  reducedMotionMql =
+    window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+  reducedMotion = reducedMotionMql?.matches ?? false
+  reducedMotionMql?.addEventListener('change', handleReducedMotionChange)
   faceStartMs = performance.now()
   renderer = createRobotFacePreview(canvasEl, () => {
     paintOnce(nowElapsed())
@@ -474,6 +487,8 @@ onMount(() => {
 
 onDestroy(() => {
   stopLoop()
+  reducedMotionMql?.removeEventListener('change', handleReducedMotionChange)
+  reducedMotionMql = null
   observer?.disconnect()
   observer = null
   renderer = null
@@ -1062,7 +1077,7 @@ onDestroy(() => {
     border-color: var(--hairline-accent);
     background: color-mix(in srgb, var(--primary) 10%, transparent);
   }
-  .cat-count { opacity: 0.7; }
+  .cat-count { color: inherit; }
 
   .face-catalog {
     display: flex;
@@ -1125,6 +1140,20 @@ onDestroy(() => {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
+  @media (max-width: 767px), (pointer: coarse) {
+    .step-next-btn,
+    .scenario-tab,
+    .loop-step,
+    .disp-btn,
+    .hue-btn,
+    .scope-btn,
+    .talk-btn,
+    .cat-tab,
+    .face-chip {
+      min-height: 44px;
+    }
+  }
+
   @media (max-width: 640px) {
     .arch-stage {
       gap: 1rem;
@@ -1135,7 +1164,7 @@ onDestroy(() => {
       padding: 0.875rem;
     }
     .step-next-btn {
-      min-height: 40px;
+      min-height: 44px;
       padding: 0.3rem 0.7rem;
     }
     .scenario-tabs {
@@ -1157,14 +1186,14 @@ onDestroy(() => {
     .skin-row::-webkit-scrollbar { display: none; }
     .disp-btn {
       flex-shrink: 0;
-      min-height: 40px;
+      min-height: 44px;
       padding: 0.35rem 0.7rem;
     }
     .hue-btn,
     .scope-btn,
     .talk-btn {
-      min-height: 36px;
-      padding: 0.25rem 0.55rem;
+      min-height: 44px;
+      padding: 0.25rem 0.6rem;
     }
     .cat-tabs {
       flex-wrap: nowrap;
@@ -1177,7 +1206,7 @@ onDestroy(() => {
     .cat-tab {
       flex-shrink: 0;
       white-space: nowrap;
-      min-height: 38px;
+      min-height: 44px;
     }
     .face-catalog {
       flex-wrap: nowrap;
@@ -1190,7 +1219,7 @@ onDestroy(() => {
     .face-chip {
       flex-shrink: 0;
       white-space: nowrap;
-      min-height: 38px;
+      min-height: 44px;
     }
   }
 </style>

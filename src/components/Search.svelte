@@ -305,11 +305,16 @@ onMount(() => {
   }
 
   .search-trigger:hover,
-  .search-trigger:focus-visible,
   .search-trigger.is-open {
     color: var(--primary);
     background: rgb(255 255 255 / 0.06);
-    outline: none;
+  }
+
+  .search-trigger:focus-visible {
+    color: var(--primary);
+    background: rgb(255 255 255 / 0.06);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   .search-trigger:active {
@@ -338,14 +343,16 @@ onMount(() => {
   }
 
   .search-input-shell:focus-within {
-    border-color: var(--hairline-accent, var(--primary));
+    border-color: var(--primary);
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
   }
 
   .search-input-shell :global(.search-input-icon) {
     position: absolute;
     left: 0.7rem;
     pointer-events: none;
-    color: rgb(148 163 184 / 0.7);
+    color: var(--text-color-muted, #94a3b8);
   }
 
   .search-input {
@@ -360,7 +367,8 @@ onMount(() => {
   }
 
   .search-input::placeholder {
-    color: rgb(148 163 184 / 0.62);
+    color: var(--text-color-muted, #94a3b8);
+    opacity: 1;
   }
 
   .search-clear {
@@ -372,7 +380,7 @@ onMount(() => {
     width: 1.65rem;
     height: 1.65rem;
     border-radius: 3px;
-    color: rgb(148 163 184 / 0.75);
+    color: var(--text-color-muted, #94a3b8);
     background: transparent;
     border: 0;
     cursor: pointer;
@@ -383,10 +391,16 @@ onMount(() => {
     background: rgb(255 255 255 / 0.07);
   }
 
+  .search-clear:focus-visible,
+  .search-result:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   .search-hint {
     padding: 0.55rem 0.45rem 0.15rem;
     font-size: 0.75rem;
-    color: rgb(148 163 184 / 0.7);
+    color: var(--text-color-muted, #94a3b8);
   }
 
   .search-result {
@@ -420,5 +434,19 @@ onMount(() => {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    .search-trigger {
+      width: 44px;
+      height: 44px;
+    }
+    .search-clear {
+      width: 44px;
+      height: 44px;
+      right: 0.1rem;
+    }
+    .search-input-shell {
+      height: 44px;
+    }
   }
 </style>
