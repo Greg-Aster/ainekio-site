@@ -3,7 +3,6 @@ import { getCollection, getEntry } from 'astro:content'
 import { getReading, topics, validateReadingPaths } from '../lib/reading'
 import { galleryItems } from '../lib/video-catalog'
 import { url } from '../utils/url-utils'
-import GalleryMediaRail from './GalleryMediaRail.astro'
 import GalleryVideo from './GalleryVideo.astro'
 import RobotModelViewer from './RobotModelViewer.svelte'
 import SystemArchitectureStage from './SystemArchitectureStage.svelte'
@@ -69,11 +68,25 @@ const mindChapters = [
   },
 ]
 
-const featuredVideos = [
-  'v2-dmv-unscripted-motion-test',
-  'v2-unscripted-motion-test',
-  'v2-shake-and-greet-test',
-  'floor-test',
+const nativeActionVideos = [
+  {
+    id: 'ainekio-v2-neural-walk-first-run',
+    badge: 'Physical V2 · Native MP4',
+    title: 'First Real-World Neural Walk on Carpet',
+    src: '/gallery/ainekio-v2-neural-walk-first-run.mp4',
+    poster: '/gallery/ainekio-v2-neural-walk-first-run-poster.webp',
+    width: 1280,
+    height: 720,
+  },
+  {
+    id: 'v2-jam-protection-test',
+    badge: 'Physical V2 · Native MP4',
+    title: 'Boot, Greeting & 4th-Wire Servo Jam Reflex',
+    src: '/gallery/v2-jam-protection-test.mp4',
+    poster: '/gallery/v2-jam-protection-test-poster.webp',
+    width: 960,
+    height: 540,
+  },
 ]
 
 const generationCards = [
@@ -81,9 +94,14 @@ const generationCards = [
     id: 'v1',
     code: 'V1 · ~380 G · 8-SERVO BASELINE',
     title: 'Ainekio V1',
-    image: '/posts/ainekio-v1/v1-cad-three-quarter.webp',
+    image: '/gallery/ainekio-v1-physical-960.webp',
+    srcset: [
+      { src: '/gallery/ainekio-v1-physical-480.webp', width: 480 },
+      { src: '/gallery/ainekio-v1-physical-960.webp', width: 960 },
+      { src: '/gallery/ainekio-v1-physical-1200.webp', width: 1200 },
+    ],
     imageAlt:
-      '3D render of Ainekio V1 showing its compact cobalt-blue legs and glowing OLED eyes.',
+      'Physical 3D-printed Ainekio V1 eight-servo quadruped standing on carpet with cobalt-blue legs and glowing OLED eyes.',
     description:
       'Compact sub-$100 8-servo baseline testing clock-spring leg routing, OLED expressions, and 3-wire/4-wire neural walking.',
     href: '/posts/ainekio-v1/',
@@ -93,11 +111,23 @@ const generationCards = [
     id: 'v2',
     code: 'V2 · 650 G · ACTIVE FLOOR BUILD',
     title: 'Ainekio V2 "Kanzagroth"',
-    image: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
+    image: '/gallery/v2-kanzagroth-carpet-three-quarter-960.webp',
+    srcset: [
+      {
+        src: '/gallery/v2-kanzagroth-carpet-three-quarter-480.webp',
+        width: 480,
+      },
+      {
+        src: '/gallery/v2-kanzagroth-carpet-three-quarter-960.webp',
+        width: 960,
+      },
+      {
+        src: '/gallery/v2-kanzagroth-carpet-three-quarter-1600.webp',
+        width: 1600,
+      },
+    ],
     imageAlt:
-      '3D render of Ainekio V2 Kanzagroth in its crimson and graphite shell with a front face screen.',
-    physicalThumb: '/gallery/ainekio-v2-physical-three-quarter-480.webp',
-    physicalLabel: 'PHYSICAL BUILD',
+      'Physical 3D-printed Ainekio V2 Kanzagroth standing on carpet in its crimson shell with Study A four-bar legs and glowing visor.',
     description:
       'Active physical 12-servo ESP32-P4 testbed walking on carpet with 4th-wire feedback, 2S 21700 power spine, chin camera, duplex voice loop, and 5-skin visor.',
     href: '/posts/ainekio-v2/',
@@ -264,26 +294,30 @@ const subsystemIndex = [
       {generationCards.map(gen => (
         <article class:list={['gen-plate', `is-${gen.id}`]}>
           <div class="gen-plate-surface">
-            <a class="gen-thumb" href={url(gen.href)} tabindex="-1" aria-hidden="true">
-              <img class="gen-main-img" src={url(gen.image)} alt={gen.imageAlt} loading="lazy" decoding="async" />
+            <div class="gen-thumb">
+              <img
+                class="gen-main-img"
+                src={url(gen.image)}
+                srcset={gen.srcset
+                  ?.map(v => `${url(v.src)} ${v.width}w`)
+                  .join(', ')}
+                sizes={gen.srcset ? '(max-width: 980px) 100vw, 460px' : undefined}
+                alt={gen.imageAlt}
+                loading="lazy"
+                decoding="async"
+              />
               <span class="gen-plate-stamp">
                 <span class:list={['lineage-key', `is-${gen.id}`]} aria-hidden="true"></span>
                 {gen.code}
               </span>
-              {gen.physicalThumb && (
-                <span class="gen-physical-inset">
-                  <img src={url(gen.physicalThumb)} alt="" width="96" height="72" loading="lazy" decoding="async" />
-                  <span>{gen.physicalLabel}</span>
-                </span>
-              )}
-            </a>
+            </div>
             <div class="gen-body">
-              <h3><a href={url(gen.href)}>{gen.title}</a></h3>
+              <h3><a class="gen-card-link" href={url(gen.href)}>{gen.title}</a></h3>
               <p>{gen.description}</p>
-              <a class="gen-link" href={url(gen.href)}>
+              <span class="gen-link" aria-hidden="true">
                 <span>{gen.linkLabel}</span>
-                <span aria-hidden="true">→</span>
-              </a>
+                <span>→</span>
+              </span>
             </div>
           </div>
         </article>
@@ -384,19 +418,45 @@ const subsystemIndex = [
   </section>
 
   <!-- 04 / IN ACTION -->
-  <div class="home-section">
+  <section id="home-media" class="home-section" aria-labelledby="home-media-title">
     <div class="section-rule-bar">
       <span class="section-index">04 <span aria-hidden="true">/</span> IN ACTION</span>
       <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
     </div>
-    <GalleryMediaRail id="home-media" title="Real hardware & simulator" fit>
-      {featuredVideos.map(id => <li><GalleryVideo id={id} /></li>)}
-    </GalleryMediaRail>
-    <div class="media-links">
-      <a class="section-link" href={url('/gallery/#photos')}>Hardware photos →</a>
-      <a class="section-link" href={url('/gallery/#design')}>Simulator capture →</a>
+    <h2 id="home-media-title" class="section-heading">Real hardware &amp; simulator</h2>
+
+    <div class="action-grid">
+      {nativeActionVideos.map(clip => (
+        <figure class="action-card">
+          <div class="action-video-wrap">
+            <video
+              class="action-video"
+              preload="none"
+              playsinline
+              controls
+              poster={url(clip.poster)}
+              src={url(clip.src)}
+              width={clip.width}
+              height={clip.height}
+              aria-label={clip.title}
+            ></video>
+          </div>
+          <figcaption class="action-meta">
+            <span class="action-badge">{clip.badge}</span>
+            <span class="action-title">{clip.title}</span>
+          </figcaption>
+        </figure>
+      ))}
+
+      <div class="action-youtube-item">
+        <GalleryVideo
+          id="v2-dmv-unscripted-motion-test"
+          badge="Unscripted Voice + Motion · Audio"
+          displayTitle="Unscripted DMV Roleplay & Freestyle Motion"
+        />
+      </div>
     </div>
-  </div>
+  </section>
 
   <!-- 05 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
   <section class="home-section" aria-labelledby="home-updates-title">
@@ -429,6 +489,36 @@ const subsystemIndex = [
     </ol>
   </section>
 </div>
+
+<script>
+  function initHomeActionVideos() {
+    const videos = [
+      ...document.querySelectorAll<HTMLVideoElement>('#home-media .action-video'),
+    ]
+    for (const video of videos) {
+      if (video.dataset.bound === 'true') continue
+      video.dataset.bound = 'true'
+      video.addEventListener('play', () => {
+        for (const other of videos) {
+          if (other !== video && !other.paused) other.pause()
+        }
+      })
+    }
+  }
+
+  function pauseHomeActionVideos() {
+    for (const video of document.querySelectorAll<HTMLVideoElement>(
+      '#home-media .action-video',
+    )) {
+      if (!video.paused) video.pause()
+    }
+  }
+
+  initHomeActionVideos()
+  document.addEventListener('astro:page-load', initHomeActionVideos)
+  document.addEventListener('astro:before-swap', pauseHomeActionVideos)
+  window.addEventListener('pagehide', pauseHomeActionVideos)
+</script>
 
 <style>
   :global(body:has(.ainekio-home) #main-grid) { grid-template-columns: minmax(0, 1fr) !important; }
@@ -765,6 +855,7 @@ const subsystemIndex = [
     background: var(--chamfer-border);
   }
   .gen-plate-surface {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -789,31 +880,6 @@ const subsystemIndex = [
     transition: transform 260ms ease;
   }
   .gen-plate:hover .gen-thumb img.gen-main-img { transform: scale(1.025); }
-  .gen-physical-inset {
-    position: absolute;
-    right: 0.625rem;
-    bottom: 0.625rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.18rem 0.45rem 0.18rem 0.2rem;
-    background: rgb(7 11 16 / 0.88);
-    border: 1px solid rgb(255 255 255 / 0.18);
-    border-radius: 2px;
-    font-family: var(--font-mono-tech);
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    color: #e2e8f0;
-  }
-  .gen-physical-inset img {
-    display: block;
-    width: 1.75rem;
-    height: 1.3125rem;
-    object-fit: cover;
-    border-radius: 1px;
-    border: 1px solid rgb(255 255 255 / 0.16);
-  }
   .gen-plate-stamp {
     position: absolute;
     left: 0.75rem;
@@ -852,8 +918,27 @@ const subsystemIndex = [
     font-size: 1.125rem;
     letter-spacing: -0.02em;
   }
-  .gen-body h3 a { color: #f8fafc; }
-  .gen-body h3 a:hover { color: var(--primary); text-decoration: none; }
+  .gen-card-link {
+    color: #f8fafc;
+    text-decoration: none;
+  }
+  .gen-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+  .gen-card-link:hover {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .gen-card-link:focus-visible {
+    outline: none;
+  }
+  .gen-plate:has(.gen-card-link:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
   .gen-body p {
     margin: 0.625rem 0 1.25rem;
     font-size: 0.9rem;
@@ -868,7 +953,7 @@ const subsystemIndex = [
     font-size: 0.85rem;
     font-weight: 600;
     align-self: flex-start;
-    text-decoration: none;
+    color: var(--primary);
   }
   .gen-link span:last-child { transition: transform 150ms ease; }
   .gen-plate:hover .gen-link span:last-child { transform: translateX(3px); }
@@ -1122,15 +1207,60 @@ const subsystemIndex = [
     transform: translateX(4px);
   }
 
-  .media-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.5rem;
+  /* 04 / IN ACTION: 3-CARD NATIVE HARDWARE MOTION + VOICE ROLEPLAY GRID */
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: stretch;
   }
-  .media-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  .action-card {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--surface-panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .action-video-wrap {
+    background: var(--surface-recessed);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .action-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: #000;
+  }
+  .action-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 0.875rem 0.875rem;
+  }
+  .action-badge {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
+  }
+  .action-title {
+    font-size: 0.9rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+  .action-youtube-item {
+    min-width: 0;
+    height: 100%;
   }
 
   /* 04 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
@@ -1202,6 +1332,7 @@ const subsystemIndex = [
 
   @media (max-width: 980px) {
     .generations-grid { grid-template-columns: 1fr; }
+    .action-grid { grid-template-columns: 1fr; }
     .mind-grid { grid-template-columns: 1fr; }
     .arch-index { grid-template-columns: 1fr; }
     .journal-row {
