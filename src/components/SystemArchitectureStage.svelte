@@ -53,6 +53,14 @@ const HUE_PRESETS: readonly HuePreset[] = [
   { hue: 350, label: 'Crimson', swatch: 'hsl(350 90% 58%)' },
 ]
 
+const SKIN_TAB_LABELS: Record<RobotFaceStyleId, string> = {
+  visor: 'Visor',
+  cyclops: 'Cyclops',
+  retro_oled: 'OLED',
+  mecha_slit: 'Mecha',
+  aperture: 'Aperture',
+}
+
 const SCENARIOS: readonly ScenarioSpec[] = [
   {
     id: 'voice-walk',
@@ -61,8 +69,8 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     trigger: 'You say “Come over here” across the room',
     constraint:
       'The home PC plans what to do; the robot handles its own balance and walking.',
-    href: '/posts/three-system-neural-architecture/',
-    linkLabel: 'walking & voice guide',
+    href: '/posts/voice-loop/',
+    linkLabel: 'voice & wake-word guide',
     steps: [
       {
         layer: 'ON THE ROBOT',
@@ -181,8 +189,8 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     trigger: 'The room goes quiet at night',
     constraint:
       "What actually happened in the room stays separate from the AI's own notes.",
-    href: '/posts/ainekio-os/',
-    linkLabel: 'Ainekio OS memory & sleep cycle',
+    href: '/posts/bounded-autonomy/',
+    linkLabel: 'autonomy & sleep-cycle guide',
     steps: [
       {
         layer: 'HOME PC BRIDGE',
@@ -326,6 +334,7 @@ let tintAll = false
 let talkingPreview = false
 let activeCategory: FaceCategory = 'cognitive'
 let activeFace = SCENARIOS[0].steps[0].face
+let labOpen = false
 
 let rootEl: HTMLDivElement | null = null
 let canvasEl: HTMLCanvasElement | null = null
@@ -578,9 +587,11 @@ onDestroy(() => {
     </div>
 
     <div class="recipe-telemetry" aria-live="polite">
-      <span><strong>EXPRESSION</strong> {formatFaceLabel(currentRecipe.name)}</span>
-      <span><strong>SKIN</strong> {currentStyle.label}</span>
-      <span><strong>THEME</strong> {themeReadout}</span>
+      <span><strong>Expression</strong> {formatFaceLabel(currentRecipe.name)}</span>
+      <span class="telemetry-sep" aria-hidden="true">·</span>
+      <span><strong>Skin</strong> {currentStyle.label}</span>
+      <span class="telemetry-sep" aria-hidden="true">·</span>
+      <span><strong>Theme</strong> {themeReadout}</span>
     </div>
 
     <div class="skin-row" role="group" aria-label="Choose procedural face skin">
@@ -590,99 +601,120 @@ onDestroy(() => {
           class="disp-btn"
           class:is-active={activeStyle === skin.id}
           aria-pressed={activeStyle === skin.id}
+          title={skin.label}
           on:click={() => selectStyle(skin.id)}
         >
           {#if skin.lineage}
             <span class={`lineage-key is-${skin.lineage}`} aria-hidden="true"></span>
           {/if}
-          <span>{skin.shortLabel}</span>
+          <span>{SKIN_TAB_LABELS[skin.id]}</span>
         </button>
       {/each}
     </div>
 
-    <div class="theme-bar" role="group" aria-label="Color theme and voice animation">
-      <div class="hue-presets" role="group" aria-label="Accent hue presets">
-        {#each HUE_PRESETS as preset (preset.hue)}
-          <button
-            type="button"
-            class="hue-btn"
-            class:is-active={hueDeg === preset.hue}
-            aria-pressed={hueDeg === preset.hue}
-            title={preset.hue < 0 ? 'Default multi-color palette' : `${preset.label} (${preset.hue}°)`}
-            on:click={() => selectHue(preset.hue)}
-          >
-            {#if preset.swatch}
-              <span class="hue-swatch" style={`background:${preset.swatch}`} aria-hidden="true"></span>
-            {/if}
-            <span>{preset.label}</span>
-          </button>
-        {/each}
-      </div>
+    {#if labOpen}
+      <div class="visor-lab">
+        <div class="theme-bar" role="group" aria-label="Color theme and voice animation">
+          <div class="hue-presets" role="group" aria-label="Accent hue presets">
+            {#each HUE_PRESETS as preset (preset.hue)}
+              <button
+                type="button"
+                class="hue-btn"
+                class:is-active={hueDeg === preset.hue}
+                aria-pressed={hueDeg === preset.hue}
+                title={preset.hue < 0 ? 'Default multi-color palette' : `${preset.label} (${preset.hue}°)`}
+                on:click={() => selectHue(preset.hue)}
+              >
+                {#if preset.swatch}
+                  <span class="hue-swatch" style={`background:${preset.swatch}`} aria-hidden="true"></span>
+                {/if}
+                <span>{preset.label}</span>
+              </button>
+            {/each}
+          </div>
 
-      <div class="mode-toggles">
-        <div class="scope-seg" role="group" aria-label="Color tint scope">
-          <button
-            type="button"
-            class="scope-btn"
-            class:is-active={hueDeg >= 0 && !tintAll}
-            aria-pressed={hueDeg >= 0 && !tintAll}
-            title="Tint resting cyan/teal/blue tones while keeping emotion colors"
-            on:click={() => selectTintScope(false)}
-          >
-            Identity
-          </button>
-          <button
-            type="button"
-            class="scope-btn"
-            class:is-active={hueDeg >= 0 && tintAll}
-            aria-pressed={hueDeg >= 0 && tintAll}
-            title="Single-color phosphor tint across all expressions"
-            on:click={() => selectTintScope(true)}
-          >
-            Mono
-          </button>
+          <div class="mode-toggles">
+            <div class="scope-seg" role="group" aria-label="Color tint scope">
+              <button
+                type="button"
+                class="scope-btn"
+                class:is-active={hueDeg >= 0 && !tintAll}
+                aria-pressed={hueDeg >= 0 && !tintAll}
+                title="Tint resting cyan/teal/blue tones while keeping emotion colors"
+                on:click={() => selectTintScope(false)}
+              >
+                Identity
+              </button>
+              <button
+                type="button"
+                class="scope-btn"
+                class:is-active={hueDeg >= 0 && tintAll}
+                aria-pressed={hueDeg >= 0 && tintAll}
+                title="Single-color phosphor tint across all expressions"
+                on:click={() => selectTintScope(true)}
+              >
+                Mono
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="talk-btn"
+              class:is-active={talkingPreview}
+              aria-pressed={talkingPreview}
+              title="Preview speaking animation"
+              on:click={toggleTalking}
+            >
+              Talk
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          class="talk-btn"
-          class:is-active={talkingPreview}
-          aria-pressed={talkingPreview}
-          title="Preview speaking animation"
-          on:click={toggleTalking}
-        >
-          Talk
-        </button>
+        <div class="cat-tabs" role="tablist" aria-label="Expression categories">
+          {#each CATEGORY_TABS as cat (cat.id)}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === cat.id}
+              class="cat-tab"
+              class:is-active={activeCategory === cat.id}
+              on:click={() => (activeCategory = cat.id)}
+            >
+              {cat.label} <span class="cat-count">{cat.count}</span>
+            </button>
+          {/each}
+        </div>
+
+        <div class="face-catalog" role="group" aria-label="Robot face expressions">
+          {#each visibleFaces as recipe (recipe.name)}
+            <button
+              type="button"
+              class="face-chip"
+              class:is-active={activeFace === recipe.name}
+              aria-pressed={activeFace === recipe.name}
+              on:click={() => setFace(recipe.name)}
+            >
+              {formatFaceLabel(recipe.name)}
+            </button>
+          {/each}
+        </div>
       </div>
-    </div>
+    {/if}
 
-    <div class="cat-tabs" role="tablist" aria-label="Expression categories">
-      {#each CATEGORY_TABS as cat (cat.id)}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeCategory === cat.id}
-          class="cat-tab"
-          class:is-active={activeCategory === cat.id}
-          on:click={() => (activeCategory = cat.id)}
-        >
-          {cat.label} <span class="cat-count">{cat.count}</span>
-        </button>
-      {/each}
-    </div>
-
-    <div class="face-catalog" role="group" aria-label="Robot face expressions">
-      {#each visibleFaces as recipe (recipe.name)}
-        <button
-          type="button"
-          class="face-chip"
-          class:is-active={activeFace === recipe.name}
-          aria-pressed={activeFace === recipe.name}
-          on:click={() => setFace(recipe.name)}
-        >
-          {formatFaceLabel(recipe.name)}
-        </button>
-      {/each}
+    <div class="visor-footer">
+      <button
+        type="button"
+        class="lab-toggle-btn"
+        class:is-open={labOpen}
+        aria-expanded={labOpen}
+        on:click={() => (labOpen = !labOpen)}
+      >
+        <span>Expression &amp; tint lab ({ROBOT_FACE_CATALOG.length})</span>
+        <span aria-hidden="true">{labOpen ? '▴' : '▾'}</span>
+      </button>
+      <a class="pane-link" href={url('/posts/vision-loop/')}>
+        Vision &amp; face guide →
+      </a>
     </div>
   </div>
 </div>
@@ -701,9 +733,9 @@ onDestroy(() => {
     display: flex;
     flex-direction: column;
     padding: 1.25rem;
-    background: rgb(8 13 19 / 0.8);
+    background: var(--surface-panel);
     border: 1px solid var(--hairline);
-    border-radius: 3px;
+    border-radius: var(--radius-card);
     box-shadow: var(--rim-top);
     min-width: 0;
   }
@@ -901,22 +933,20 @@ onDestroy(() => {
 
   /* 5-SKIN C-FIRMWARE WASM DISPLAY CONSOLE */
   .visor-bezel {
-    padding: 0.75rem;
+    padding: 1.125rem;
     background: var(--surface-recessed);
-    border: 1px solid var(--hairline-strong);
-    clip-path: var(--chamfer-sm-outer);
+    border-radius: var(--radius-control);
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 10.5rem;
-    margin-bottom: 0.625rem;
+    min-height: 13.5rem;
+    margin-bottom: 0.75rem;
   }
   .visor-screen-wrap {
     width: 100%;
-    max-width: 20rem;
+    max-width: 22rem;
     border-radius: 3px;
     overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 0.12);
     background: #000;
   }
 
@@ -932,41 +962,44 @@ onDestroy(() => {
   .recipe-telemetry {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem 0.85rem;
-    padding: 0.45rem 0.625rem;
-    margin-bottom: 0.625rem;
-    background: rgb(4 8 12 / 0.85);
-    border: 1px solid var(--hairline);
-    border-radius: 2px;
+    align-items: center;
+    gap: 0.25rem 0.55rem;
+    padding: 0.125rem 0;
+    margin-bottom: 0.75rem;
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.64rem;
-    color: rgb(226 232 240 / 0.86);
+    font-size: 0.75rem;
+    color: rgb(226 232 240 / 0.88);
   }
   .recipe-telemetry strong {
     color: var(--text-color-muted);
     font-weight: 600;
-    margin-right: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: 0.2rem;
+  }
+  .telemetry-sep {
+    color: rgb(255 255 255 / 0.25);
   }
 
   .skin-row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.32rem;
-    margin-bottom: 0.5rem;
+    gap: 0.375rem;
+    margin-bottom: 0.875rem;
   }
   .disp-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.32rem;
-    min-height: 2rem;
+    min-height: 2.125rem;
     padding: 0.32rem 0.35rem;
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
     color: rgb(226 232 240 / 0.84);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -980,17 +1013,20 @@ onDestroy(() => {
     font-weight: 600;
   }
 
+  .visor-lab {
+    display: grid;
+    gap: 0.625rem;
+    padding-top: 0.75rem;
+    margin-bottom: 0.875rem;
+    border-top: 1px solid var(--hairline);
+  }
+
   .theme-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.375rem;
-    padding: 0.45rem 0.5rem;
-    margin-bottom: 0.625rem;
-    background: rgb(6 11 17 / 0.72);
-    border: 1px solid var(--hairline);
-    border-radius: 2px;
   }
   .hue-presets {
     display: flex;
@@ -1086,11 +1122,40 @@ onDestroy(() => {
     gap: 0.375rem;
     max-height: 9.5rem;
     overflow-y: auto;
-    padding: 0.625rem;
-    background: rgb(5 10 15 / 0.7);
-    border: 1px solid var(--hairline);
+    padding: 0.25rem 0;
+  }
+
+  .visor-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .lab-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.6rem;
     border-radius: 2px;
-    flex-grow: 1;
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    color: rgb(226 232 240 / 0.88);
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .lab-toggle-btn:hover,
+  .lab-toggle-btn.is-open {
+    border-color: var(--hairline-accent);
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, var(--surface-inset));
   }
   .face-chip {
     min-height: 1.95rem;
@@ -1145,6 +1210,7 @@ onDestroy(() => {
     .scenario-tab,
     .loop-step,
     .disp-btn,
+    .lab-toggle-btn,
     .hue-btn,
     .scope-btn,
     .talk-btn,

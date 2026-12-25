@@ -150,51 +150,34 @@ const generationCards = [
 const subsystemIndex = [
   {
     num: '01',
-    title: 'Overview & Capabilities',
-    summary: 'How the robots, home PC bridge, and local AI fit together.',
-    href: '/posts/project-overview/',
-    count: posts.filter(p => getReading(p).topic === 'overview').length,
-  },
-  {
-    num: '02',
-    title: 'Walking & Movement',
+    title: 'Walking & Neural Locomotion',
     summary:
-      'How the robots balance, walk across carpet, and learn new motions.',
+      'Closed-loop 4-bar kinematics, 50 Hz ESP32-P4 policies, and carpet walking.',
     href: '/posts/three-system-neural-architecture/',
     count: posts.filter(p => getReading(p).topic === 'legs').length,
   },
   {
-    num: '03',
+    num: '02',
     title: 'Hardware, Shell & Power',
     summary:
-      '3D-printed bodies, batteries, wiring, and electronics across V1, V2, and V3.',
+      '3D-printed bodies, 2S 21700 power spine, servos, and wiring across V1–V3.',
     href: '/posts/body-design-and-hardware/',
     count: posts.filter(p => getReading(p).topic === 'body').length,
   },
   {
-    num: '04',
-    title: 'Controls, Simulator & Safety',
+    num: '03',
+    title: 'Controls, Cockpit & Simulator',
     summary:
-      'Remote controls, the browser simulator, calibration, and motor jam protection.',
+      'Browser MuJoCo simulator, Body Control gateway, and live telemetry.',
     href: '/posts/gateway-and-simulator/',
     count: posts.filter(p => getReading(p).topic === 'control').length,
   },
   {
-    num: '05',
-    title: 'Vision, Face & Voice',
+    num: '04',
+    title: 'Motor Jam Reflex & Safety',
     summary:
-      'Camera vision, 5-skin animated face screens, wake words, and voice chat.',
-    href: '/posts/vision-loop/',
-    count: posts.filter(p => getReading(p).topic === 'perception').length,
-  },
-  {
-    num: '06',
-    title: 'Ainekio OS (The Mind)',
-    summary:
-      'Private home AI software for long-term memory, conversation, and autonomous behavior.',
-    href: '/posts/ainekio-os/',
-    count: posts.filter(p => getReading(p).topic === 'metahuman').length,
-    highlight: true,
+      '4th-wire stall detection, 3-leg snag recovery, and thermal motor cutoff.',
+    href: '/posts/jam-protection-and-thermal-safety/',
   },
 ]
 ---
@@ -346,7 +329,7 @@ const subsystemIndex = [
     <div class="mind-grid">
       <div class="mind-plate">
         <div class="mind-plate-surface">
-          <a class="mind-thumb" href={url('/posts/ainekio-os/')} aria-label="Open Ainekio OS guide">
+          <div class="mind-thumb">
             <img
               src={url('/posts/ainekio-os/ainekio-os-ui.webp')}
               alt="Ainekio OS interface showing live conversation, robot connection status, and local AI controls."
@@ -356,7 +339,7 @@ const subsystemIndex = [
               decoding="async"
             />
             <span class="mind-plate-stamp">AINEKIO OS · RUNS LOCALLY</span>
-          </a>
+          </div>
         </div>
       </div>
 
@@ -377,44 +360,35 @@ const subsystemIndex = [
     </div>
   </section>
 
-  <!-- 03 / ARCHITECTURE: LIFTED BRUSHED-SLATE CHAPTER BAND WITH INTERACTIVE SCHEMATIC + LIVE VISOR -->
-  <section id="architecture" class="home-section arch-chapter" aria-labelledby="home-arch-title">
-    <div class="arch-chapter-surface">
-      <span class="reg-mark is-tl" aria-hidden="true">+</span>
-      <span class="reg-mark is-tr" aria-hidden="true">+</span>
-      <span class="reg-mark is-bl" aria-hidden="true">+</span>
-      <span class="reg-mark is-br" aria-hidden="true">+</span>
-
-      <div class="section-rule-bar is-inset">
-        <span class="section-index">03 <span aria-hidden="true">/</span> HOW IT WORKS</span>
-        <div class="section-links">
-          <a class="section-link" href={url('/posts/project-overview/')}>System overview →</a>
-          <span class="section-link-sep" aria-hidden="true">·</span>
-          <a class="section-link is-muted" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides</a>
-        </div>
-      </div>
-      <h2 id="home-arch-title" class="section-heading">How body and mind connect</h2>
-
-      <SystemArchitectureStage client:visible />
-
-      <ol class="arch-index">
-        {subsystemIndex.map(item => (
-          <li class:list={['arch-row', { 'is-mind': item.highlight }]}>
-            <a class="arch-link" href={url(item.href)}>
-              <span class="arch-num">{item.num}</span>
-              <div class="arch-copy">
-                <div class="arch-title-line">
-                  <h3>{item.title}</h3>
-                  <span class="arch-count">{item.count} {item.count === 1 ? 'note' : 'notes'}</span>
-                </div>
-                <p>{item.summary}</p>
-              </div>
-              <span class="arch-arrow" aria-hidden="true">→</span>
-            </a>
-          </li>
-        ))}
-      </ol>
+  <!-- 03 / ARCHITECTURE: STEP-BY-STEP WALKTHROUGH + 5-SKIN LIVE VISOR -->
+  <section id="architecture" class="home-section" aria-labelledby="home-arch-title">
+    <div class="section-rule-bar">
+      <span class="section-index">03 <span aria-hidden="true">/</span> HOW IT WORKS</span>
+      <a class="section-link" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides →</a>
     </div>
+    <h2 id="home-arch-title" class="section-heading">How body and mind connect</h2>
+
+    <SystemArchitectureStage client:visible />
+
+    <ol class="arch-index">
+      {subsystemIndex.map(item => (
+        <li class="arch-row">
+          <a class="arch-link" href={url(item.href)}>
+            <span class="arch-num">{item.num}</span>
+            <div class="arch-copy">
+              <div class="arch-title-line">
+                <h3>{item.title}</h3>
+                {item.count !== undefined && (
+                  <span class="arch-count">{item.count} {item.count === 1 ? 'note' : 'notes'}</span>
+                )}
+              </div>
+              <p>{item.summary}</p>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   </section>
 
   <!-- 04 / IN ACTION -->
@@ -811,10 +785,6 @@ const subsystemIndex = [
     margin-bottom: 1rem;
     border-top: 1px solid var(--hairline-strong);
   }
-  .section-rule-bar.is-inset {
-    padding-top: 0;
-    border-top: 0;
-  }
   .section-index {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
@@ -1100,38 +1070,7 @@ const subsystemIndex = [
     transform: translateX(4px);
   }
 
-  /* 03 / ARCHITECTURE: LIFTED BRUSHED-SLATE CHAPTER BAND */
-  .arch-chapter {
-    padding: 1px;
-    clip-path: var(--chamfer-outer);
-    background: var(--chamfer-border);
-  }
-  .arch-chapter-surface {
-    position: relative;
-    clip-path: var(--chamfer-inner);
-    padding: clamp(1.75rem, 3.2vw, 2.75rem);
-    background-color: #131c26;
-    background-image:
-      linear-gradient(180deg, rgb(24 35 48 / 0.88), rgb(15 23 32 / 0.96)),
-      linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px);
-    background-size: 100% 100%, 32px 32px, 32px 32px;
-    box-shadow: var(--rim-top);
-  }
-  .reg-mark {
-    position: absolute;
-    font-family: var(--font-mono-tech);
-    font-size: 0.7rem;
-    line-height: 1;
-    color: rgb(255 255 255 / 0.22);
-    pointer-events: none;
-    user-select: none;
-  }
-  .reg-mark.is-tl { top: 0.65rem; left: 0.8rem; }
-  .reg-mark.is-tr { top: 0.65rem; right: 0.8rem; }
-  .reg-mark.is-bl { bottom: 0.65rem; left: 0.8rem; }
-  .reg-mark.is-br { bottom: 0.65rem; right: 0.8rem; }
-
+  /* 03 / ARCHITECTURE: SUBSYSTEM REFERENCE DIRECTORY */
   .arch-index {
     list-style: none;
     padding: 0;
@@ -1167,9 +1106,6 @@ const subsystemIndex = [
     letter-spacing: 0.06em;
     color: var(--text-color-muted);
     padding-top: 0.15rem;
-  }
-  .arch-row.is-mind .arch-num {
-    color: var(--primary);
   }
   .arch-copy { min-width: 0; }
   .arch-title-line {
@@ -1408,19 +1344,6 @@ const subsystemIndex = [
     .home-secondary-link {
       width: 100%;
     }
-    .arch-chapter {
-      padding: 0;
-      clip-path: none;
-      background: transparent;
-    }
-    .arch-chapter-surface {
-      clip-path: none;
-      padding: 1rem 0 0;
-      background: transparent;
-      box-shadow: none;
-      border-top: 1px solid var(--hairline-strong);
-    }
-    .reg-mark { display: none; }
     .journal-row {
       grid-template-columns: 1fr;
       gap: 0.875rem;
