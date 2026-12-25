@@ -221,17 +221,6 @@ const bgOpacity = siteConfig.transparency ?? 0.9
   .navbar-hidden {
     @apply opacity-0 -translate-y-16;
   }
-
-  .onload-animation {
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.5s ease, transform 0.5s ease;
-  }
-
-  .onload-animation.loaded {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 </style>
 

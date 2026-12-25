@@ -5,12 +5,7 @@ export const en: Translation = {
   [Key.home]: 'Home',
   [Key.about]: 'About',
   [Key.archive]: 'Archive',
-  [Key.community]: 'Community',
   [Key.search]: 'Search',
-
-  [Key.configs]: 'Configs',
-  [Key.friends]: 'Friends',
-  [Key.newPost]: 'New Post',
 
   [Key.tags]: 'Tags',
   [Key.categories]: 'Categories',

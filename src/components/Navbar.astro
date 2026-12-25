@@ -1,11 +1,6 @@
 ---
 import { navBarConfig, siteConfig } from '@/config/config'
-import { LinkPresets } from '@/constants/link-presets'
-import {
-  LinkPreset,
-  type NavBarIconLink,
-  type NavBarLink,
-} from '@/types/config'
+import type { NavBarIconLink, NavBarLink } from '@/types/config'
 import { url } from '@/utils/url-utils'
 import { Icon } from 'astro-icon/components'
 import AinekioMark from './AinekioMark.astro'
@@ -15,14 +10,7 @@ import NavMenuPanel from './widget/NavMenuPanel.astro'
 
 const className = Astro.props.class
 
-const links: NavBarLink[] = navBarConfig.links.map(
-  (item: NavBarLink | LinkPreset): NavBarLink => {
-    if (typeof item === 'number') {
-      return LinkPresets[item]
-    }
-    return item
-  },
-)
+const links: NavBarLink[] = navBarConfig.links
 
 const iconLinks: NavBarIconLink[] = navBarConfig.iconLinks ?? []
 
@@ -79,7 +67,7 @@ function isLinkActive(link: NavBarLink): boolean {
 }
 ---
 
-<div id="navbar" class="ainekio-navbar z-50 onload-animation">
+<div id="navbar" class="ainekio-navbar z-50">
   <div class:list={[className, 'ainekio-dock']}>
     <!-- Chamfered obsidian glass shell (separate layer so dropdowns never clip) -->
     <div class="dock-chassis" aria-hidden="true"></div>

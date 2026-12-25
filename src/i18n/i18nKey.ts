@@ -2,12 +2,7 @@ enum I18nKey {
   home = 'home',
   about = 'about',
   archive = 'archive',
-  community = 'community',
   search = 'search',
-
-  configs = 'configs',
-  friends = 'friends',
-  newPost = 'newPost',
 
   tags = 'tags',
   categories = 'categories',

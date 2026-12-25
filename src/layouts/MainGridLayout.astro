@@ -2,7 +2,6 @@
 import type { SocialImageMetadata } from '@/types/config'
 import Footer from '@components/Footer.astro'
 import Navbar from '@components/Navbar.astro'
-import PageAnimations from '@components/client/PageAnimations.svelte'
 import BackToTop from '@components/control/BackToTop.astro'
 import type { MarkdownHeading } from 'astro'
 import { getPageSocialImage } from '../lib/social-images'
@@ -14,7 +13,6 @@ import '../styles/main.css'
 import '../styles/markdown.css'
 import '../styles/markdown-extend.css'
 import '../styles/scrollbar.css'
-import '../styles/transition.css'
 
 interface Props {
   title?: string
@@ -90,12 +88,12 @@ const isHomePage = pathsEqual(Astro.url.pathname, url('/'))
         data-sidebar="hidden"
       >
         <main id="main" class="col-span-1 overflow-hidden">
-          <div id="main-content-wrapper" class="onload-animation">
+          <div id="main-content-wrapper">
             <slot />
           </div>
         </main>
 
-        <div class="footer col-span-1 onload-animation">
+        <div class="footer col-span-1">
           <Footer />
         </div>
       </div>
@@ -105,8 +103,6 @@ const isHomePage = pathsEqual(Astro.url.pathname, url('/'))
   </div>
 
   <slot name="overlay" />
-
-  <PageAnimations client:load />
 </Layout>
 
 <style>

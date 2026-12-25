@@ -3,8 +3,8 @@ import { getCollection } from 'astro:content'
 import { getReading, validateReadingPaths, topics, generations, kinds } from '../lib/reading'
 import { getPostUrlBySlug, url } from '../utils/url-utils'
 
-interface Props { keyword?: string; tags?: string[]; categories?: string[]; heading?: string }
-const { tags = [], categories = [], heading = 'Article library & system reference' } = Astro.props
+interface Props { heading?: string }
+const { heading = 'Article library & system reference' } = Astro.props
 const allPosts = await getCollection('posts', ({data}) => !data.draft)
 validateReadingPaths(allPosts)
 
@@ -36,12 +36,7 @@ const referencePriority: Record<string, number> = {
   'v1-original-posts': 90,
 }
 
-const normalizedTags = tags.map(tag => tag.toLowerCase())
-const normalizedCategories = categories.map(category => category.toLowerCase())
-const posts = allPosts.filter(post =>
-  (!tags.length || post.data.tags.some(tag => normalizedTags.includes(tag.toLowerCase()))) &&
-  (!categories.length || normalizedCategories.includes((post.data.category || 'uncategorized').toLowerCase()))
-).sort((a, b) => {
+const posts = [...allPosts].sort((a, b) => {
   const readA = getReading(a)
   const readB = getReading(b)
   const kindRank = { reference: 0, theory: 1, journal: 2, original: 3 }
@@ -80,7 +75,6 @@ const kindTabs = [
 ]
 
 const dateFormat = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `Category: ${categories.join(', ')}` : ''
 ---
 <div class="library-shell">
   <section class="article-library" data-article-library>
@@ -97,7 +91,6 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
       </div>
       <h1 data-library-title data-default-heading={heading}>{heading}</h1>
       <p class="library-lead">Reference guides, Mind &amp; Theory essays, dated build logs, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
-      {scope && <p class="library-scope">{scope} · <a href={url('/archive/')}>Browse complete library</a></p>}
     </header>
 
     <!-- DIRECT SUBSYSTEM & GENERATION NAVIGATION (NO HIDDEN DROPDOWN-ONLY DISCOVERY) -->
@@ -332,7 +325,6 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
     line-height: 1.6;
     color: color-mix(in srgb, var(--text-color) 76%, transparent);
   }
-  .library-scope { margin-top: 0.5rem; font-size: 0.88rem; }
   a { color: var(--primary); text-underline-offset: 0.22em; }
   a:hover { text-decoration: underline; }
 

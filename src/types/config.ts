@@ -5,17 +5,6 @@ export type LIGHT_DARK_MODE =
   | typeof DARK_MODE
   | typeof AUTO_MODE
 
-export enum LinkPreset {
-  Home = 0,
-  Archive = 1,
-  About = 2,
-  Community = 3,
-  Projects = 4,
-  Configs = 5,
-  Friends = 6,
-  NewPost = 7,
-}
-
 export type Favicon = {
   src: string
   theme?: 'light' | 'dark'
@@ -36,8 +25,6 @@ export type SiteConfig = {
   transparency?: number
   defaultTheme: LIGHT_DARK_MODE
   themeLock?: typeof LIGHT_MODE | typeof DARK_MODE
-  enableAdmin?: boolean
-  enableSpecialPageFeatures?: boolean
   sidebar?: {
     enable?: boolean
   }
@@ -99,7 +86,7 @@ export type NavBarIconLink = {
 }
 
 export type NavBarConfig = {
-  links: (NavBarLink | LinkPreset)[]
+  links: NavBarLink[]
   iconLinks?: NavBarIconLink[]
 }
 

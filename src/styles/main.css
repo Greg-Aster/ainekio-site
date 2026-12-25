@@ -328,17 +328,6 @@
         }
     }
 
-    /* 🎯 ONLOAD ANIMATION - Keep server-rendered content immediately visible */
-    .onload-animation {
-        opacity: 1;
-        transform: none;
-    }
-    
-    .onload-animation.loaded {
-        opacity: 1;
-        transform: none;
-    }
-
     /* ===================================================================
      * LINK SYSTEM - SIMPLIFIED & CONSISTENT
      * ===================================================================

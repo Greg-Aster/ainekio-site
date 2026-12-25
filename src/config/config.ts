@@ -18,8 +18,6 @@ export const siteConfig: SiteConfig = {
   transparency: 0.9,
   defaultTheme: DARK_MODE,
   themeLock: DARK_MODE,
-  enableAdmin: false,
-  enableSpecialPageFeatures: false,
   sidebar: {
     enable: false,
   },
