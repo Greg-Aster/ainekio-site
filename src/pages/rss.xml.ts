@@ -64,20 +64,25 @@ function prepareMdxForRss(body: string, siteOrigin: string): string {
 
 export async function GET(context: APIContext): Promise<Response> {
   const siteOrigin = (
-    context.site ?? (context.url ? new URL(context.url.origin) : new URL('https://ainek.io'))
+    context.site ??
+    (context.url ? new URL(context.url.origin) : new URL('https://ainek.io'))
   ).href
 
   const blog = await getSortedPosts()
 
   const response = await rss({
     title: siteConfig.title,
-    description: siteConfig.subtitle || '12-servo ESP32-P4 quadruped robot companion & Ainekio OS',
+    description:
+      siteConfig.subtitle ||
+      '12-servo ESP32-P4 quadruped robot companion & Ainekio OS',
     site: siteOrigin,
     xmlns: {
       atom: 'http://www.w3.org/2005/Atom',
     },
     items: blog.map(post => {
-      const rendered = parser.render(prepareMdxForRss(post.body || '', siteOrigin))
+      const rendered = parser.render(
+        prepareMdxForRss(post.body || '', siteOrigin),
+      )
       const cleanHtml = sanitizeHtml(rendered, {
         allowedTags: sanitizeHtml.defaults.allowedTags.concat([
           'img',
@@ -99,20 +104,26 @@ export async function GET(context: APIContext): Promise<Response> {
             tagName,
             attribs: {
               ...attribs,
-              ...(attribs.href ? { href: toAbsoluteUrl(attribs.href, siteOrigin) } : {}),
+              ...(attribs.href
+                ? { href: toAbsoluteUrl(attribs.href, siteOrigin) }
+                : {}),
             },
           }),
           img: (tagName, attribs) => ({
             tagName,
             attribs: {
               ...attribs,
-              ...(attribs.src ? { src: toAbsoluteUrl(attribs.src, siteOrigin) } : {}),
+              ...(attribs.src
+                ? { src: toAbsoluteUrl(attribs.src, siteOrigin) }
+                : {}),
             },
           }),
         },
       })
 
-      const absCover = post.data.image ? toAbsoluteUrl(post.data.image, siteOrigin) : ''
+      const absCover = post.data.image
+        ? toAbsoluteUrl(post.data.image, siteOrigin)
+        : ''
 
       return {
         title: post.data.title,
@@ -124,9 +135,15 @@ export async function GET(context: APIContext): Promise<Response> {
         customData: [
           `<frontmatter>`,
           `<published>${post.data.published.toISOString()}</published>`,
-          post.data.updated ? `<updated>${post.data.updated.toISOString()}</updated>` : '',
-          post.data.tags && post.data.tags.length > 0 ? `<tags>${post.data.tags.join(',')}</tags>` : '',
-          post.data.category ? `<category>${post.data.category}</category>` : '',
+          post.data.updated
+            ? `<updated>${post.data.updated.toISOString()}</updated>`
+            : '',
+          post.data.tags && post.data.tags.length > 0
+            ? `<tags>${post.data.tags.join(',')}</tags>`
+            : '',
+          post.data.category
+            ? `<category>${post.data.category}</category>`
+            : '',
           absCover ? `<image>${absCover}</image>` : '',
           `</frontmatter>`,
         ]

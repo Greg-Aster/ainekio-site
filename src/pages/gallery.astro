@@ -1,15 +1,20 @@
 ---
-import MainGridLayout from '../layouts/MainGridLayout.astro'
 import GalleryImage from '../components/GalleryImage.astro'
 import GalleryMediaRail from '../components/GalleryMediaRail.astro'
 import GalleryVideo from '../components/GalleryVideo.astro'
 import ShareBar from '../components/ShareBar.astro'
+import MainGridLayout from '../layouts/MainGridLayout.astro'
+import {
+  toVideoObjectJsonLd,
+  toYouTubeVideoObjectJsonLd,
+} from '../lib/seo-media'
 import { galleryItems, videoMetaBySrc } from '../lib/video-catalog'
-import { toVideoObjectJsonLd, toYouTubeVideoObjectJsonLd } from '../lib/seo-media'
 import { url } from '../utils/url-utils'
 
-const galleryTitle = 'Ainekio Robot Gallery — Photos, Walking Videos, Wiring & CAD'
-const galleryDescription = 'Workbench photos, floor walking videos, physics simulation rollouts, Blender CAD renders, and wiring diagrams across Ainekio V1, V2 Kanzagroth, and V3 Killdozer.'
+const galleryTitle =
+  'Ainekio Robot Gallery — Photos, Walking Videos, Wiring & CAD'
+const galleryDescription =
+  'Workbench photos, floor walking videos, physics simulation rollouts, Blender CAD renders, and wiring diagrams across Ainekio V1, V2 Kanzagroth, and V3 Killdozer.'
 const site = Astro.site!
 const galleryJsonLd = {
   '@context': 'https://schema.org',
@@ -19,25 +24,57 @@ const galleryJsonLd = {
   url: Astro.url.href,
   hasPart: galleryItems.flatMap(item => {
     if (item.youtubeId) {
-      return [toYouTubeVideoObjectJsonLd({
-        id: item.youtubeId,
-        title: item.title,
-        description: item.caption,
-        thumbnailUrl: url(item.poster!),
-      }, site)]
+      return [
+        toYouTubeVideoObjectJsonLd(
+          {
+            id: item.youtubeId,
+            title: item.title,
+            description: item.caption,
+            thumbnailUrl: url(item.poster!),
+          },
+          site,
+        ),
+      ]
     }
-    if (item.src) return [toVideoObjectJsonLd(videoMetaBySrc.get(item.src)!, site)]
+    if (item.src)
+      return [toVideoObjectJsonLd(videoMetaBySrc.get(item.src)!, site)]
     return []
   }),
 }
 
 const groups = [
-  { id: 'youtube', title: 'YouTube videos', items: galleryItems.filter(item => item.youtubeId) },
-  { id: 'photos', title: 'Workbench photos', items: galleryItems.filter(item => item.kind === 'photo') },
-  { id: 'videos', title: 'Floor videos', items: galleryItems.filter(item => item.kind === 'physical-video' && !item.youtubeId) },
-  { id: 'animation', title: 'Simulation & gait studies', items: galleryItems.filter(item => item.kind === 'animation') },
-  { id: 'diagrams', title: 'Wiring & diagrams', items: galleryItems.filter(item => item.kind === 'diagram') },
-  { id: 'design', title: 'CAD & web simulator', items: galleryItems.filter(item => item.kind === 'design') },
+  {
+    id: 'youtube',
+    title: 'YouTube videos',
+    items: galleryItems.filter(item => item.youtubeId),
+  },
+  {
+    id: 'photos',
+    title: 'Workbench photos',
+    items: galleryItems.filter(item => item.kind === 'photo'),
+  },
+  {
+    id: 'videos',
+    title: 'Floor videos',
+    items: galleryItems.filter(
+      item => item.kind === 'physical-video' && !item.youtubeId,
+    ),
+  },
+  {
+    id: 'animation',
+    title: 'Simulation & gait studies',
+    items: galleryItems.filter(item => item.kind === 'animation'),
+  },
+  {
+    id: 'diagrams',
+    title: 'Wiring & diagrams',
+    items: galleryItems.filter(item => item.kind === 'diagram'),
+  },
+  {
+    id: 'design',
+    title: 'CAD & web simulator',
+    items: galleryItems.filter(item => item.kind === 'design'),
+  },
 ]
 ---
 

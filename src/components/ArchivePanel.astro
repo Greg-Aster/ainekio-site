@@ -1,11 +1,19 @@
 ---
 import { getCollection } from 'astro:content'
-import { getReading, validateReadingPaths, topics, generations, kinds } from '../lib/reading'
-import { getPostUrlBySlug, url } from '../utils/url-utils'
+import {
+  generations,
+  getReading,
+  kinds,
+  topics,
+  validateReadingPaths,
+} from '../lib/reading'
+import { url, getPostUrlBySlug } from '../utils/url-utils'
 
-interface Props { heading?: string }
+interface Props {
+  heading?: string
+}
 const { heading = 'Article library & system reference' } = Astro.props
-const allPosts = await getCollection('posts', ({data}) => !data.draft)
+const allPosts = await getCollection('posts', ({ data }) => !data.draft)
 validateReadingPaths(allPosts)
 
 // Curated reading order for reference guides so start-here overviews and active V1/V2/V3 guides appear first,
@@ -48,7 +56,10 @@ const posts = [...allPosts].sort((a, b) => {
     const prioB = referencePriority[b.id] ?? 50
     if (prioA !== prioB) return prioA - prioB
   }
-  return b.data.published.getTime() - a.data.published.getTime() || a.id.localeCompare(b.id)
+  return (
+    b.data.published.getTime() - a.data.published.getTime() ||
+    a.id.localeCompare(b.id)
+  )
 })
 
 const topicTabs = Object.entries(topics).map(([id, topic]) => ({
@@ -74,7 +85,12 @@ const kindTabs = [
   })),
 ]
 
-const dateFormat = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 ---
 <div class="library-shell">
   <section class="article-library" data-article-library>

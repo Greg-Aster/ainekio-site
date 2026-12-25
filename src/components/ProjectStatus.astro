@@ -2,14 +2,19 @@
 import { getEntry } from 'astro:content'
 import { url } from '../utils/url-utils'
 
-interface Props { compact?: boolean }
+interface Props {
+  compact?: boolean
+}
 const { compact = false } = Astro.props
 
 const updates = await getEntry('updates', 'site-updates')
 if (!updates) throw new Error('Project status requires updates/site-updates')
 const current = updates.data.current
 const dateFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
 })
 ---
 

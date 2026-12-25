@@ -1,5 +1,5 @@
-import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
+import type { APIRoute } from 'astro'
 import { generations, getReading, kinds, topics } from '../lib/reading'
 
 function cleanMdxBody(body: string, origin: string): string {
@@ -8,7 +8,10 @@ function cleanMdxBody(body: string, origin: string): string {
     .replace(/^export\s+.*$/gm, '')
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
     .replace(/<[A-Z][A-Za-z0-9]*(?:\s[\s\S]*?)?\/>/g, '')
-    .replace(/<[A-Z][A-Za-z0-9]*(?:\s[\s\S]*?)?>[\s\S]*?<\/[A-Z][A-Za-z0-9]*>/g, '')
+    .replace(
+      /<[A-Z][A-Za-z0-9]*(?:\s[\s\S]*?)?>[\s\S]*?<\/[A-Z][A-Za-z0-9]*>/g,
+      '',
+    )
     .replace(/(\bsrc|\bhref|\bposter)=["'](\/[^"']+)["']/g, `$1="${origin}$2"`)
     .replace(/\]\((\/[^)\s]+)\)/g, `](${origin}$1)`)
     .replace(/\n{3,}/g, '\n\n')
@@ -67,11 +70,15 @@ export const GET: APIRoute = async ({ site }) => {
   for (const post of activePosts) {
     const r = getReading(post)
     const pub = post.data.published.toISOString().slice(0, 10)
-    const upd = post.data.updated ? post.data.updated.toISOString().slice(0, 10) : null
+    const upd = post.data.updated
+      ? post.data.updated.toISOString().slice(0, 10)
+      : null
     sections.push(`# ${post.data.title}`)
     sections.push('')
     sections.push(`- URL: ${origin}/posts/${post.id}/`)
-    sections.push(`- Category: ${topics[r.topic].title} · ${kinds[r.kind]} · ${generations[r.generation]}`)
+    sections.push(
+      `- Category: ${topics[r.topic].title} · ${kinds[r.kind]} · ${generations[r.generation]}`,
+    )
     sections.push(`- Published: ${pub}${upd ? ` (Updated: ${upd})` : ''}`)
     if (post.data.description) {
       sections.push(`- Summary: ${post.data.description}`)

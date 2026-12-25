@@ -5,18 +5,24 @@ import License from '@components/misc/License.astro'
 import Markdown from '@components/misc/Markdown.astro'
 import MainGridLayout from '@layouts/MainGridLayout.astro'
 import { url, getDir, getPostUrlBySlug } from '@utils/url-utils'
+import ShareBar from '../../components/ShareBar.astro'
 import ImageWrapper from '../../components/misc/ImageWrapper.astro'
 import { licenseConfig, profileConfig, siteConfig } from '../../config/config'
-import { formatDateToYYYYMMDD } from '../../utils/date-utils'
-import { getReading, validateReadingPaths, topics, generations, kinds } from '../../lib/reading'
 import {
+  generations,
+  getReading,
+  kinds,
+  topics,
+  validateReadingPaths,
+} from '../../lib/reading'
+import {
+  SAME_AS_URLS,
   buildOrganizationJsonLd,
   extractPostVideos,
-  SAME_AS_URLS,
   toVideoObjectJsonLd,
 } from '../../lib/seo-media'
 import { getPageSocialImage } from '../../lib/social-images'
-import ShareBar from '../../components/ShareBar.astro'
+import { formatDateToYYYYMMDD } from '../../utils/date-utils'
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', ({ data }) => !data.draft)
@@ -24,13 +30,21 @@ export async function getStaticPaths() {
   return posts.map(post => {
     const reading = getReading(post)
     const nextPost = posts.find(item => item.id === reading.next)
-    const previousPosts = posts.filter(item => getReading(item).next === post.id)
-    const refSlugCandidate = reading.supersededBy ?? topics[reading.topic].reference
-    const refSlug = refSlugCandidate === post.id ? 'project-overview' : refSlugCandidate
+    const previousPosts = posts.filter(
+      item => getReading(item).next === post.id,
+    )
+    const refSlugCandidate =
+      reading.supersededBy ?? topics[reading.topic].reference
+    const refSlug =
+      refSlugCandidate === post.id ? 'project-overview' : refSlugCandidate
     const canonicalRef =
       posts.find(item => item.id === refSlug) ??
       posts.find(item => item.id === 'project-overview')!
-    const relatedSlugs = new Set([refSlug, topics[reading.topic].reference, ...reading.related])
+    const relatedSlugs = new Set([
+      refSlug,
+      topics[reading.topic].reference,
+      ...reading.related,
+    ])
     relatedSlugs.delete(post.id)
     if (reading.next) relatedSlugs.delete(reading.next)
     return {
@@ -40,16 +54,21 @@ export async function getStaticPaths() {
         nextPost,
         previousPosts,
         canonicalRef,
-        relatedPosts: [...relatedSlugs].map(slug => posts.find(item => item.id === slug)!),
+        relatedPosts: [...relatedSlugs].map(
+          slug => posts.find(item => item.id === slug)!,
+        ),
       },
     }
   })
 }
 
-const { post, nextPost, previousPosts, canonicalRef, relatedPosts } = Astro.props
+const { post, nextPost, previousPosts, canonicalRef, relatedPosts } =
+  Astro.props
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 const reading = getReading(post)
-const genKey = ['v1', 'v2', 'v3'].includes(reading.generation) ? reading.generation : ''
+const genKey = ['v1', 'v2', 'v3'].includes(reading.generation)
+  ? reading.generation
+  : ''
 const topic = topics[reading.topic]
 const topicUrl = `/archive/?topic=${reading.topic}`
 const socialImage = await getPageSocialImage({ post })
@@ -65,26 +84,59 @@ const jsonLd = [
     image: new URL(socialImage.src, siteOrigin).href,
     mainEntityOfPage: Astro.url.href,
     datePublished: formatDateToYYYYMMDD(post.data.published),
-    ...(post.data.updated ? { dateModified: formatDateToYYYYMMDD(post.data.updated) } : {}),
-    author: { '@type': 'Person', name: profileConfig.name, url: siteOrigin.href, sameAs: [...SAME_AS_URLS] },
+    ...(post.data.updated
+      ? { dateModified: formatDateToYYYYMMDD(post.data.updated) }
+      : {}),
+    author: {
+      '@type': 'Person',
+      name: profileConfig.name,
+      url: siteOrigin.href,
+      sameAs: [...SAME_AS_URLS],
+    },
     publisher: buildOrganizationJsonLd(siteOrigin),
     inLanguage: (post.data.lang || siteConfig.lang).replace('_', '-'),
-    ...(postVideos.length > 0 ? { video: postVideos.map(v => toVideoObjectJsonLd(v, siteOrigin)) } : {}),
+    ...(postVideos.length > 0
+      ? { video: postVideos.map(v => toVideoObjectJsonLd(v, siteOrigin)) }
+      : {}),
   },
   {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Ainekio', item: new URL(url('/'), siteOrigin).href },
-      { '@type': 'ListItem', position: 2, name: topic.title, item: new URL(url(topicUrl), siteOrigin).href },
-      { '@type': 'ListItem', position: 3, name: post.data.title, item: Astro.url.href },
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Ainekio',
+        item: new URL(url('/'), siteOrigin).href,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: topic.title,
+        item: new URL(url(topicUrl), siteOrigin).href,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: post.data.title,
+        item: Astro.url.href,
+      },
     ],
   },
 ]
-const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 const cleanHeading = (text: string) => text.replace(/\s*#$/, '').trim()
-const contents = headings.filter(heading => heading.depth >= 2 && heading.depth <= 3).map(h => ({ ...h, text: cleanHeading(h.text) }))
-const topContents = headings.filter(heading => heading.depth === 2).map(h => ({ ...h, text: cleanHeading(h.text) }))
+const contents = headings
+  .filter(heading => heading.depth >= 2 && heading.depth <= 3)
+  .map(h => ({ ...h, text: cleanHeading(h.text) }))
+const topContents = headings
+  .filter(heading => heading.depth === 2)
+  .map(h => ({ ...h, text: cleanHeading(h.text) }))
 const hasMobileToc = topContents.length >= 2
 ---
 <MainGridLayout title={post.data.title} description={post.data.description} lang={post.data.lang} setOGTypeArticle={true} headings={headings} post={post}>

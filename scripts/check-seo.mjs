@@ -69,12 +69,28 @@ await check('homepage declares Organization JSON-LD with raster logo, YouTube sa
   assert.ok(logoUrl && !logoUrl.endsWith('.svg'), `Organization.logo must be a raster image, got ${logoUrl}`)
   assert.match(home, /href=["']?https:\/\/www\.youtube\.com\/@Ainekio["']?[^>]*rel=["'][^"']*\bme\b[^"']*["']/, 'Homepage missing rel="me" YouTube link')
 })
-await check('retired tag/category archive routes are ungenerated and 301-redirected to /archive/', () => {
+await check('retired tag/category archive routes and legacy aliases are 301-redirected', () => {
   assert.equal(existsSync(path.join(dist, 'archive', 'tag')), false)
   assert.equal(existsSync(path.join(dist, 'archive', 'category')), false)
   const redirects = read('_redirects')
   assert.match(redirects, /^\/archive\/tag\/\*\s+\/archive\/\s+301$/m)
   assert.match(redirects, /^\/archive\/category\/\*\s+\/archive\/\s+301$/m)
+  assert.match(redirects, /^\/body-control\/?\s+\/posts\/ainekio-cockpit\/\s+301$/m)
+  assert.match(redirects, /^\/cockpit\/?\s+\/posts\/ainekio-cockpit\/\s+301$/m)
+  assert.match(redirects, /^\/posts\/ainekio-os-integration\/?\s+\/posts\/metahuman-integration\/\s+301$/m)
+})
+await check('homepage VideoObject JSON-LD and sitemap match the rendered physical V2 hero video', () => {
+  const home = read('index.html')
+  const ldBlocks = [...home.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
+    .flatMap(([, raw]) => {
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : [parsed]
+    })
+  const videoLd = ldBlocks.find(item => item['@type'] === 'VideoObject')
+  assert.ok(videoLd, 'Homepage missing VideoObject JSON-LD')
+  assert.equal(videoLd.contentUrl, 'https://ainek.io/assets/ainekio/v2-carpet-walk-loop.mp4')
+  assert.match(home, /<source\b[^>]*src=["']?\/assets\/ainekio\/v2-carpet-walk-loop\.mp4["']?/i)
+  assert.match(read('sitemap-0.xml'), /<video:content_loc>https:\/\/ainek\.io\/assets\/ainekio\/v2-carpet-walk-loop\.mp4<\/video:content_loc>/)
 })
 await check('_headers never marks HTML routes or unhashed gallery directories immutable', () => {
   const raw = read('_headers')

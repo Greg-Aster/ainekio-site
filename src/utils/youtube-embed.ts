@@ -1,5 +1,4 @@
-export const youtubeEmbedAllow =
-  'autoplay; encrypted-media; picture-in-picture'
+export const youtubeEmbedAllow = 'autoplay; encrypted-media; picture-in-picture'
 
 export const youtubeEmbedReferrerPolicy = 'strict-origin-when-cross-origin'
 

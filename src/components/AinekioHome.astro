@@ -1,12 +1,12 @@
 ---
 import { getCollection, getEntry } from 'astro:content'
+import { getReading, topics, validateReadingPaths } from '../lib/reading'
 import { galleryItems } from '../lib/video-catalog'
+import { url } from '../utils/url-utils'
 import GalleryMediaRail from './GalleryMediaRail.astro'
 import GalleryVideo from './GalleryVideo.astro'
 import RobotModelViewer from './RobotModelViewer.svelte'
 import SystemArchitectureStage from './SystemArchitectureStage.svelte'
-import { topics, getReading, validateReadingPaths } from '../lib/reading'
-import { url } from '../utils/url-utils'
 
 const updates = await getEntry('updates', 'site-updates')
 if (!updates) throw new Error('Ainekio homepage requires updates/site-updates')
@@ -19,7 +19,10 @@ const latestUpdates = [...updates.data.entries]
 
 const recent = latestUpdates.map(entry => {
   const post = posts.find(post => `/posts/${post.id}/` === entry.url)
-  if (!post?.data.image) throw new Error(`Homepage update needs an illustrated article: ${entry.title}`)
+  if (!post?.data.image)
+    throw new Error(
+      `Homepage update needs an illustrated article: ${entry.title}`,
+    )
   return { entry, post }
 })
 
@@ -30,32 +33,38 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 })
 
-const referenceCount = posts.filter(p => getReading(p).kind === 'reference').length
+const referenceCount = posts.filter(
+  p => getReading(p).kind === 'reference',
+).length
 const theoryCount = posts.filter(p => getReading(p).kind === 'theory').length
 
 const mindChapters = [
   {
     num: '01',
     title: 'How Ainekio OS Works',
-    summary: 'How speech, camera vision, long-term memory, and overnight learning fit together on one local machine.',
+    summary:
+      'How speech, camera vision, long-term memory, and overnight learning fit together on one local machine.',
     href: '/posts/ainekio-os/',
   },
   {
     num: '02',
     title: 'Always-On Reflexes & Presence',
-    summary: 'A lightweight background loop running five times a second so the robot reacts right away without waiting on a slow language model.',
+    summary:
+      'A lightweight background loop running five times a second so the robot reacts right away without waiting on a slow language model.',
     href: '/posts/2026-12-05-subconscious-core-and-retiring-active-operator/',
   },
   {
     num: '03',
     title: 'One Local Model & Nightly Training',
-    summary: 'Running one local AI model by day for conversation and skills, then freeing the GPU overnight to train updates on the same machine.',
+    summary:
+      'Running one local AI model by day for conversation and skills, then freeing the GPU overnight to train updates on the same machine.',
     href: '/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/',
   },
   {
     num: '04',
     title: 'From Bug Fixes to Continuity',
-    summary: 'What happens after the hardware works, and what it takes to build a companion that feels consistent day to day.',
+    summary:
+      'What happens after the hardware works, and what it takes to build a companion that feels consistent day to day.',
     href: '/posts/2026-12-14-from-code-churn-to-consciousness-refinement/',
   },
 ]
@@ -73,7 +82,11 @@ const startTracks = [
     title: 'What Ainekio Can Do Today',
     href: '/posts/what-ainekio-can-do/',
     secondary: [
-      { label: 'Launch 3D Simulator ↗', href: 'https://simulator.ainek.io/', external: true },
+      {
+        label: 'Launch 3D Simulator ↗',
+        href: 'https://simulator.ainek.io/',
+        external: true,
+      },
     ],
   },
   {
@@ -148,35 +161,40 @@ const subsystemIndex = [
   {
     num: '02',
     title: 'Walking & Movement',
-    summary: 'How the robots balance, walk across carpet, and learn new motions.',
+    summary:
+      'How the robots balance, walk across carpet, and learn new motions.',
     href: '/posts/three-system-neural-architecture/',
     count: posts.filter(p => getReading(p).topic === 'legs').length,
   },
   {
     num: '03',
     title: 'Hardware, Shell & Power',
-    summary: '3D-printed bodies, batteries, wiring, and electronics across V1, V2, and V3.',
+    summary:
+      '3D-printed bodies, batteries, wiring, and electronics across V1, V2, and V3.',
     href: '/posts/body-design-and-hardware/',
     count: posts.filter(p => getReading(p).topic === 'body').length,
   },
   {
     num: '04',
     title: 'Controls, Simulator & Safety',
-    summary: 'Remote controls, the browser simulator, calibration, and motor jam protection.',
+    summary:
+      'Remote controls, the browser simulator, calibration, and motor jam protection.',
     href: '/posts/gateway-and-simulator/',
     count: posts.filter(p => getReading(p).topic === 'control').length,
   },
   {
     num: '05',
     title: 'Vision, Face & Voice',
-    summary: 'Camera vision, 5-skin animated face screens, wake words, and voice chat.',
+    summary:
+      'Camera vision, 5-skin animated face screens, wake words, and voice chat.',
     href: '/posts/vision-loop/',
     count: posts.filter(p => getReading(p).topic === 'perception').length,
   },
   {
     num: '06',
     title: 'Ainekio OS (The Mind)',
-    summary: 'Private home AI software for long-term memory, conversation, and autonomous behavior.',
+    summary:
+      'Private home AI software for long-term memory, conversation, and autonomous behavior.',
     href: '/posts/ainekio-os/',
     count: posts.filter(p => getReading(p).topic === 'metahuman').length,
     highlight: true,
@@ -256,35 +274,43 @@ const subsystemIndex = [
         </div>
         <script is:inline>
           (function () {
+            function syncHeroVideoButton(video, btn, label) {
+              const paused = video.paused;
+              if (label) label.textContent = paused ? 'Play' : 'Pause';
+              btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+              btn.setAttribute(
+                'aria-label',
+                paused ? 'Play physical V2 walking video' : 'Pause physical V2 walking video',
+              );
+            }
+
+            function applyHeroReducedMotion(reduced) {
+              const video = document.getElementById('hero-v2-video');
+              const btn = document.querySelector('[data-hero-video-toggle]');
+              const label = document.querySelector('[data-hero-video-label]');
+              if (!(video instanceof HTMLVideoElement) || !(btn instanceof HTMLButtonElement)) return;
+              if (reduced) {
+                video.removeAttribute('autoplay');
+                video.pause();
+                if (video.currentTime > 0) {
+                  try {
+                    video.currentTime = 0;
+                  } catch {}
+                }
+              }
+              syncHeroVideoButton(video, btn, label);
+            }
+
             function bindHeroVideo() {
               const video = document.getElementById('hero-v2-video');
               const btn = document.querySelector('[data-hero-video-toggle]');
               const label = document.querySelector('[data-hero-video-label]');
               if (!(video instanceof HTMLVideoElement) || !(btn instanceof HTMLButtonElement)) return;
 
-              const mql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-
-              function syncButton() {
-                const paused = video.paused;
-                if (label) label.textContent = paused ? 'Play' : 'Pause';
-                btn.setAttribute(
-                  'aria-label',
-                  paused ? 'Play physical V2 walking video' : 'Pause physical V2 walking video',
-                );
-              }
-
-              function applyReducedMotion(reduced) {
-                if (reduced) {
-                  video.removeAttribute('autoplay');
-                  video.pause();
-                  if (video.currentTime > 0) {
-                    try {
-                      video.currentTime = 0;
-                    } catch {}
-                  }
-                }
-                syncButton();
-              }
+              const mql =
+                window.__ainekioHeroVideoMql ||
+                (window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null);
+              window.__ainekioHeroVideoMql = mql;
 
               if (video.dataset.heroVideoBound !== 'true') {
                 video.dataset.heroVideoBound = 'true';
@@ -294,21 +320,26 @@ const subsystemIndex = [
                   } else {
                     video.pause();
                   }
-                  syncButton();
+                  syncHeroVideoButton(video, btn, label);
                 });
-                video.addEventListener('play', syncButton);
-                video.addEventListener('pause', syncButton);
-                if (mql) {
-                  mql.addEventListener('change', (e) => applyReducedMotion(e.matches));
+                video.addEventListener('play', () => syncHeroVideoButton(video, btn, label));
+                video.addEventListener('pause', () => syncHeroVideoButton(video, btn, label));
+                if ((!mql || !mql.matches) && video.paused && video.hasAttribute('autoplay')) {
+                  video.play().catch(() => {});
                 }
               }
 
-              applyReducedMotion(Boolean(mql && mql.matches));
+              applyHeroReducedMotion(Boolean(mql && mql.matches));
             }
 
             bindHeroVideo();
             if (!window.__ainekioHeroVideoListenersBound) {
               window.__ainekioHeroVideoListenersBound = true;
+              if (window.__ainekioHeroVideoMql) {
+                window.__ainekioHeroVideoMql.addEventListener('change', (e) =>
+                  applyHeroReducedMotion(e.matches),
+                );
+              }
               document.addEventListener('astro:page-load', bindHeroVideo);
               document.addEventListener('merkin:page-load', bindHeroVideo);
             }

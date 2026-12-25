@@ -21,14 +21,7 @@ export const postsSchema = z.object({
   showToc: z.boolean().optional(),
   backgroundImage: z.string().optional(),
   bannerType: z
-    .enum([
-      'image',
-      'video',
-      'timeline',
-      'cookbook',
-      'archive',
-      'reader',
-    ])
+    .enum(['image', 'video', 'timeline', 'cookbook', 'archive', 'reader'])
     .optional(),
   bannerLink: z.string().optional(),
   bannerData: z

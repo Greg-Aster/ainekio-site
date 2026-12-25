@@ -2,10 +2,10 @@
 import AinekioHome from '../components/AinekioHome.astro'
 import MainGridLayout from '../layouts/MainGridLayout.astro'
 import {
-  buildOrganizationJsonLd,
-  getVideoMetaBySrc,
   REPO_URLS,
   SAME_AS_URLS,
+  buildOrganizationJsonLd,
+  getVideoMetaBySrc,
   toVideoObjectJsonLd,
 } from '../lib/seo-media'
 
@@ -13,7 +13,9 @@ const description =
   'Build guides, live 3D browser simulator, and dev journal for Ainekio: 3D-printed V1, V2 "Kanzagroth", and V3 "Killdozer" walking robots paired with private home AI for voice conversation and long-term memory.'
 
 const siteOrigin = Astro.site ?? new URL('https://ainek.io')
-const featuredVideo = getVideoMetaBySrc('/assets/ainekio/v2-carpet-walk-loop.mp4')
+const featuredVideo = getVideoMetaBySrc(
+  '/assets/ainekio/v2-carpet-walk-loop.mp4',
+)
 const orgJsonLd = buildOrganizationJsonLd(siteOrigin)
 
 const homeJsonLd = [
@@ -40,7 +42,12 @@ const homeJsonLd = [
     url: siteOrigin.href,
     codeRepository: [...REPO_URLS],
     programmingLanguage: ['C', 'Python', 'TypeScript'],
-    runtimePlatform: ['ESP-IDF (ESP32-P4)', 'Python 3 / MuJoCo / JAX', 'Node.js / Astro / Svelte Flow', 'llama.cpp / ONNX Runtime'],
+    runtimePlatform: [
+      'ESP-IDF (ESP32-P4)',
+      'Python 3 / MuJoCo / JAX',
+      'Node.js / Astro / Svelte Flow',
+      'llama.cpp / ONNX Runtime',
+    ],
   },
   ...(featuredVideo ? [toVideoObjectJsonLd(featuredVideo, siteOrigin)] : []),
 ]

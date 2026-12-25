@@ -177,10 +177,42 @@ const V3_LEG_DEFS: ReadonlyArray<{
   cx: number
   cz: number
 }> = [
-  { cadLeg: 'RL', jointBase: 0, rollSign: -1, ox: 36.05, oz: -19.75, cx: 16.0, cz: 0.25 },
-  { cadLeg: 'RR', jointBase: 3, rollSign: 1, ox: 36.05, oz: -19.75, cx: 16.0, cz: 0.25 },
-  { cadLeg: 'FL', jointBase: 6, rollSign: -1, ox: -16.0, oz: -19.75, cx: -36.05, cz: 0.25 },
-  { cadLeg: 'FR', jointBase: 9, rollSign: 1, ox: -16.0, oz: -19.75, cx: -36.05, cz: 0.25 },
+  {
+    cadLeg: 'RL',
+    jointBase: 0,
+    rollSign: -1,
+    ox: 36.05,
+    oz: -19.75,
+    cx: 16.0,
+    cz: 0.25,
+  },
+  {
+    cadLeg: 'RR',
+    jointBase: 3,
+    rollSign: 1,
+    ox: 36.05,
+    oz: -19.75,
+    cx: 16.0,
+    cz: 0.25,
+  },
+  {
+    cadLeg: 'FL',
+    jointBase: 6,
+    rollSign: -1,
+    ox: -16.0,
+    oz: -19.75,
+    cx: -36.05,
+    cz: 0.25,
+  },
+  {
+    cadLeg: 'FR',
+    jointBase: 9,
+    rollSign: 1,
+    ox: -16.0,
+    oz: -19.75,
+    cx: -36.05,
+    cz: 0.25,
+  },
 ]
 
 function solveV3FourBar(
@@ -1191,11 +1223,14 @@ function bindRobotRig(instance: THREEType.Group, id: RobotId): RobotRig | null {
       const knee = instance.getObjectByName(`V3_${def.cadLeg}_Knee`)
       const rod = instance.getObjectByName(`V3_${def.cadLeg}_Rod`)
       if (!shoulder || !carrier || !crank || !knee || !rod) return null
-      const ankle = instance.getObjectByName(`V3_${def.cadLeg}_Ankle`) ?? undefined
-      const ankleS1 = instance.getObjectByName(`V3_${def.cadLeg}_AnkleS1`) ?? undefined
+      const ankle =
+        instance.getObjectByName(`V3_${def.cadLeg}_Ankle`) ?? undefined
+      const ankleS1 =
+        instance.getObjectByName(`V3_${def.cadLeg}_AnkleS1`) ?? undefined
       const ankleIdler =
         instance.getObjectByName(`V3_${def.cadLeg}_AnkleIdler`) ?? undefined
-      const ankleK2 = instance.getObjectByName(`V3_${def.cadLeg}_AnkleK2`) ?? undefined
+      const ankleK2 =
+        instance.getObjectByName(`V3_${def.cadLeg}_AnkleK2`) ?? undefined
       const sol0 = solveV3FourBar(def.ox, def.oz, def.cx, def.cz, V3_A0, V3_T0)
       legs.push({
         shoulder,
@@ -2403,6 +2438,7 @@ async function bootInitialScene() {
 onMount(() => {
   if (typeof window === 'undefined' || !rootEl) return
   coarsePointerMql = window.matchMedia('(pointer: coarse), (hover: none)')
+  const strictCoarsePointer = window.matchMedia('(pointer: coarse)').matches
   reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)')
   isTouchDevice = coarsePointerMql.matches
   prefersReducedMotion = reducedMotionMql.matches
@@ -2417,7 +2453,7 @@ onMount(() => {
   }
   defer3dLoad =
     !userConfirmed3dLoad &&
-    (isTouchDevice || saveDataEnabled || prefersReducedMotion)
+    (strictCoarsePointer || saveDataEnabled || prefersReducedMotion)
   if (defer3dLoad) {
     isLoading = false
   }

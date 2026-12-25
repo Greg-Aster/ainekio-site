@@ -3,7 +3,7 @@ import { getEntry, render } from 'astro:content'
 import { Icon } from 'astro-icon/components'
 import Markdown from '../components/misc/Markdown.astro'
 import MainGridLayout from '../layouts/MainGridLayout.astro'
-import { buildOrganizationJsonLd, YOUTUBE_CHANNEL_URL } from '../lib/seo-media'
+import { YOUTUBE_CHANNEL_URL, buildOrganizationJsonLd } from '../lib/seo-media'
 import { url } from '../utils/url-utils'
 
 const about = await getEntry('spec', 'about')
@@ -16,7 +16,8 @@ const systemDirectory = [
     num: '01',
     code: 'LIVE WEB SIMULATOR',
     title: 'simulator.ainek.io',
-    summary: 'Browser 3D physics twin for driving V1, V2, and V3 across nine worlds with keyboard, touch, or gamepad.',
+    summary:
+      'Browser 3D physics twin for driving V1, V2, and V3 across nine worlds with keyboard, touch, or gamepad.',
     href: 'https://simulator.ainek.io/',
     icon: 'material-symbols:deployed-code-outline',
   },
@@ -24,7 +25,8 @@ const systemDirectory = [
     num: '02',
     code: 'BODY, FIRMWARE & GAITS',
     title: 'Greg-Aster/Ainekio-bot',
-    summary: '3D-printable Blender CAD, ESP32-P4 firmware, reinforcement-learning gaits, and Body Control gateway.',
+    summary:
+      '3D-printable Blender CAD, ESP32-P4 firmware, reinforcement-learning gaits, and Body Control gateway.',
     href: 'https://github.com/Greg-Aster/Ainekio-bot',
     icon: 'fa6-brands:github',
   },
@@ -32,7 +34,8 @@ const systemDirectory = [
     num: '03',
     code: 'PERSISTENT AI MIND',
     title: 'Greg-Aster/ainekio-os',
-    summary: 'Standalone local-first runtime for attributed memory, voice conversation, perception, and bounded autonomy.',
+    summary:
+      'Standalone local-first runtime for attributed memory, voice conversation, perception, and bounded autonomy.',
     href: 'https://github.com/Greg-Aster/ainekio-os',
     icon: 'fa6-brands:github',
   },
@@ -40,7 +43,8 @@ const systemDirectory = [
     num: '04',
     code: 'STANDALONE SIM ENGINE',
     title: 'Greg-Aster/ainekio-engine',
-    summary: 'Embeddable 500 Hz MuJoCo WASM, virtual ESP32-P4 firmware bridge, and WebGL renderer package.',
+    summary:
+      'Embeddable 500 Hz MuJoCo WASM, virtual ESP32-P4 firmware bridge, and WebGL renderer package.',
     href: 'https://github.com/Greg-Aster/ainekio-engine',
     icon: 'fa6-brands:github',
   },
@@ -52,7 +56,9 @@ const aboutJsonLd = {
   name: 'About Ainekio',
   description: about.data.description,
   url: Astro.url.href,
-  mainEntity: buildOrganizationJsonLd(Astro.site ?? new URL('https://ainek.io')),
+  mainEntity: buildOrganizationJsonLd(
+    Astro.site ?? new URL('https://ainek.io'),
+  ),
 }
 ---
 

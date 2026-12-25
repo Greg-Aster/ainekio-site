@@ -1,31 +1,49 @@
 ---
 import { getCollection, getEntry } from 'astro:content'
-import { parseJournalContent } from '../utils/journal-utils'
-import MainGridLayout from '../layouts/MainGridLayout.astro'
-import Markdown from '../components/misc/Markdown.astro'
 import ProjectStatus from '../components/ProjectStatus.astro'
-import { topics, getReading, validateReadingPaths, generations } from '../lib/reading'
+import Markdown from '../components/misc/Markdown.astro'
+import MainGridLayout from '../layouts/MainGridLayout.astro'
+import {
+  generations,
+  getReading,
+  topics,
+  validateReadingPaths,
+} from '../lib/reading'
+import { parseJournalContent } from '../utils/journal-utils'
 import { url, getPostUrlBySlug } from '../utils/url-utils'
 
 const source = await getEntry('updates', 'site-updates')
 if (!source) throw new Error('Build journal requires updates/site-updates')
-const feed = await parseJournalContent(source.body, source.data.entries, { baseUrl: import.meta.env.BASE_URL })
+const feed = await parseJournalContent(source.body, source.data.entries, {
+  baseUrl: import.meta.env.BASE_URL,
+})
 const posts = await getCollection('posts', ({ data }) => !data.draft)
 validateReadingPaths(posts)
-const subsystemTopics = Object.entries(topics).filter(([id]) => id !== 'overview').map(([id, topic]) => {
-  const count = posts.filter(post => {
-    const r = getReading(post)
-    return r.topic === id && (r.kind === 'journal' || r.kind === 'theory')
-  }).length
-  return { id, ...topic, count }
-}).filter(topic => topic.count > 0)
-const theoryCount = posts.filter(post => getReading(post).kind === 'theory').length
-const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const subsystemTopics = Object.entries(topics)
+  .filter(([id]) => id !== 'overview')
+  .map(([id, topic]) => {
+    const count = posts.filter(post => {
+      const r = getReading(post)
+      return r.topic === id && (r.kind === 'journal' || r.kind === 'theory')
+    }).length
+    return { id, ...topic, count }
+  })
+  .filter(topic => topic.count > 0)
+const theoryCount = posts.filter(
+  post => getReading(post).kind === 'theory',
+).length
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 const updatesJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
   name: 'Ainekio Build Journal',
-  description: 'Dated workbench milestones tracking Ainekio hardware prototypes, locomotion, simulation, and Ainekio OS.',
+  description:
+    'Dated workbench milestones tracking Ainekio hardware prototypes, locomotion, simulation, and Ainekio OS.',
   url: Astro.url.href,
 }
 ---

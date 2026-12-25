@@ -15,7 +15,10 @@ export function extractPostVideos(markdownBody: string): CanonicalVideoMeta[] {
   return extractEmbeddedVideoMeta(markdownBody) as CanonicalVideoMeta[]
 }
 
-export function toVideoObjectJsonLd(video: CanonicalVideoMeta, site: URL | string) {
+export function toVideoObjectJsonLd(
+  video: CanonicalVideoMeta,
+  site: URL | string,
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',

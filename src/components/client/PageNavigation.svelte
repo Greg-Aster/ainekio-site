@@ -1,471 +1,467 @@
 <script lang="ts">
-import { onDestroy, onMount } from "svelte";
+import { onDestroy, onMount } from 'svelte'
 
 type NavigationOptions = {
-	pushState?: boolean;
-	restoreHash?: boolean;
-};
+  pushState?: boolean
+  restoreHash?: boolean
+}
 
-const contentSurfaceSelector = "#page-content-surface";
-const fallbackContentSelector = "#main-grid";
-const htmlCache = new Map<string, string>();
-const routeManagedBodyClasses = ["is-home", "lg:is-home"];
+const contentSurfaceSelector = '#page-content-surface'
+const fallbackContentSelector = '#main-grid'
+const htmlCache = new Map<string, string>()
+const routeManagedBodyClasses = ['is-home', 'lg:is-home']
 const managedHeadSelector = [
-	'meta[name="description"]',
-	'meta[name="author"]',
-	'meta[property^="og:"]',
-	'meta[property^="article:"]',
-	'meta[name^="twitter:"]',
-	'link[rel="canonical"]',
-	'link[rel="alternate"]',
-	'link[rel="icon"]',
-].join(",");
-const styleResourceSelector = ['link[rel~="stylesheet"][href]', "style"].join(
-	",",
-);
+  'meta[name="description"]',
+  'meta[name="author"]',
+  'meta[property^="og:"]',
+  'meta[property^="article:"]',
+  'meta[name^="twitter:"]',
+  'link[rel="canonical"]',
+  'link[rel="alternate"]',
+  'link[rel="icon"]',
+].join(',')
+const styleResourceSelector = ['link[rel~="stylesheet"][href]', 'style'].join(
+  ',',
+)
 
-let abortController: AbortController | null = null;
-let cleanupNavigation: (() => void) | null = null;
-let preloadController: AbortController | null = null;
+let abortController: AbortController | null = null
+let cleanupNavigation: (() => void) | null = null
+let preloadController: AbortController | null = null
 
 function isPlainLeftClick(event: MouseEvent) {
-	return (
-		event.button === 0 &&
-		!event.metaKey &&
-		!event.ctrlKey &&
-		!event.shiftKey &&
-		!event.altKey
-	);
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  )
 }
 
 function getNavigableUrl(anchor: HTMLAnchorElement) {
-	if (anchor.target && anchor.target !== "_self") return false;
-	if (anchor.hasAttribute("download")) return false;
-	if (anchor.dataset.navigation === "reload") return false;
-	if (anchor.dataset.navigation === "off") return false;
+  if (anchor.target && anchor.target !== '_self') return false
+  if (anchor.hasAttribute('download')) return false
+  if (anchor.dataset.navigation === 'reload') return false
+  if (anchor.dataset.navigation === 'off') return false
 
-	const nextUrl = new URL(anchor.href, window.location.href);
-	if (nextUrl.origin !== window.location.origin) return false;
+  const nextUrl = new URL(anchor.href, window.location.href)
+  if (nextUrl.origin !== window.location.origin) return false
 
-	const isSameDocument =
-		nextUrl.pathname === window.location.pathname &&
-		nextUrl.search === window.location.search;
-	if (isSameDocument) return false;
+  const isSameDocument =
+    nextUrl.pathname === window.location.pathname &&
+    nextUrl.search === window.location.search
+  if (isSameDocument) return false
 
-	return !/\.(?:7z|avi|css|csv|docx?|gif|glb|gltf|gz|ico|jpe?g|json|m4a|mov|mp3|mp4|ogg|pdf|png|rar|rss|svg|tar|txt|wav|webm|webp|xml|zip)$/i.test(
-		nextUrl.pathname,
-	)
-		? nextUrl
-		: false;
+  return !/\.(?:7z|avi|css|csv|docx?|gif|glb|gltf|gz|ico|jpe?g|json|m4a|mov|mp3|mp4|ogg|pdf|png|rar|rss|svg|tar|txt|wav|webm|webp|xml|zip)$/i.test(
+    nextUrl.pathname,
+  )
+    ? nextUrl
+    : false
 }
 
 function shouldHandleLink(anchor: HTMLAnchorElement, event: MouseEvent) {
-	if (event.defaultPrevented || !isPlainLeftClick(event)) return false;
-	return Boolean(getNavigableUrl(anchor));
+  if (event.defaultPrevented || !isPlainLeftClick(event)) return false
+  return Boolean(getNavigableUrl(anchor))
 }
 
 function dispatchPageEvent(name: string, detail: Record<string, unknown>) {
-	document.dispatchEvent(new CustomEvent(name, { detail }));
+  document.dispatchEvent(new CustomEvent(name, { detail }))
 }
 
 function syncBodyRouteClasses(nextDocument: Document) {
-	for (const className of routeManagedBodyClasses) {
-		document.body.classList.toggle(
-			className,
-			nextDocument.body.classList.contains(className),
-		);
-	}
+  for (const className of routeManagedBodyClasses) {
+    document.body.classList.toggle(
+      className,
+      nextDocument.body.classList.contains(className),
+    )
+  }
 }
 
 function syncElementAttributes(currentElement: Element, nextElement: Element) {
-	const nextAttributeNames = new Set(
-		Array.from(nextElement.attributes, (attribute) => attribute.name),
-	);
+  const nextAttributeNames = new Set(
+    Array.from(nextElement.attributes, attribute => attribute.name),
+  )
 
-	for (const attribute of Array.from(currentElement.attributes)) {
-		if (!nextAttributeNames.has(attribute.name)) {
-			currentElement.removeAttribute(attribute.name);
-		}
-	}
+  for (const attribute of Array.from(currentElement.attributes)) {
+    if (!nextAttributeNames.has(attribute.name)) {
+      currentElement.removeAttribute(attribute.name)
+    }
+  }
 
-	for (const attribute of Array.from(nextElement.attributes)) {
-		currentElement.setAttribute(attribute.name, attribute.value);
-	}
+  for (const attribute of Array.from(nextElement.attributes)) {
+    currentElement.setAttribute(attribute.name, attribute.value)
+  }
 }
 
 function syncPersistentShellState(nextDocument: Document) {
-	syncBodyRouteClasses(nextDocument);
+  syncBodyRouteClasses(nextDocument)
 
-	const currentTopRow = document.getElementById("top-row");
-	const nextTopRow = nextDocument.getElementById("top-row");
-	if (currentTopRow && nextTopRow) {
-		syncElementAttributes(currentTopRow, nextTopRow);
-	}
+  const currentTopRow = document.getElementById('top-row')
+  const nextTopRow = nextDocument.getElementById('top-row')
+  if (currentTopRow && nextTopRow) {
+    syncElementAttributes(currentTopRow, nextTopRow)
+  }
 }
 
 function isStylesheetLink(element: Element): element is HTMLLinkElement {
-	return (
-		element.tagName.toLowerCase() === "link" &&
-		element
-			.getAttribute("rel")
-			?.toLowerCase()
-			.split(/\s+/)
-			.includes("stylesheet") === true &&
-		element.hasAttribute("href")
-	);
+  return (
+    element.tagName.toLowerCase() === 'link' &&
+    element
+      .getAttribute('rel')
+      ?.toLowerCase()
+      .split(/\s+/)
+      .includes('stylesheet') === true &&
+    element.hasAttribute('href')
+  )
 }
 
 function isStyleElement(element: Element): element is HTMLStyleElement {
-	return element.tagName.toLowerCase() === "style";
+  return element.tagName.toLowerCase() === 'style'
 }
 
 function getStyleResourceKey(element: Element, baseUrl: string) {
-	if (isStylesheetLink(element)) {
-		const href = element.getAttribute("href");
-		if (!href) return "";
+  if (isStylesheetLink(element)) {
+    const href = element.getAttribute('href')
+    if (!href) return ''
 
-		return [
-			"link",
-			new URL(href, baseUrl).href,
-			element.getAttribute("media") ?? "",
-			element.getAttribute("integrity") ?? "",
-			element.getAttribute("crossorigin") ?? "",
-		].join("::");
-	}
+    return [
+      'link',
+      new URL(href, baseUrl).href,
+      element.getAttribute('media') ?? '',
+      element.getAttribute('integrity') ?? '',
+      element.getAttribute('crossorigin') ?? '',
+    ].join('::')
+  }
 
-	if (isStyleElement(element)) {
-		return [
-			"style",
-			element.getAttribute("media") ?? "",
-			element.getAttribute("data-astro-id") ?? "",
-			element.getAttribute("data-vite-dev-id") ?? "",
-			element.textContent ?? "",
-		].join("::");
-	}
+  if (isStyleElement(element)) {
+    return [
+      'style',
+      element.getAttribute('media') ?? '',
+      element.getAttribute('data-astro-id') ?? '',
+      element.getAttribute('data-vite-dev-id') ?? '',
+      element.textContent ?? '',
+    ].join('::')
+  }
 
-	return "";
+  return ''
 }
 
 function collectStyleResources(root: ParentNode, baseUrl: string) {
-	return Array.from(root.querySelectorAll(styleResourceSelector))
-		.map((element) => ({
-			element,
-			key: getStyleResourceKey(element, baseUrl),
-		}))
-		.filter((resource) => resource.key);
+  return Array.from(root.querySelectorAll(styleResourceSelector))
+    .map(element => ({
+      element,
+      key: getStyleResourceKey(element, baseUrl),
+    }))
+    .filter(resource => resource.key)
 }
 
 function waitForStylesheetLoad(link: HTMLLinkElement, signal?: AbortSignal) {
-	return new Promise<void>((resolve, reject) => {
-		if (signal?.aborted) {
-			reject(new DOMException("Navigation aborted", "AbortError"));
-			return;
-		}
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Navigation aborted', 'AbortError'))
+      return
+    }
 
-		let settled = false;
-		const cleanup = () => {
-			window.clearTimeout(timeout);
-			link.removeEventListener("load", finish);
-			link.removeEventListener("error", fail);
-			signal?.removeEventListener("abort", abort);
-		};
-		const settle = (callback: () => void) => {
-			if (settled) return;
-			settled = true;
-			cleanup();
-			callback();
-		};
-		const finish = () => settle(resolve);
-		const fail = () =>
-			settle(() =>
-				reject(new Error(`Unable to load stylesheet: ${link.href}`)),
-			);
-		const abort = () =>
-			settle(() =>
-				reject(new DOMException("Navigation aborted", "AbortError")),
-			);
-		const timeout = window.setTimeout(finish, 5000);
+    let settled = false
+    const cleanup = () => {
+      window.clearTimeout(timeout)
+      link.removeEventListener('load', finish)
+      link.removeEventListener('error', fail)
+      signal?.removeEventListener('abort', abort)
+    }
+    const settle = (callback: () => void) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      callback()
+    }
+    const finish = () => settle(resolve)
+    const fail = () =>
+      settle(() => reject(new Error(`Unable to load stylesheet: ${link.href}`)))
+    const abort = () =>
+      settle(() => reject(new DOMException('Navigation aborted', 'AbortError')))
+    const timeout = window.setTimeout(finish, 5000)
 
-		link.addEventListener("load", finish);
-		link.addEventListener("error", fail);
-		signal?.addEventListener("abort", abort);
-	});
+    link.addEventListener('load', finish)
+    link.addEventListener('error', fail)
+    signal?.addEventListener('abort', abort)
+  })
 }
 
 async function prepareStyleResources(
-	nextDocument: Document,
-	pageUrl: string,
-	signal?: AbortSignal,
+  nextDocument: Document,
+  pageUrl: string,
+  signal?: AbortSignal,
 ) {
-	const currentResources = collectStyleResources(
-		document.head,
-		window.location.href,
-	);
-	const nextResources = collectStyleResources(nextDocument.head, pageUrl);
-	const currentKeys = new Set(currentResources.map(({ key }) => key));
-	const nextKeys = new Set(nextResources.map(({ key }) => key));
-	const staleElements = currentResources
-		.filter(({ key }) => !nextKeys.has(key))
-		.map(({ element }) => element);
-	const addedElements: Element[] = [];
-	const loadPromises: Array<Promise<void>> = [];
+  const currentResources = collectStyleResources(
+    document.head,
+    window.location.href,
+  )
+  const nextResources = collectStyleResources(nextDocument.head, pageUrl)
+  const currentKeys = new Set(currentResources.map(({ key }) => key))
+  const nextKeys = new Set(nextResources.map(({ key }) => key))
+  const staleElements = currentResources
+    .filter(({ key }) => !nextKeys.has(key))
+    .map(({ element }) => element)
+  const addedElements: Element[] = []
+  const loadPromises: Array<Promise<void>> = []
 
-	for (const { element, key } of nextResources) {
-		if (currentKeys.has(key)) continue;
+  for (const { element, key } of nextResources) {
+    if (currentKeys.has(key)) continue
 
-		const importedElement = document.importNode(element, true);
-		addedElements.push(importedElement);
+    const importedElement = document.importNode(element, true)
+    addedElements.push(importedElement)
 
-		if (isStylesheetLink(importedElement)) {
-			const href = importedElement.getAttribute("href");
-			if (href) importedElement.href = new URL(href, pageUrl).href;
-			loadPromises.push(waitForStylesheetLoad(importedElement, signal));
-		}
+    if (isStylesheetLink(importedElement)) {
+      const href = importedElement.getAttribute('href')
+      if (href) importedElement.href = new URL(href, pageUrl).href
+      loadPromises.push(waitForStylesheetLoad(importedElement, signal))
+    }
 
-		document.head.appendChild(importedElement);
-	}
+    document.head.appendChild(importedElement)
+  }
 
-	try {
-		await Promise.all(loadPromises);
-	} catch (error) {
-		for (const element of addedElements) {
-			element.remove();
-		}
-		throw error;
-	}
+  try {
+    await Promise.all(loadPromises)
+  } catch (error) {
+    for (const element of addedElements) {
+      element.remove()
+    }
+    throw error
+  }
 
-	return () => {
-		for (const element of staleElements) {
-			element.remove();
-		}
-	};
+  return () => {
+    for (const element of staleElements) {
+      element.remove()
+    }
+  }
 }
 
 function updateManagedHead(nextDocument: Document) {
-	document.title = nextDocument.title;
+  document.title = nextDocument.title
 
-	for (const element of document.querySelectorAll(managedHeadSelector)) {
-		element.remove();
-	}
+  for (const element of document.querySelectorAll(managedHeadSelector)) {
+    element.remove()
+  }
 
-	for (const element of nextDocument.querySelectorAll(managedHeadSelector)) {
-		document.head.appendChild(document.importNode(element, true));
-	}
+  for (const element of nextDocument.querySelectorAll(managedHeadSelector)) {
+    document.head.appendChild(document.importNode(element, true))
+  }
 }
 
 function executeInsertedScripts(root: ParentNode) {
-	for (const originalScript of root.querySelectorAll("script")) {
-		const script = document.createElement("script");
+  for (const originalScript of root.querySelectorAll('script')) {
+    const script = document.createElement('script')
 
-		for (const attribute of Array.from(originalScript.attributes)) {
-			script.setAttribute(attribute.name, attribute.value);
-		}
+    for (const attribute of Array.from(originalScript.attributes)) {
+      script.setAttribute(attribute.name, attribute.value)
+    }
 
-		script.textContent = originalScript.textContent;
-		originalScript.replaceWith(script);
-	}
+    script.textContent = originalScript.textContent
+    originalScript.replaceWith(script)
+  }
 }
 
 function getContentSurface(root: ParentNode) {
-	return (
-		root.querySelector(contentSurfaceSelector) ??
-		root.querySelector(fallbackContentSelector)
-	);
+  return (
+    root.querySelector(contentSurfaceSelector) ??
+    root.querySelector(fallbackContentSelector)
+  )
 }
 
 function focusMainContent() {
-	const target =
-		document.getElementById("main-content-wrapper") ??
-		document.getElementById("main");
-	if (!(target instanceof HTMLElement)) return;
+  const target =
+    document.getElementById('main-content-wrapper') ??
+    document.getElementById('main')
+  if (!(target instanceof HTMLElement)) return
 
-	const originalTabIndex = target.getAttribute("tabindex");
-	target.setAttribute("tabindex", "-1");
-	target.focus({ preventScroll: true });
+  const originalTabIndex = target.getAttribute('tabindex')
+  target.setAttribute('tabindex', '-1')
+  target.focus({ preventScroll: true })
 
-	if (originalTabIndex === null) {
-		window.setTimeout(() => target.removeAttribute("tabindex"), 0);
-	} else {
-		target.setAttribute("tabindex", originalTabIndex);
-	}
+  if (originalTabIndex === null) {
+    window.setTimeout(() => target.removeAttribute('tabindex'), 0)
+  } else {
+    target.setAttribute('tabindex', originalTabIndex)
+  }
 }
 
 async function fetchHtml(url: URL, signal?: AbortSignal) {
-	const cachedHtml = htmlCache.get(url.href);
-	if (cachedHtml) return cachedHtml;
+  const cachedHtml = htmlCache.get(url.href)
+  if (cachedHtml) return cachedHtml
 
-	const response = await fetch(url.href, {
-		credentials: "same-origin",
-		headers: { Accept: "text/html" },
-		signal,
-	});
+  const response = await fetch(url.href, {
+    credentials: 'same-origin',
+    headers: { Accept: 'text/html' },
+    signal,
+  })
 
-	const contentType = response.headers.get("content-type") ?? "";
-	if (!response.ok || !contentType.includes("text/html")) return null;
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!response.ok || !contentType.includes('text/html')) return null
 
-	const html = await response.text();
-	htmlCache.set(url.href, html);
-	return html;
+  const html = await response.text()
+  htmlCache.set(url.href, html)
+  return html
 }
 
 function swapContainers(nextDocument: Document) {
-	const currentContent = getContentSurface(document);
-	const nextContent = getContentSurface(nextDocument);
+  const currentContent = getContentSurface(document)
+  const nextContent = getContentSurface(nextDocument)
 
-	if (!currentContent || !nextContent) {
-		return null;
-	}
+  if (!currentContent || !nextContent) {
+    return null
+  }
 
-	const selector = nextContent.matches(contentSurfaceSelector)
-		? contentSurfaceSelector
-		: fallbackContentSelector;
+  const selector = nextContent.matches(contentSurfaceSelector)
+    ? contentSurfaceSelector
+    : fallbackContentSelector
 
-	dispatchPageEvent("astro:before-swap", {
-		newDocument: nextDocument,
-		selectors: [selector],
-	});
+  dispatchPageEvent('astro:before-swap', {
+    newDocument: nextDocument,
+    selectors: [selector],
+  })
 
-	const importedElement = document.importNode(nextContent, true);
-	currentContent.replaceWith(importedElement);
+  const importedElement = document.importNode(nextContent, true)
+  currentContent.replaceWith(importedElement)
 
-	return importedElement;
+  return importedElement
 }
 
 function syncScroll(url: URL, restoreHash = true) {
-	if (restoreHash && url.hash) {
-		const id = decodeURIComponent(url.hash.slice(1));
-		const scrollToTarget = () => {
-			const target = document.getElementById(id);
-			if (target) {
-				target.scrollIntoView();
-				return true;
-			}
-			return false;
-		};
-		if (scrollToTarget()) {
-			requestAnimationFrame(scrollToTarget);
-			return;
-		}
-	}
+  if (restoreHash && url.hash) {
+    const id = decodeURIComponent(url.hash.slice(1))
+    const scrollToTarget = () => {
+      const target = document.getElementById(id)
+      if (target) {
+        target.scrollIntoView()
+        return true
+      }
+      return false
+    }
+    if (scrollToTarget()) {
+      requestAnimationFrame(scrollToTarget)
+      return
+    }
+  }
 
-	window.scrollTo(0, 0);
+  window.scrollTo(0, 0)
 }
 
 async function navigate(url: URL, options: NavigationOptions = {}) {
-	abortController?.abort();
-	abortController = new AbortController();
+  abortController?.abort()
+  abortController = new AbortController()
 
-	dispatchPageEvent("merkin:navigation-start", { url: url.href });
-	dispatchPageEvent("astro:before-preparation", { url: url.href });
-	document.documentElement.dataset.navigation = "loading";
+  dispatchPageEvent('merkin:navigation-start', { url: url.href })
+  dispatchPageEvent('astro:before-preparation', { url: url.href })
+  document.documentElement.dataset.navigation = 'loading'
 
-	try {
-		const html = await fetchHtml(url, abortController.signal);
-		if (!html) {
-			window.location.href = url.href;
-			return;
-		}
+  try {
+    const html = await fetchHtml(url, abortController.signal)
+    if (!html) {
+      window.location.href = url.href
+      return
+    }
 
-		const nextDocument = new DOMParser().parseFromString(html, "text/html");
-		const finishStyleTransition = await prepareStyleResources(
-			nextDocument,
-			url.href,
-			abortController.signal,
-		);
+    const nextDocument = new DOMParser().parseFromString(html, 'text/html')
+    const finishStyleTransition = await prepareStyleResources(
+      nextDocument,
+      url.href,
+      abortController.signal,
+    )
 
-		const importedElement = swapContainers(nextDocument);
-		if (!importedElement) {
-			window.location.href = url.href;
-			return;
-		}
+    const importedElement = swapContainers(nextDocument)
+    if (!importedElement) {
+      window.location.href = url.href
+      return
+    }
 
-		updateManagedHead(nextDocument);
-		syncPersistentShellState(nextDocument);
-		finishStyleTransition();
+    updateManagedHead(nextDocument)
+    syncPersistentShellState(nextDocument)
+    finishStyleTransition()
 
-		if (options.pushState !== false) {
-			history.pushState({ ainekioNavigation: true }, "", url.href);
-		}
+    if (options.pushState !== false) {
+      history.pushState({ ainekioNavigation: true }, '', url.href)
+    }
 
-		executeInsertedScripts(importedElement);
-		syncScroll(url, options.restoreHash);
-		focusMainContent();
+    executeInsertedScripts(importedElement)
+    syncScroll(url, options.restoreHash)
+    focusMainContent()
 
-		dispatchPageEvent("astro:after-swap", { url: url.href });
-		dispatchPageEvent("astro:page-load", { url: url.href });
-		dispatchPageEvent("merkin:page-load", { url: url.href });
-		dispatchPageEvent("merkin:navigation-complete", { url: url.href });
-	} catch (error) {
-		if (error instanceof DOMException && error.name === "AbortError") return;
-		window.location.href = url.href;
-	} finally {
-		if (!abortController?.signal.aborted) {
-			abortController = null;
-		}
-		document.documentElement.dataset.navigation = "idle";
-	}
+    dispatchPageEvent('astro:after-swap', { url: url.href })
+    dispatchPageEvent('astro:page-load', { url: url.href })
+    dispatchPageEvent('merkin:page-load', { url: url.href })
+    dispatchPageEvent('merkin:navigation-complete', { url: url.href })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return
+    window.location.href = url.href
+  } finally {
+    if (!abortController?.signal.aborted) {
+      abortController = null
+    }
+    document.documentElement.dataset.navigation = 'idle'
+  }
 }
 
 function handleDocumentClick(event: MouseEvent) {
-	const target = event.target;
-	if (!(target instanceof Element)) return;
+  const target = event.target
+  if (!(target instanceof Element)) return
 
-	const anchor = target.closest("a[href]");
-	if (!(anchor instanceof HTMLAnchorElement)) return;
-	if (!shouldHandleLink(anchor, event)) return;
+  const anchor = target.closest('a[href]')
+  if (!(anchor instanceof HTMLAnchorElement)) return
+  if (!shouldHandleLink(anchor, event)) return
 
-	event.preventDefault();
-	navigate(new URL(anchor.href, window.location.href));
+  event.preventDefault()
+  navigate(new URL(anchor.href, window.location.href))
 }
 
 function handleDocumentPreload(event: Event) {
-	const target = event.target;
-	if (!(target instanceof Element)) return;
+  const target = event.target
+  if (!(target instanceof Element)) return
 
-	const anchor = target.closest("a[href]");
-	if (!(anchor instanceof HTMLAnchorElement)) return;
+  const anchor = target.closest('a[href]')
+  if (!(anchor instanceof HTMLAnchorElement)) return
 
-	const url = getNavigableUrl(anchor);
-	if (!url || htmlCache.has(url.href)) return;
+  const url = getNavigableUrl(anchor)
+  if (!url || htmlCache.has(url.href)) return
 
-	preloadController?.abort();
-	preloadController = new AbortController();
-	fetchHtml(url, preloadController.signal).catch(() => {});
+  preloadController?.abort()
+  preloadController = new AbortController()
+  fetchHtml(url, preloadController.signal).catch(() => {})
 }
 
 function handlePopState() {
-	navigate(new URL(window.location.href), {
-		pushState: false,
-		restoreHash: false,
-	});
+  navigate(new URL(window.location.href), {
+    pushState: false,
+    restoreHash: false,
+  })
 }
 
 onMount(() => {
-	cleanupNavigation?.();
+  cleanupNavigation?.()
 
-	document.addEventListener("click", handleDocumentClick);
-	document.addEventListener("focusin", handleDocumentPreload);
-	document.addEventListener("pointerover", handleDocumentPreload);
-	window.addEventListener("popstate", handlePopState);
-	history.replaceState(
-		{ ...(history.state ?? {}), ainekioNavigation: true },
-		"",
-		window.location.href,
-	);
+  document.addEventListener('click', handleDocumentClick)
+  document.addEventListener('focusin', handleDocumentPreload)
+  document.addEventListener('pointerover', handleDocumentPreload)
+  window.addEventListener('popstate', handlePopState)
+  history.replaceState(
+    { ...(history.state ?? {}), ainekioNavigation: true },
+    '',
+    window.location.href,
+  )
 
-	cleanupNavigation = () => {
-		abortController?.abort();
-		preloadController?.abort();
-		document.removeEventListener("click", handleDocumentClick);
-		document.removeEventListener("focusin", handleDocumentPreload);
-		document.removeEventListener("pointerover", handleDocumentPreload);
-		window.removeEventListener("popstate", handlePopState);
-	};
+  cleanupNavigation = () => {
+    abortController?.abort()
+    preloadController?.abort()
+    document.removeEventListener('click', handleDocumentClick)
+    document.removeEventListener('focusin', handleDocumentPreload)
+    document.removeEventListener('pointerover', handleDocumentPreload)
+    window.removeEventListener('popstate', handlePopState)
+  }
 
-	return cleanupNavigation;
-});
+  return cleanupNavigation
+})
 
 onDestroy(() => {
-	cleanupNavigation?.();
-});
+  cleanupNavigation?.()
+})
 </script>

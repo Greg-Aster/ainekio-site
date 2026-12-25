@@ -51,7 +51,9 @@ for (const item of postVideos) {
   }
 }
 
-export function extractEmbeddedVideoMeta(markdownBody: string): CanonicalVideoMeta[] {
+export function extractEmbeddedVideoMeta(
+  markdownBody: string,
+): CanonicalVideoMeta[] {
   const seen = new Set<string>()
   const results: CanonicalVideoMeta[] = []
   const sourceRegex = /<source\b[^>]*\bsrc=["']([^"']+\.mp4)["'][^>]*>/gi

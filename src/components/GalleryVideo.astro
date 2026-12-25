@@ -4,8 +4,8 @@ import {
   youtubeEmbedAllow,
   youtubeEmbedReferrerPolicy,
 } from '@/utils/youtube-embed'
-import { galleryItems } from '../lib/video-catalog'
 import { toYouTubeVideoObjectJsonLd } from '../lib/seo-media'
+import { galleryItems } from '../lib/video-catalog'
 import { url } from '../utils/url-utils'
 
 interface Props {
@@ -21,17 +21,30 @@ if (!video?.poster || (!video.youtubeId && !video.src)) {
 
 const { title, caption, youtubeId } = video
 const poster = url(video.poster)
-const watchUrl = youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : url(video.src!)
-const embedUrl = youtubeId && buildYouTubeEmbedUrl(youtubeId, {
-  host: 'nocookie',
-  autoplay: true,
-  rel: 0,
-  playsInline: true,
-  enableJsApi: false,
-})
-const jsonLd = article && youtubeId && toYouTubeVideoObjectJsonLd({
-  id: youtubeId, title, description: caption, thumbnailUrl: poster,
-}, Astro.site!)
+const watchUrl = youtubeId
+  ? `https://www.youtube.com/watch?v=${youtubeId}`
+  : url(video.src!)
+const embedUrl =
+  youtubeId &&
+  buildYouTubeEmbedUrl(youtubeId, {
+    host: 'nocookie',
+    autoplay: true,
+    rel: 0,
+    playsInline: true,
+    enableJsApi: false,
+  })
+const jsonLd =
+  article &&
+  youtubeId &&
+  toYouTubeVideoObjectJsonLd(
+    {
+      id: youtubeId,
+      title,
+      description: caption,
+      thumbnailUrl: poster,
+    },
+    Astro.site!,
+  )
 ---
 
 <gallery-video-preview>
