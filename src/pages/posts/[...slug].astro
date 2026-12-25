@@ -25,17 +25,28 @@ export async function getStaticPaths() {
     const reading = getReading(post)
     const nextPost = posts.find(item => item.id === reading.next)
     const previousPosts = posts.filter(item => getReading(item).next === post.id)
-    const relatedSlugs = new Set([topics[reading.topic].reference, ...reading.related])
+    const refSlugCandidate = reading.supersededBy ?? topics[reading.topic].reference
+    const refSlug = refSlugCandidate === post.id ? 'project-overview' : refSlugCandidate
+    const canonicalRef =
+      posts.find(item => item.id === refSlug) ??
+      posts.find(item => item.id === 'project-overview')!
+    const relatedSlugs = new Set([refSlug, topics[reading.topic].reference, ...reading.related])
     relatedSlugs.delete(post.id)
     if (reading.next) relatedSlugs.delete(reading.next)
     return {
       params: { slug: post.id },
-      props: { post, nextPost, previousPosts, relatedPosts: [...relatedSlugs].map(slug => posts.find(item => item.id === slug)!) },
+      props: {
+        post,
+        nextPost,
+        previousPosts,
+        canonicalRef,
+        relatedPosts: [...relatedSlugs].map(slug => posts.find(item => item.id === slug)!),
+      },
     }
   })
 }
 
-const { post, nextPost, previousPosts, relatedPosts } = Astro.props
+const { post, nextPost, previousPosts, canonicalRef, relatedPosts } = Astro.props
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 const reading = getReading(post)
 const genKey = ['v1', 'v2', 'v3'].includes(reading.generation) ? reading.generation : ''
@@ -128,16 +139,28 @@ const hasMobileToc = topContents.length >= 2
         </div>
 
         {reading.kind === 'theory' ? (
-          <p class="article-period is-theory">
+          <p class="article-period is-theory" data-article-period="theory">
             <span class="period-tag">MIND &amp; THEORY //</span>
             <span>Theoretical essay and design reflection on Ainekio OS and companion cognition.</span>
             <a href={url('/mind/')}>Explore Mind &amp; Theory →</a>
+            {(Boolean(reading.supersededBy) || post.data.published < new Date('2026-12-15T00:00:00Z')) && (
+              <>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Active runtime specs: <a href={getPostUrlBySlug(canonicalRef.id)}>{canonicalRef.data.title} →</a></span>
+              </>
+            )}
           </p>
-        ) : reading.kind !== 'reference' && (
-          <p class="article-period">
+        ) : (reading.kind === 'journal' || reading.kind === 'original') && (
+          <p class="article-period" data-article-period="historical">
             <span class="period-tag">HISTORICAL LOG //</span>
-            <span>Workbench snapshot as recorded on this date.</span>
-            <a href={url('/posts/project-overview/#project-status')}>Current robot status →</a>
+            <span>Workbench snapshot recorded {dateFormat.format(post.data.published)}. Active reference:</span>
+            <a href={getPostUrlBySlug(canonicalRef.id)}>{canonicalRef.data.title} →</a>
+            {canonicalRef.id !== 'project-overview' && (
+              <>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <a href={url('/posts/project-overview/')}>System Overview →</a>
+              </>
+            )}
           </p>
         )}
       </header>

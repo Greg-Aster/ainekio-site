@@ -22,6 +22,7 @@ export const readingSchema = z.object({
   topic: z.enum(topicIds),
   generation: z.enum(['v1', 'v2', 'v3', 'both']),
   kind: z.enum(['journal', 'reference', 'theory', 'original']),
+  supersededBy: z.string().min(1).optional(),
   next: z.string().min(1).optional(),
   related: z.array(z.string().min(1)).default([]),
 })
@@ -37,10 +38,10 @@ export function validateReadingPaths(posts: ReadingPost[]) {
   const slugs = new Set(posts.map(post => post.id))
   for (const post of posts) {
     const reading = getReading(post)
-    for (const target of [reading.next, ...reading.related, topics[reading.topic].reference].filter(Boolean)) {
+    for (const target of [reading.next, reading.supersededBy, ...reading.related, topics[reading.topic].reference].filter(Boolean)) {
       if (!slugs.has(target!)) throw new Error(`${post.id}: missing reading destination ${target}`)
     }
-    if (reading.next === post.id || reading.related.includes(post.id)) {
+    if (reading.next === post.id || reading.supersededBy === post.id || reading.related.includes(post.id)) {
       throw new Error(`${post.id}: reading links must not point to the same article`)
     }
   }
