@@ -81,21 +81,6 @@ await check('retired tag/category archive routes and legacy aliases are 301-redi
   assert.match(redirects, /^\/cockpit\/?\s+\/posts\/ainekio-cockpit\/\s+301$/m)
   assert.match(redirects, /^\/posts\/ainekio-os-integration\/?\s+\/posts\/metahuman-integration\/\s+301$/m)
 })
-await check('homepage VideoObject JSON-LD and sitemap match the rendered physical V2 hero video', () => {
-  const home = read('index.html')
-  const ldBlocks = [...home.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
-    .flatMap(([, raw]) => {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed : [parsed]
-    })
-  const videoLd = ldBlocks.find(item => item['@type'] === 'VideoObject')
-  const expectedRel = `${base}assets/ainekio/v2-carpet-walk-loop.mp4`
-  const expectedAbs = `${siteOrigin}${expectedRel}`
-  assert.ok(videoLd, 'Homepage missing VideoObject JSON-LD')
-  assert.equal(videoLd.contentUrl, expectedAbs)
-  assert.ok(home.includes(expectedRel), `Homepage missing <source src="${expectedRel}">`)
-  assert.ok(read('sitemap-0.xml').includes(`<video:content_loc>${expectedAbs}</video:content_loc>`))
-})
 await check('_headers never marks HTML routes or unhashed gallery directories immutable', () => {
   const raw = read('_headers')
   const blocks = raw

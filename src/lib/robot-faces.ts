@@ -1,5 +1,6 @@
 import type * as THREEType from 'three'
 import facePreviewWasmUrl from '../assets/face-preview.wasm?url'
+import { url } from '../utils/url-utils'
 
 export type RobotDisplayModelId = 'v1' | 'v2' | 'v3'
 export type RobotFaceStyleId =
@@ -787,21 +788,24 @@ function loadFacePreviewWasm(): Promise<FacePreviewWasmEngine | null> {
 
   wasmInflight = (async () => {
     try {
+      const wasmHref = facePreviewWasmUrl.startsWith('/')
+        ? url(facePreviewWasmUrl)
+        : facePreviewWasmUrl
       let instance: WebAssembly.Instance
       if (typeof WebAssembly.instantiateStreaming === 'function') {
         try {
           const streamed = await WebAssembly.instantiateStreaming(
-            fetch(facePreviewWasmUrl),
+            fetch(wasmHref),
             {},
           )
           instance = streamed.instance
         } catch {
-          const buf = await fetch(facePreviewWasmUrl).then(r => r.arrayBuffer())
+          const buf = await fetch(wasmHref).then(r => r.arrayBuffer())
           const instantiated = await WebAssembly.instantiate(buf, {})
           instance = instantiated.instance
         }
       } else {
-        const buf = await fetch(facePreviewWasmUrl).then(r => r.arrayBuffer())
+        const buf = await fetch(wasmHref).then(r => r.arrayBuffer())
         const instantiated = await WebAssembly.instantiate(buf, {})
         instance = instantiated.instance
       }

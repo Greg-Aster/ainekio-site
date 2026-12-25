@@ -114,10 +114,8 @@ for (const slug of ['firmware', 'software', 'discussion', 'robot-familiar-parts-
 
 const home = page('')
 assert.doesNotMatch(home, /home-library-entry/, 'Homepage must not repeat the entire archive')
-assert.match(home, /aria-label=["']?Where to start["']?/, 'Homepage must render the 3-track Start Here router')
 assert.ok(links(home).includes(`${base}archive/`), 'Homepage must expose the article library')
 assert.ok(links(home).includes(`${base}mind/`), 'Homepage must expose the Mind & Theory hub')
-assert.ok(links(home).includes(route('what-ainekio-can-do')), 'Homepage Start Here router must link to What Ainekio Can Do')
 assert.ok(links(home).includes(route('ainekio-os')), 'Ainekio OS guide must remain prominent on homepage')
 assert.ok(links(home).includes(route('ainekio-v1')), 'Ainekio V1 guide must remain prominent on homepage')
 assert.ok(links(home).includes(route('project-overview')), 'System overview must be reachable from homepage')

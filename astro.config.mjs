@@ -146,8 +146,8 @@ const galleryImages = galleryItems
     title: item.title,
     caption: item.caption,
   }))
-const homeFeaturedVideo = videoMetaBySrc.has('/assets/ainekio/v2-carpet-walk-loop.mp4')
-  ? [toSitemapVideo(videoMetaBySrc.get('/assets/ainekio/v2-carpet-walk-loop.mp4'), siteUrl)]
+const homeFeaturedVideo = videoMetaBySrc.has('/gallery/ainekio-v2-neural-walk-first-run.mp4')
+  ? [toSitemapVideo(videoMetaBySrc.get('/gallery/ainekio-v2-neural-walk-first-run.mp4'), siteUrl)]
   : []
 
 function loadRedirectsRules() {
