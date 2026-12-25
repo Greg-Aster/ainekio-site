@@ -754,9 +754,9 @@ onDestroy(() => {
   .pane-spec {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.67rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
   }
   .step-next-btn {
@@ -766,7 +766,7 @@ onDestroy(() => {
     background: color-mix(in srgb, var(--primary) 10%, transparent);
     color: var(--primary);
     font-family: var(--font-mono-tech);
-    font-size: 0.68rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
     cursor: pointer;
     transition: background-color 140ms ease;
@@ -791,8 +791,8 @@ onDestroy(() => {
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
-    color: rgb(226 232 240 / 0.8);
-    font-size: 0.74rem;
+    color: var(--text-color-secondary);
+    font-size: var(--text-xs-mono);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -802,7 +802,7 @@ onDestroy(() => {
   }
   .scenario-tab:hover {
     border-color: var(--hairline-strong);
-    color: #f8fafc;
+    color: var(--text-color);
   }
   .scenario-tab.is-active {
     border-color: var(--primary);
@@ -812,8 +812,8 @@ onDestroy(() => {
   }
   .sc-code {
     font-family: var(--font-mono-tech);
-    font-size: 0.65rem;
-    opacity: 0.7;
+    font-size: var(--text-xs-mono);
+    opacity: 0.75;
   }
 
   .scenario-meta {
@@ -824,14 +824,14 @@ onDestroy(() => {
   }
   .scenario-trigger {
     margin: 0;
-    font-size: 0.83rem;
-    color: #f1f5f9;
+    font-size: var(--text-sm);
+    color: var(--text-color);
     line-height: 1.4;
   }
   .scenario-constraint {
     margin: 0.2rem 0 0;
     font-family: var(--font-mono-tech);
-    font-size: 0.68rem;
+    font-size: var(--text-xs-mono);
     color: var(--text-color-muted);
     line-height: 1.45;
   }
@@ -875,7 +875,7 @@ onDestroy(() => {
   .step-idx {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
     color: var(--text-color-muted);
     padding-top: 0.1rem;
@@ -895,27 +895,27 @@ onDestroy(() => {
   }
   .step-layer {
     font-family: var(--font-mono-tech);
-    font-size: 0.63rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
   }
   .loop-step.is-active .step-layer { color: var(--signal-live); }
   .step-face-tag {
     font-family: var(--font-mono-tech);
-    font-size: 0.63rem;
+    font-size: var(--text-xs-mono);
     color: var(--text-color-muted);
   }
   .step-title {
-    font-size: 0.88rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    color: #f8fafc;
+    color: var(--text-color);
     line-height: 1.3;
   }
   .step-detail {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
-    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+    color: var(--text-color-secondary);
   }
 
   .loop-footer {
@@ -924,7 +924,7 @@ onDestroy(() => {
     border-top: 1px solid var(--hairline);
   }
   .pane-link {
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     font-weight: 600;
     color: var(--primary);
     text-decoration: none;
@@ -968,18 +968,18 @@ onDestroy(() => {
     margin-bottom: 0.75rem;
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.75rem;
-    color: rgb(226 232 240 / 0.88);
+    font-size: var(--text-xs-mono);
+    color: var(--text-color-secondary);
   }
   .recipe-telemetry strong {
     color: var(--text-color-muted);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--tracking-mono);
     margin-right: 0.2rem;
   }
   .telemetry-sep {
-    color: rgb(255 255 255 / 0.25);
+    color: rgb(255 255 255 / 0.22);
   }
 
   .skin-row {
@@ -998,14 +998,14 @@ onDestroy(() => {
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
-    color: rgb(226 232 240 / 0.84);
-    font-size: 0.75rem;
+    color: var(--text-color-secondary);
+    font-size: var(--text-xs-mono);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
-  .disp-btn:hover { border-color: var(--hairline-strong); color: #f8fafc; }
+  .disp-btn:hover { border-color: var(--hairline-strong); color: var(--text-color); }
   .disp-btn.is-active {
     border-color: var(--primary);
     background: color-mix(in srgb, var(--primary) 13%, rgb(14 22 31));
@@ -1046,11 +1046,11 @@ onDestroy(() => {
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.8);
-    color: rgb(226 232 240 / 0.8);
+    color: var(--text-color-secondary);
     font-family: var(--font-mono-tech);
-    font-size: 0.63rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.03em;
+    letter-spacing: var(--tracking-mono);
     cursor: pointer;
     transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
   }
@@ -1058,7 +1058,7 @@ onDestroy(() => {
   .scope-btn:hover,
   .talk-btn:hover {
     border-color: var(--hairline-strong);
-    color: #f8fafc;
+    color: var(--text-color);
   }
   .hue-btn.is-active,
   .scope-btn.is-active,
@@ -1100,14 +1100,14 @@ onDestroy(() => {
     background: transparent;
     color: var(--text-color-muted);
     font-family: var(--font-mono-tech);
-    font-size: 0.65rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: var(--tracking-mono);
     cursor: pointer;
     transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
   }
-  .cat-tab:hover { color: #f8fafc; }
+  .cat-tab:hover { color: var(--text-color); }
   .cat-tab.is-active {
     color: var(--primary);
     border-color: var(--hairline-accent);
@@ -1144,9 +1144,9 @@ onDestroy(() => {
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: var(--surface-inset);
-    color: rgb(226 232 240 / 0.88);
+    color: var(--text-color-secondary);
     font-family: var(--font-mono-tech);
-    font-size: 0.75rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
@@ -1163,15 +1163,15 @@ onDestroy(() => {
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
-    color: rgb(226 232 240 / 0.84);
-    font-size: 0.74rem;
+    color: var(--text-color-secondary);
+    font-size: var(--text-xs-mono);
     font-weight: 500;
     cursor: pointer;
     transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
   }
   .face-chip:hover {
     border-color: var(--hairline-strong);
-    color: #f8fafc;
+    color: var(--text-color);
   }
   .face-chip.is-active {
     border-color: var(--primary);

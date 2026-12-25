@@ -451,11 +451,11 @@ const subsystemIndex = [
             <time datetime={entry.date.toISOString()}>{dateFormat.format(entry.date)}</time>
             <span class="journal-topic">{topics[getReading(post).topic].title}</span>
           </div>
-          <a class="journal-thumb" href={url(entry.url)} tabindex="-1" aria-hidden="true">
+          <div class="journal-thumb">
             <img src={url(post.data.image)} alt="" loading="lazy" decoding="async" />
-          </a>
+          </div>
           <div class="journal-body">
-            <h3><a href={url(entry.url)}>{entry.title}</a></h3>
+            <h3><a class="journal-row-link" href={url(entry.url)}>{entry.title}</a></h3>
             <p>{entry.summary}</p>
           </div>
         </li>
@@ -510,31 +510,31 @@ const subsystemIndex = [
   .ainekio-home > * { min-width: 0; }
 
   h1 {
-    font-size: clamp(2.35rem, 4.7vw, 3.75rem);
+    font-size: var(--text-display);
     line-height: 1.03;
     font-weight: 700;
     margin: 0 0 0.875rem;
     letter-spacing: -0.04em;
-    color: #f8fafc;
+    color: var(--text-color);
   }
   .hero-title-muted {
-    color: rgb(203 213 225 / 0.62);
+    color: var(--text-color-muted);
     font-weight: 500;
   }
   h2.section-heading {
-    font-size: clamp(1.65rem, 2.7vw, 2.25rem);
+    font-size: var(--text-2xl);
     font-weight: 650;
     line-height: 1.12;
     letter-spacing: -0.03em;
-    color: #f8fafc;
+    color: var(--text-color);
     margin: 0 0 2rem;
   }
   h3 {
-    font-size: 1.0625rem;
+    font-size: var(--text-lg);
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.015em;
-    color: #f1f5f9;
+    color: var(--text-color);
   }
   p { line-height: 1.6; }
   a { color: var(--primary); text-underline-offset: 0.22em; }
@@ -565,11 +565,19 @@ const subsystemIndex = [
     min-width: 0;
     max-width: 100%;
   }
+  @media (min-width: 1024px) {
+    .hero-register {
+      flex-wrap: nowrap;
+    }
+    .register-tag {
+      flex-shrink: 0;
+    }
+  }
   .register-tag {
     font-family: var(--font-mono-tech);
-    font-size: 0.7rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
     max-width: 100%;
   }
@@ -579,8 +587,8 @@ const subsystemIndex = [
     gap: 0.5rem;
     min-width: 0;
     max-width: 100%;
-    font-size: 0.8rem;
-    color: rgb(226 232 240 / 0.82);
+    font-size: var(--text-sm);
+    color: var(--text-color-secondary);
     text-decoration: none;
     transition: color 150ms ease;
   }
@@ -597,10 +605,10 @@ const subsystemIndex = [
   .bench-date {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.7rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
     white-space: nowrap;
   }
@@ -632,9 +640,9 @@ const subsystemIndex = [
     flex: 1 1 min(28rem, 100%);
   }
   .home-intro {
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     line-height: 1.6;
-    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+    color: var(--text-color-secondary);
     max-width: 58ch;
   }
 
@@ -671,9 +679,9 @@ const subsystemIndex = [
     border: 1px solid var(--hairline-strong);
     background: var(--surface-inset);
     box-shadow: var(--rim-top);
-    color: rgb(226 232 240 / 0.92);
+    color: var(--text-color);
     font-weight: 500;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
   .home-secondary-link:hover {
@@ -729,10 +737,10 @@ const subsystemIndex = [
     align-items: center;
     gap: 0.45rem;
     font-family: var(--font-mono-tech);
-    font-size: 0.68rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.1em;
-    color: #e2e8f0;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color);
     white-space: nowrap;
   }
   .proof-specs {
@@ -743,12 +751,12 @@ const subsystemIndex = [
     gap: 0.25rem 0.45rem;
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono);
     line-height: 1.45;
-    color: rgb(203 213 225 / 0.84);
+    color: var(--text-color-secondary);
   }
   .proof-dot {
-    color: rgb(255 255 255 / 0.25);
+    color: rgb(255 255 255 / 0.22);
   }
   .proof-jump {
     display: inline-flex;
@@ -760,9 +768,9 @@ const subsystemIndex = [
     border: 1px solid var(--hairline);
     background: var(--surface-inset);
     font-family: var(--font-mono-tech);
-    font-size: 0.6875rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--tracking-mono);
     color: var(--primary);
     text-decoration: none;
     white-space: nowrap;
@@ -788,9 +796,9 @@ const subsystemIndex = [
   .section-index {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
   }
   .section-links {
@@ -800,7 +808,7 @@ const subsystemIndex = [
     gap: 0.5rem;
   }
   .section-link {
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-weight: 500;
     white-space: nowrap;
   }
@@ -863,10 +871,10 @@ const subsystemIndex = [
     border-radius: 2px;
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.66rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.08em;
-    color: rgb(226 232 240 / 0.94);
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color);
   }
   .lineage-key {
     width: 0.4375rem;
@@ -885,11 +893,11 @@ const subsystemIndex = [
     min-width: 0;
   }
   .gen-body h3 {
-    font-size: 1.125rem;
+    font-size: var(--text-lg);
     letter-spacing: -0.02em;
   }
   .gen-card-link {
-    color: #f8fafc;
+    color: var(--text-color);
     text-decoration: none;
   }
   .gen-card-link::after {
@@ -911,16 +919,16 @@ const subsystemIndex = [
   }
   .gen-body p {
     margin: 0.625rem 0 1.25rem;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     line-height: 1.55;
-    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+    color: var(--text-color-secondary);
     flex-grow: 1;
   }
   .gen-link {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-weight: 600;
     align-self: flex-start;
     color: var(--primary);
@@ -943,9 +951,9 @@ const subsystemIndex = [
   .mind-intro {
     margin: 0;
     max-width: 48ch;
-    font-size: 0.96rem;
+    font-size: var(--text-base);
     line-height: 1.58;
-    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+    color: var(--text-color-secondary);
   }
 
   .mind-grid {
@@ -1000,10 +1008,10 @@ const subsystemIndex = [
     border-radius: 2px;
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.66rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.08em;
-    color: rgb(226 232 240 / 0.94);
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color);
   }
 
   .mind-chapters {
@@ -1034,20 +1042,20 @@ const subsystemIndex = [
   .mind-chapter-num {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.75rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--tracking-mono);
     color: var(--text-color-muted);
     padding-top: 0.18rem;
   }
   .mind-chapter-copy { min-width: 0; }
   .mind-chapter-copy h3 {
     margin: 0;
-    font-size: 1.02rem;
-    font-weight: 620;
+    font-size: var(--text-lg);
+    font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.015em;
-    color: #f8fafc;
+    color: var(--text-color);
     transition: color 140ms ease;
   }
   .mind-chapter-link:hover .mind-chapter-copy h3 {
@@ -1055,13 +1063,13 @@ const subsystemIndex = [
   }
   .mind-chapter-copy p {
     margin: 0.35rem 0 0;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     line-height: 1.5;
-    color: color-mix(in srgb, var(--text-color) 74%, transparent);
+    color: var(--text-color-secondary);
   }
   .mind-chapter-arrow {
     color: var(--text-color-muted);
-    font-size: 0.95rem;
+    font-size: var(--text-base);
     padding-top: 0.08rem;
     transition: color 140ms ease, transform 140ms ease;
   }
@@ -1101,9 +1109,9 @@ const subsystemIndex = [
   .arch-num {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.78rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--tracking-mono);
     color: var(--text-color-muted);
     padding-top: 0.15rem;
   }
@@ -1115,26 +1123,26 @@ const subsystemIndex = [
     gap: 0.5rem 0.75rem;
   }
   .arch-title-line h3 {
-    font-size: 1.025rem;
-    color: #f8fafc;
+    font-size: var(--text-lg);
+    color: var(--text-color);
     transition: color 150ms ease;
   }
   .arch-link:hover .arch-title-line h3 { color: var(--primary); }
   .arch-count {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
-    font-size: 0.6875rem;
+    font-size: var(--text-xs-mono);
     color: var(--text-color-muted);
   }
   .arch-copy p {
     margin-top: 0.35rem;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     line-height: 1.5;
-    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+    color: var(--text-color-secondary);
   }
   .arch-arrow {
     color: var(--text-color-muted);
-    font-size: 0.95rem;
+    font-size: var(--text-base);
     padding-top: 0.05rem;
     transition: color 150ms ease, transform 150ms ease;
   }
@@ -1182,14 +1190,14 @@ const subsystemIndex = [
   }
   .action-badge {
     font-family: var(--font-mono-tech);
-    font-size: 0.6875rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
     color: var(--text-color-muted);
   }
   .action-title {
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     line-height: 1.4;
     font-weight: 600;
     color: var(--text-color);
@@ -1199,7 +1207,7 @@ const subsystemIndex = [
     height: 100%;
   }
 
-  /* 04 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
+  /* 05 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
   .journal-list {
     list-style: none;
     padding: 0;
@@ -1207,6 +1215,7 @@ const subsystemIndex = [
     border-top: 1px solid var(--hairline);
   }
   .journal-row {
+    position: relative;
     display: grid;
     grid-template-columns: 11.5rem 10.5rem minmax(0, 1fr);
     gap: 1.5rem;
@@ -1223,21 +1232,20 @@ const subsystemIndex = [
     font-variant-numeric: tabular-nums;
   }
   .journal-stamp time {
-    font-size: 0.78rem;
+    font-size: var(--text-xs-mono);
     font-weight: 600;
-    color: #e2e8f0;
+    color: var(--text-color);
   }
   .journal-topic {
-    font-size: 0.6875rem;
+    font-size: var(--text-xs-mono);
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
   }
   .journal-thumb {
     display: block;
     overflow: hidden;
     border-radius: 2px;
-    border: 1px solid var(--hairline);
     background: var(--surface-recessed);
   }
   .journal-thumb img {
@@ -1251,16 +1259,33 @@ const subsystemIndex = [
   .journal-body { min-width: 0; }
   .journal-body h3 {
     margin: 0 0 0.5rem;
-    font-size: 1.125rem;
+    font-size: var(--text-lg);
     line-height: 1.3;
     letter-spacing: -0.02em;
   }
-  .journal-body h3 a { color: #f8fafc; }
-  .journal-body h3 a:hover { color: var(--primary); }
+  .journal-row-link {
+    color: var(--text-color);
+    text-decoration: none;
+  }
+  .journal-row-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .journal-row-link:hover {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .journal-row-link:focus-visible { outline: none; }
+  .journal-row:has(.journal-row-link:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
   .journal-body p {
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     line-height: 1.55;
-    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+    color: var(--text-color-secondary);
     max-width: 64ch;
   }
 

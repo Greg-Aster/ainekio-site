@@ -38,7 +38,7 @@ const currentYear = new Date().getFullYear()
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem 1.5rem;
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
     color: var(--text-color-muted);
   }
   .footer-copy {
@@ -49,14 +49,14 @@ const currentYear = new Date().getFullYear()
   }
   .footer-brand {
     font-family: var(--font-mono-tech);
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono);
     font-weight: 700;
-    letter-spacing: 0.14em;
-    color: rgb(226 232 240 / 0.85);
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color);
   }
   .footer-sep {
     font-family: var(--font-mono-tech);
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono);
     color: rgb(255 255 255 / 0.22);
   }
   .footer-links {
@@ -66,7 +66,7 @@ const currentYear = new Date().getFullYear()
     gap: 0.45rem 1.125rem;
   }
   .footer-links a {
-    color: rgb(203 213 225 / 0.72);
+    color: var(--text-color-secondary);
     font-weight: 500;
     text-decoration: none;
     text-underline-offset: 0.22em;

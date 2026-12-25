@@ -3567,9 +3567,9 @@ onDestroy(() => {
   .rv-eyebrow {
     display: block;
     font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.64rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 600;
-    letter-spacing: 0.09em;
+    letter-spacing: var(--tracking-eyebrow, 0.09em);
     text-transform: uppercase;
     color: var(--primary, #22d3ee);
     white-space: nowrap;
@@ -3587,11 +3587,11 @@ onDestroy(() => {
 
   .rv-heading {
     margin: 0.12rem 0 0;
-    font-size: 0.92rem;
+    font-size: var(--text-base, 1rem);
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.25;
-    color: #f1f5f9;
+    color: var(--text-color, #f1f5f9);
   }
 
   .rv-heading-row .rv-heading {
@@ -3607,7 +3607,7 @@ onDestroy(() => {
     background: color-mix(in srgb, var(--primary, #22d3ee) 10%, transparent);
     color: var(--primary, #22d3ee);
     font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 600;
     cursor: pointer;
     transition: background-color 140ms ease;
@@ -3638,9 +3638,9 @@ onDestroy(() => {
     padding: 0.3rem 0.58rem;
     border-radius: 3px;
     font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.72rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 500;
-    color: rgb(203 213 225 / 0.72);
+    color: var(--text-color-secondary, #cbd5e1);
     background: transparent;
     border: 0;
     cursor: pointer;
@@ -3667,9 +3667,9 @@ onDestroy(() => {
     height: 2rem;
     padding: 0 0.6rem;
     border-radius: var(--radius-control, 0.25rem);
-    font-size: 0.74rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 600;
-    color: #e2e8f0;
+    color: var(--text-color, #f1f5f9);
     background: rgb(5 10 15 / 0.9);
     border: 1px solid var(--hairline-accent, rgb(255 255 255 / 0.14));
     cursor: pointer;
@@ -3707,7 +3707,7 @@ onDestroy(() => {
   }
 
   .rv-chevron {
-    font-size: 0.7rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     opacity: 0.85;
   }
 
@@ -3797,8 +3797,8 @@ onDestroy(() => {
     border-radius: var(--radius-control, 0.25rem);
     background: rgb(6 11 15 / 0.72);
     border: 1px solid rgb(255 255 255 / 0.14);
-    color: #e2e8f0;
-    font-size: 0.75rem;
+    color: var(--text-color, #f1f5f9);
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
@@ -3833,9 +3833,9 @@ onDestroy(() => {
 
   .rv-cp-label {
     font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.6875rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-eyebrow, 0.09em);
     text-transform: uppercase;
     color: var(--text-color-muted, #94a3b8);
   }
@@ -3901,8 +3901,8 @@ onDestroy(() => {
     border-radius: var(--radius-control, 0.25rem);
     border: 1px solid rgb(255 255 255 / 0.22);
     background: rgb(6 11 15 / 0.84);
-    color: #f1f5f9;
-    font-size: 0.8rem;
+    color: var(--text-color, #f1f5f9);
+    font-size: var(--text-sm, 0.875rem);
     font-weight: 600;
     letter-spacing: -0.01em;
     pointer-events: auto;
@@ -4384,18 +4384,18 @@ onDestroy(() => {
   .rv-spec-label {
     display: block;
     font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.64rem;
+    font-size: var(--text-xs-mono, 0.75rem);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--tracking-mono, 0.04em);
     color: var(--text-color-muted, #94a3b8);
   }
 
   .rv-spec-val {
     display: block;
-    font-size: 0.8rem;
+    font-size: var(--text-sm, 0.875rem);
     font-weight: 600;
-    color: #e2e8f0;
+    color: var(--text-color, #f1f5f9);
   }
 
   .rv-links {
@@ -4529,7 +4529,7 @@ onDestroy(() => {
     .rv-segmented button {
       min-height: 44px;
       padding: 0.25rem 0.2rem;
-      font-size: 0.7rem;
+      font-size: var(--text-xs-mono, 0.75rem);
       text-align: center;
       white-space: nowrap;
     }

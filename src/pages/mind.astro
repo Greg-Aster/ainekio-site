@@ -83,22 +83,22 @@ const mindJsonLd = {
           <div class="lead-frame">
             <div class="lead-surface">
               {leadEssay.data.image && (
-                <a class="lead-media" href={getPostUrlBySlug(leadEssay.id)} tabindex="-1" aria-hidden="true">
+                <div class="lead-media">
                   <img src={url(leadEssay.data.image)} alt="" loading="eager" decoding="async" />
-                </a>
+                </div>
               )}
               <div class="lead-body">
                 <time class="lead-date" datetime={leadEssay.data.published.toISOString()}>
                   {dateFormat.format(leadEssay.data.published)}
                 </time>
                 <h3>
-                  <a href={getPostUrlBySlug(leadEssay.id)}>{leadEssay.data.title}</a>
+                  <a class="lead-card-link" href={getPostUrlBySlug(leadEssay.id)}>{leadEssay.data.title}</a>
                 </h3>
                 <p>{leadEssay.data.description}</p>
-                <a class="lead-cta" href={getPostUrlBySlug(leadEssay.id)}>
+                <span class="lead-cta" aria-hidden="true">
                   <span>Read essay</span>
-                  <span aria-hidden="true">→</span>
-                </a>
+                  <span>→</span>
+                </span>
               </div>
             </div>
           </div>
@@ -123,12 +123,12 @@ const mindJsonLd = {
                     {dateFormat.format(post.data.published)}
                   </time>
                   {post.data.image && (
-                    <a class="essay-thumb" href={href} tabindex="-1" aria-hidden="true">
+                    <div class="essay-thumb">
                       <img src={url(post.data.image)} alt="" loading="lazy" decoding="async" />
-                    </a>
+                    </div>
                   )}
                   <div class="essay-body">
-                    <h3><a href={href}>{post.data.title}</a></h3>
+                    <h3><a class="essay-row-link" href={href}>{post.data.title}</a></h3>
                     <p>{post.data.description}</p>
                   </div>
                 </li>
@@ -267,6 +267,7 @@ const mindJsonLd = {
     background: var(--chamfer-border);
   }
   .lead-surface {
+    position: relative;
     clip-path: var(--chamfer-inner);
     background: var(--surface-panel);
     box-shadow: var(--rim-top);
@@ -314,13 +315,27 @@ const mindJsonLd = {
     line-height: 1.2;
     letter-spacing: -0.024em;
   }
-  .lead-body h3 a { color: #f8fafc; text-decoration: none; }
-  .lead-body h3 a:hover { color: var(--primary); }
+  .lead-card-link {
+    color: var(--text-color);
+    text-decoration: none;
+  }
+  .lead-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .lead-card-link:hover { color: var(--primary); }
+  .lead-card-link:focus-visible { outline: none; }
+  .lead-frame:has(.lead-card-link:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
   .lead-body p {
     margin: 0;
-    font-size: 0.94rem;
+    font-size: var(--text-base);
     line-height: 1.6;
-    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+    color: var(--text-color-secondary);
   }
   .lead-cta {
     display: inline-flex;
@@ -328,11 +343,10 @@ const mindJsonLd = {
     gap: 0.45rem;
     align-self: flex-start;
     margin-top: 0.25rem;
-    font-size: 0.88rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    text-decoration: none;
+    color: var(--primary);
   }
-  .lead-cta:hover { text-decoration: underline; }
 
   /* 02 / ESSAY LIST */
   .essay-list {
@@ -342,6 +356,7 @@ const mindJsonLd = {
     border-top: 1px solid var(--hairline);
   }
   .essay-row {
+    position: relative;
     display: grid;
     grid-template-columns: 8.5rem 11rem minmax(0, 1fr);
     gap: 1.5rem;
@@ -379,13 +394,27 @@ const mindJsonLd = {
     line-height: 1.32;
     letter-spacing: -0.015em;
   }
-  .essay-body h3 a { color: #f8fafc; }
-  .essay-body h3 a:hover { color: var(--primary); }
+  .essay-row-link {
+    color: var(--text-color);
+    text-decoration: none;
+  }
+  .essay-row-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .essay-row-link:hover { color: var(--primary); text-decoration: none; }
+  .essay-row-link:focus-visible { outline: none; }
+  .essay-row:has(.essay-row-link:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
   .essay-body p {
     margin: 0;
-    font-size: 0.89rem;
+    font-size: var(--text-sm);
     line-height: 1.56;
-    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+    color: var(--text-color-secondary);
     max-width: 66ch;
   }
 

@@ -34,6 +34,7 @@
         /* 🎯 SURFACE & TEXT COLORS - Light fallback (theme tokens owned by variables.css) */
         --card-surface-bg: oklch(0.95 0.025 var(--hue));
         --text-color: oklch(0.2 0.01 var(--hue));
+        --text-color-secondary: oklch(0.32 0.01 var(--hue));
         --border-color: oklch(0.8 0.01 var(--hue));
         --surface-1: oklch(0.95 0.01 var(--hue));
         --surface-2: oklch(0.92 0.02 var(--hue));
@@ -130,14 +131,15 @@
     /* 🎯 DARK MODE - Active locked theme */
     :root.dark {
         --card-surface-bg: oklch(0.24 0.03 var(--hue));
-        --text-color: oklch(0.9 0.01 var(--hue));
+        --text-color: #f1f5f9;
+        --text-color-secondary: #cbd5e1;
         --border-color: oklch(0.3 0.01 var(--hue));
         --surface-1: oklch(0.2 0.01 var(--hue));
         --surface-2: oklch(0.25 0.02 var(--hue));
         --input-bg: oklch(0.18 0.01 var(--hue));
         --input-border-color: oklch(0.4 0.01 var(--hue));
         --text-on-primary: oklch(0.98 0.01 var(--hue));
-        --text-color-muted: oklch(0.67 0.012 var(--hue));
+        --text-color-muted: #94a3b8;
     }
 
     /* ===================================================================
