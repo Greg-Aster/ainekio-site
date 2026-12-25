@@ -37,7 +37,7 @@ const mindChapters = [
   {
     num: '01',
     title: 'How Ainekio OS Works',
-    summary: 'How speech, camera vision, long-term memory, and overnight learning fit together on one home PC.',
+    summary: 'How speech, camera vision, long-term memory, and overnight learning fit together on one local machine.',
     href: '/posts/ainekio-os/',
   },
   {
@@ -67,22 +67,51 @@ const featuredVideos = [
   'floor-test',
 ]
 
+const startTracks = [
+  {
+    code: '01 // 2-MINUTE TOUR',
+    title: 'What Ainekio Can Do Today',
+    href: '/posts/what-ainekio-can-do/',
+    secondary: [
+      { label: 'Launch 3D Simulator ↗', href: 'https://simulator.ainek.io/', external: true },
+    ],
+  },
+  {
+    code: '02 // HARDWARE & FIRMWARE',
+    title: 'System & Body Architecture',
+    href: '/posts/project-overview/',
+    secondary: [
+      { label: 'V2 Floor Build', href: '/posts/ainekio-v2/' },
+      { label: 'V1 Baseline', href: '/posts/ainekio-v1/' },
+    ],
+  },
+  {
+    code: '03 // LOCAL AI & MIND',
+    title: 'Ainekio OS, LoRAs & Sleep Cycle',
+    href: '/posts/ainekio-os/',
+    secondary: [
+      { label: 'Mind & Theory', href: '/mind/' },
+      { label: 'Full Library', href: '/archive/' },
+    ],
+  },
+]
+
 const generationCards = [
   {
     id: 'v1',
-    code: 'V1 · ~380 G · STARTER',
+    code: 'V1 · ~380 G · 8-SERVO BASELINE',
     title: 'Ainekio V1',
     image: '/posts/ainekio-v1/v1-cad-three-quarter.webp',
     imageAlt:
       '3D render of Ainekio V1 showing its compact cobalt-blue legs and glowing OLED eyes.',
     description:
-      'Small, under-$100 starter quadruped with a camera, mic, animated OLED eyes, and trained walking.',
+      'Compact sub-$100 8-servo baseline testing clock-spring leg routing, OLED expressions, and 3-wire/4-wire neural walking.',
     href: '/posts/ainekio-v1/',
     linkLabel: 'Explore V1',
   },
   {
     id: 'v2',
-    code: 'V2 · 650 G · ACTIVE',
+    code: 'V2 · 650 G · ACTIVE FLOOR BUILD',
     title: 'Ainekio V2 "Kanzagroth"',
     image: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
     imageAlt:
@@ -90,19 +119,19 @@ const generationCards = [
     physicalThumb: '/gallery/ainekio-v2-physical-three-quarter-480.webp',
     physicalLabel: 'PHYSICAL BUILD',
     description:
-      'Main 650 g home companion that walks on carpet, holds voice conversations, sees the room, and shows 59 animated expressions.',
+      'Active physical 12-servo ESP32-P4 testbed walking on carpet with 4th-wire feedback, 2S 21700 power spine, chin camera, duplex voice loop, and 5-skin visor.',
     href: '/posts/ainekio-v2/',
     linkLabel: 'Explore V2',
   },
   {
     id: 'v3',
-    code: 'V3 · ~3 KG · SIMULATOR',
+    code: 'V3 · ~3 KG · SIMULATED / CAD',
     title: 'Ainekio V3 "Killdozer"',
     image: '/posts/ainekio-v3/v3-armored-three-quarter.webp',
     imageAlt:
       '3D render of Ainekio V3 Killdozer showing its yellow and gunmetal shell and large front display.',
     description:
-      'Larger heavy-duty quadruped built to carry its own Linux computer and dual cameras. Drivable live in the simulator.',
+      'Heavy-duty 12-servo quadruped designed for an onboard Radxa Q6A Linux SBC and dual cameras. Live in simulator; test STLs exported, full physical print queued.',
     href: '/posts/ainekio-v3-preview/',
     linkLabel: 'Explore V3',
   },
@@ -156,10 +185,10 @@ const subsystemIndex = [
 ---
 
 <div class="ainekio-home">
-  <!-- HERO: EDITORIAL MONUMENTALITY + BENCH TELEMETRY + STANDALONE 3D STUDIO -->
+  <!-- HERO: EDITORIAL MONUMENTALITY + BENCH TELEMETRY + PHYSICAL V2 FLOOR STAGE -->
   <section class="home-hero" aria-labelledby="home-title">
     <div class="hero-register">
-      <span class="register-tag">WALKING ROBOTS &amp; PRIVATE HOME AI</span>
+      <span class="register-tag">OPEN ROBOTICS &amp; LOCAL AI WORKBENCH // ACTIVE R&amp;D BUILD</span>
       {recent[0] && (
         <a class="bench-telemetry" href={url(recent[0].entry.url)}>
           <span class="signal-pip" aria-hidden="true"></span>
@@ -177,7 +206,7 @@ const subsystemIndex = [
           3D-printed quadrupeds <span class="hero-title-muted">with a persistent mind.</span>
         </h1>
         <p class="home-intro">
-          Small 3D-printed walking robots paired with a private home AI that remembers conversations, sees the room, and talks back.
+          An open hardware and local-AI research project pairing 3D-printed closed-loop quadrupeds with Ainekio OS—an offline runtime for voice, vision, and persistent memory. Active development; nothing for sale.
         </p>
       </div>
 
@@ -195,19 +224,103 @@ const subsystemIndex = [
 
     <div class="hero-stage">
       <div class="hero-stage-surface">
-        <RobotModelViewer
-          client:load
-          eager={true}
-          heroEmbed={true}
-          initialModel="lineup"
-        />
+        <div class="hero-video-wrap">
+          <video
+            id="hero-v2-video"
+            class="hero-video"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            width="960"
+            height="540"
+            poster={url('/gallery/v2-kanzagroth-carpet-three-quarter-960.webp')}
+            aria-label="Physical 650 g Ainekio V2 quadruped walking untethered across living-room carpet under its onboard neural gait."
+          >
+            <source src={url('/assets/ainekio/v2-carpet-walk-loop.mp4')} type="video/mp4" />
+          </video>
+          <span class="hero-video-stamp">
+            <span class="signal-pip" aria-hidden="true"></span>
+            <span>UNTETHERED FLOOR TRIAL // PHYSICAL V2</span>
+          </span>
+          <button
+            type="button"
+            class="hero-video-toggle"
+            data-hero-video-toggle
+            aria-controls="hero-v2-video"
+            aria-label="Pause physical V2 walking video"
+          >
+            <span data-hero-video-label>Pause</span>
+          </button>
+        </div>
+        <script is:inline>
+          (function () {
+            function bindHeroVideo() {
+              const video = document.getElementById('hero-v2-video');
+              const btn = document.querySelector('[data-hero-video-toggle]');
+              const label = document.querySelector('[data-hero-video-label]');
+              if (!(video instanceof HTMLVideoElement) || !(btn instanceof HTMLButtonElement)) return;
+
+              const mql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+              function syncButton() {
+                const paused = video.paused;
+                if (label) label.textContent = paused ? 'Play' : 'Pause';
+                btn.setAttribute(
+                  'aria-label',
+                  paused ? 'Play physical V2 walking video' : 'Pause physical V2 walking video',
+                );
+              }
+
+              function applyReducedMotion(reduced) {
+                if (reduced) {
+                  video.removeAttribute('autoplay');
+                  video.pause();
+                  if (video.currentTime > 0) {
+                    try {
+                      video.currentTime = 0;
+                    } catch {}
+                  }
+                }
+                syncButton();
+              }
+
+              if (video.dataset.heroVideoBound !== 'true') {
+                video.dataset.heroVideoBound = 'true';
+                btn.addEventListener('click', () => {
+                  if (video.paused) {
+                    video.play().catch(() => {});
+                  } else {
+                    video.pause();
+                  }
+                  syncButton();
+                });
+                video.addEventListener('play', syncButton);
+                video.addEventListener('pause', syncButton);
+                if (mql) {
+                  mql.addEventListener('change', (e) => applyReducedMotion(e.matches));
+                }
+              }
+
+              applyReducedMotion(Boolean(mql && mql.matches));
+            }
+
+            bindHeroVideo();
+            if (!window.__ainekioHeroVideoListenersBound) {
+              window.__ainekioHeroVideoListenersBound = true;
+              document.addEventListener('astro:page-load', bindHeroVideo);
+              document.addEventListener('merkin:page-load', bindHeroVideo);
+            }
+          })();
+        </script>
         <div class="hero-proof-strip" aria-label="Physical V2 floor hardware facts">
-          <a class="proof-photo-link" href="#home-media" aria-label="Jump to physical V2 carpet walking videos">
+          <a class="proof-photo-link" href="#home-media" aria-label="Jump to physical V2 unscripted voice and motion test videos">
             <img
-              src={url('/gallery/ainekio-v2-physical-three-quarter-480.webp')}
+              src={url('/gallery/v2-kanzagroth-carpet-three-quarter-480.webp')}
               alt="Physical 3D-printed Ainekio V2 Kanzagroth standing on carpet."
               width="120"
-              height="90"
+              height="67"
               loading="eager"
               decoding="async"
             />
@@ -215,26 +328,53 @@ const subsystemIndex = [
           <div class="proof-facts">
             <span class="proof-tag">
               <span class="signal-pip" aria-hidden="true"></span>
-              PHYSICAL V2 ON THE FLOOR
+              PHYSICAL V2 BENCH SPECS
             </span>
             <p class="proof-specs">
               <span>650 g</span>
               <span class="proof-dot" aria-hidden="true">·</span>
-              <span>12× 4th-wire MG90S</span>
+              <span>12× 4-wire MG90S</span>
               <span class="proof-dot" aria-hidden="true">·</span>
-              <span>ESP32-P4 @ 50 Hz</span>
+              <span>On-chip ESP32-P4 NeuralPose v10</span>
               <span class="proof-dot" aria-hidden="true">·</span>
-              <span>~$85 BOM</span>
-              <span class="proof-dot" aria-hidden="true">·</span>
-              <span>Wi-Fi to 24 GB local Qwen4 MoE host</span>
+              <span>~$85–$95 BOM</span>
             </p>
           </div>
           <a class="proof-jump" href="#home-media">
-            <span>Carpet trials</span>
+            <span>Unscripted voice &amp; motion tests</span>
             <span aria-hidden="true">↓</span>
           </a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- START HERE: 3-TRACK VISITOR ROUTER -->
+  <section class="start-tracks" aria-label="Where to start">
+    <div class="tracks-grid">
+      {startTracks.map(track => (
+        <div class="track-plate">
+          <span class="track-code">{track.code}</span>
+          <a class="track-primary" href={url(track.href)}>
+            <span>{track.title}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <div class="track-secondary">
+            {track.secondary.map((sec, idx) => (
+              <>
+                {idx > 0 && <span class="track-sep" aria-hidden="true">·</span>}
+                <a
+                  href={sec.external ? sec.href : url(sec.href)}
+                  target={sec.external ? '_blank' : null}
+                  rel={sec.external ? 'noopener noreferrer' : null}
+                >
+                  {sec.label}
+                </a>
+              </>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   </section>
 
@@ -275,6 +415,15 @@ const subsystemIndex = [
         </article>
       ))}
     </div>
+
+    <div class="generations-studio">
+      <RobotModelViewer
+        client:visible
+        eager={false}
+        initialModel="v2"
+        caption="Interactive 1:1 millimeter-scale CAD studio. Inspect V2 Kanzagroth, V1, V3 Killdozer, or all three side by side—toggle X-Ray, Internals, Explode, or 54 MuJoCo motion rollouts."
+      />
+    </div>
   </section>
 
   <!-- 02 / THE PERSISTENT MIND (AINEKIO OS) -->
@@ -291,7 +440,7 @@ const subsystemIndex = [
     <div class="mind-header">
       <h2 id="home-os-title" class="section-heading">The persistent mind</h2>
       <p class="mind-intro">
-        Private companion software running on a regular home PC with 24 GB of GPU memory. Handles voice, vision, and long-term memory without the cloud.
+        Local-first cognitive runtime running a 35B MoE model (Qwen4-35B-A3B) across 24 GB of local GPU VRAM—or a 9B profile on a single 16 GB GPU—handling voice, vision, episodic memory, and overnight LoRA consolidation offline.
       </p>
     </div>
 
@@ -557,7 +706,7 @@ const subsystemIndex = [
     font-size: 1.0625rem;
     line-height: 1.6;
     color: color-mix(in srgb, var(--text-color) 78%, transparent);
-    max-width: 50ch;
+    max-width: 58ch;
   }
 
   .home-actions {
@@ -614,6 +763,153 @@ const subsystemIndex = [
     clip-path: var(--chamfer-inner);
     background: var(--surface-shell);
     overflow: hidden;
+  }
+
+  .hero-video-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: clamp(240px, 46vw, 480px);
+    background: var(--surface-recessed);
+    overflow: hidden;
+  }
+  .hero-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hero-video-stamp {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 2px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background: rgb(7 11 16 / 0.84);
+    font-family: var(--font-mono-tech);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    color: #f1f5f9;
+    pointer-events: none;
+  }
+  .hero-video-toggle {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    min-width: 4.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    background: rgb(7 11 16 / 0.86);
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #f8fafc;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .hero-video-toggle:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: rgb(7 11 16 / 0.94);
+  }
+  .hero-video-toggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* START HERE: 3-TRACK VISITOR ROUTER */
+  .start-tracks {
+    margin-top: calc(-1 * clamp(2rem, 4vw, 3.25rem));
+  }
+  .tracks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .track-plate {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 1rem 1.125rem;
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    transition: border-color 150ms ease;
+    min-width: 0;
+  }
+  .track-plate:hover {
+    border-color: var(--hairline-accent);
+  }
+  .track-code {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-color-muted);
+  }
+  .track-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: #f8fafc;
+    text-decoration: none;
+  }
+  .track-primary:hover {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .track-primary span:last-child {
+    color: var(--primary);
+    transition: transform 150ms ease;
+  }
+  .track-plate:hover .track-primary span:last-child {
+    transform: translateX(3px);
+  }
+  .track-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--hairline);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .track-secondary a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .track-secondary a:hover {
+    text-decoration: underline;
+  }
+  .track-sep {
+    color: rgb(255 255 255 / 0.24);
+  }
+
+  .generations-studio {
+    margin-top: 1.5rem;
   }
 
   .hero-proof-strip {
@@ -1193,6 +1489,7 @@ const subsystemIndex = [
   section[id] { scroll-margin-top: 5.25rem; }
 
   @media (max-width: 980px) {
+    .tracks-grid { grid-template-columns: 1fr; }
     .generations-grid { grid-template-columns: 1fr; }
     .mind-grid { grid-template-columns: 1fr; }
     .arch-index { grid-template-columns: 1fr; }
@@ -1224,8 +1521,15 @@ const subsystemIndex = [
     .home-primary-link,
     .home-secondary-link,
     .proof-jump,
-    .bench-telemetry {
+    .bench-telemetry,
+    .hero-video-toggle,
+    .track-primary,
+    .track-secondary a {
       min-height: 44px;
+    }
+    .track-secondary a {
+      display: inline-flex;
+      align-items: center;
     }
   }
 

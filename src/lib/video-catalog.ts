@@ -13,7 +13,20 @@ export interface CanonicalVideoMeta {
 
 export const galleryItems = gallery
 
-export const videoMetaBySrc = new Map<string, CanonicalVideoMeta>()
+export const homeHeroVideoMeta: CanonicalVideoMeta = {
+  id: 'v2-carpet-walk-hero-loop',
+  src: '/assets/ainekio/v2-carpet-walk-loop.mp4',
+  poster: '/gallery/v2-kanzagroth-carpet-three-quarter-960.webp',
+  title: 'Physical 650 g Ainekio V2 walking untethered across carpet',
+  caption:
+    'Untethered floor trial of the physical 650 g 12-servo Ainekio V2 quadruped walking across living-room carpet under its onboard ESP32-P4 neural gait.',
+  date: '2026-11-06',
+  duration: 8,
+}
+
+export const videoMetaBySrc = new Map<string, CanonicalVideoMeta>([
+  [homeHeroVideoMeta.src, homeHeroVideoMeta],
+])
 
 for (const item of gallery) {
   if (item.src && item.poster) {

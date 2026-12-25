@@ -296,10 +296,10 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v1: {
     id: 'v1',
     shortLabel: 'V1',
-    title: 'Ainekio V1: Compact Budget Build',
-    lineupLabel: 'V1 · Starter (~380 g)',
-    lineupSummary: 'Under-$100 compact build · Prototype tested',
-    role: 'Compact, under-$100 starter build · Prototype tested',
+    title: 'Ainekio V1: 8-Servo Baseline',
+    lineupLabel: 'V1 · 8-Servo Baseline (~380 g)',
+    lineupSummary: 'Sub-$100 8-servo build · Prototype tested',
+    role: 'Compact sub-$100 8-servo baseline · Prototype tested',
     sizeWeight: '17 × 16 × 8 cm · ~380 g',
     highlights: 'Camera, mic, animated OLED eyes & walking',
     glbPath: '/models/ainekio-v1.glb',
@@ -312,12 +312,12 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v2: {
     id: 'v2',
     shortLabel: 'V2 Kanzagroth',
-    title: 'Ainekio V2 "Kanzagroth": Indoor Companion',
-    lineupLabel: 'V2 Kanzagroth · Main (650 g)',
-    lineupSummary: 'Primary home companion · Walking on carpet',
-    role: 'Main home floor robot · Built & walking on carpet',
+    title: 'Ainekio V2 "Kanzagroth": Active Floor Build',
+    lineupLabel: 'V2 Kanzagroth · Active Floor Build (650 g)',
+    lineupSummary: 'Active 12-servo testbed · Walking on carpet',
+    role: 'Active 12-servo ESP32-P4 testbed · Walking on carpet',
     sizeWeight: '24 × 14 × 13 cm · 650 g',
-    highlights: 'Voice chat, camera, 59-expression face & carpet walking',
+    highlights: 'Voice chat, camera, 5-skin visor & carpet walking',
     glbPath: '/models/ainekio-v2.glb',
     motionPath: '/models/ainekio-v2-motions.json',
     clipCount: 22,
@@ -328,12 +328,12 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v3: {
     id: 'v3',
     shortLabel: 'V3 Killdozer',
-    title: 'Ainekio V3 "Killdozer": Heavy-Duty Autonomous Build',
-    lineupLabel: 'V3 Killdozer · Heavy (~3 kg)',
-    lineupSummary: 'Onboard Linux computer · Live in simulator',
-    role: 'Large outdoor-ready build · Live in simulator, print pending',
+    title: 'Ainekio V3 "Killdozer": Heavy-Duty CAD & Sim Build',
+    lineupLabel: 'V3 Killdozer · Simulated / CAD (~3 kg)',
+    lineupSummary: 'Onboard Linux SBC · Live in simulator',
+    role: 'Heavy-duty onboard-Linux build · Live in simulator, print queued',
     sizeWeight: '41 × 24 × 39 cm · ~3 kg',
-    highlights: 'Onboard Linux computer, dual cameras & large face screen',
+    highlights: 'Onboard Radxa Q6A Linux SBC, dual cameras & Cyclops display',
     glbPath: '/models/ainekio-v3.glb',
     motionPath: '/models/ainekio-v3-motions.json',
     clipCount: 16,
@@ -342,6 +342,36 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     lineupX: 0.278,
   },
 }
+
+const POSTER_BY_MODE: Record<
+  ViewerMode,
+  { src: string; alt: string; sizeHint: string }
+> = {
+  v1: {
+    src: '/posts/ainekio-v1/v1-cad-three-quarter.webp',
+    alt: '3D CAD render of Ainekio V1 showing its 8-servo clock-spring legs and OLED face.',
+    sizeHint: '5.7 MB',
+  },
+  v2: {
+    src: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
+    alt: '3D CAD render of Ainekio V2 Kanzagroth in its crimson and graphite shell.',
+    sizeHint: '6.1 MB',
+  },
+  v3: {
+    src: '/posts/ainekio-v3/v3-armored-three-quarter.webp',
+    alt: '3D CAD render of Ainekio V3 Killdozer showing its Option A-1 legs and Cyclops optic.',
+    sizeHint: '6.1 MB',
+  },
+  lineup: {
+    src: '/posts/ainekio-v3/v3-opt-a1-scale-lineup-ortho.webp',
+    alt: '1:1 true-scale CAD elevation comparing Ainekio V1, V2 Kanzagroth, and V3 Killdozer.',
+    sizeHint: '17.9 MB',
+  },
+}
+
+let saveDataEnabled = false
+let defer3dLoad = false
+let userConfirmed3dLoad = false
 
 let activeMode: ViewerMode = initialModel
 let shellMode: ShellMode = 'full'
@@ -560,7 +590,8 @@ $: activeClipObj = allClips.find(c => c.id === activeClipId) ?? null
 $: canCycleModelsInShowcase = allowModelSwitch && !pageGeneration
 $: isShowcaseRunning =
   showcaseEnabled && !showcasePausedForInteraction && !motionOpen
-$: isInteractiveCanvas = !isTouchDevice || touchInteractive
+$: isInteractiveCanvas = !defer3dLoad && (!isTouchDevice || touchInteractive)
+$: currentPoster = POSTER_BY_MODE[activeMode]
 
 function syncControlsMode() {
   if (!THREE || !controls || !canvasEl) return
@@ -1852,6 +1883,9 @@ function handleScrubInput(e: Event) {
 }
 
 async function toggleMotionDrawer() {
+  if (defer3dLoad) {
+    await confirmAndLoad3d()
+  }
   motionOpen = !motionOpen
   if (motionOpen) {
     noteUserInteraction()
@@ -1948,6 +1982,10 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
 
 async function handleSelectMode(mode: ViewerMode) {
   noteUserInteraction()
+  if (defer3dLoad) {
+    activeMode = mode
+    return
+  }
   if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.01) {
     explodeTween = null
     explodeTarget = 0
@@ -1955,6 +1993,17 @@ async function handleSelectMode(mode: ViewerMode) {
     applyExplodeToScene(0)
   }
   await activateModeInternal(mode, false)
+}
+
+async function confirmAndLoad3d() {
+  userConfirmed3dLoad = true
+  defer3dLoad = false
+  isLoading = true
+  if (isTouchDevice) {
+    touchInteractive = true
+    syncControlsMode()
+  }
+  await bootInitialScene()
 }
 
 function applyExplodeToScene(amount: number) {
@@ -2357,17 +2406,27 @@ onMount(() => {
   reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)')
   isTouchDevice = coarsePointerMql.matches
   prefersReducedMotion = reducedMotionMql.matches
+  saveDataEnabled = Boolean(
+    (navigator as Navigator & { connection?: { saveData?: boolean } })
+      .connection?.saveData,
+  )
   if (prefersReducedMotion) {
     showcaseEnabled = false
     autoRotate = false
     userPausedOrbit = true
+  }
+  defer3dLoad =
+    !userConfirmed3dLoad &&
+    (isTouchDevice || saveDataEnabled || prefersReducedMotion)
+  if (defer3dLoad) {
+    isLoading = false
   }
 
   coarsePointerMql.addEventListener('change', handleCoarsePointerChange)
   reducedMotionMql.addEventListener('change', handleReducedMotionChange)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 
-  if (eager) {
+  if (eager && !defer3dLoad) {
     isInViewport = true
     void bootInitialScene()
   }
@@ -2381,7 +2440,7 @@ onMount(() => {
         touchInteractive = false
         syncControlsMode()
       }
-      if (isInViewport && !engineInitPromise) {
+      if (isInViewport && !defer3dLoad && !engineInitPromise) {
         void bootInitialScene()
       }
       syncRenderLoop()
@@ -2826,7 +2885,7 @@ onDestroy(() => {
         {/if}
 
         <!-- Touch Scroll-Safe Toggle: lets mobile visitors scroll freely until they opt in -->
-        {#if isTouchDevice && !isLoading && !loadError}
+        {#if isTouchDevice && !defer3dLoad && !isLoading && !loadError}
           <button
             type="button"
             class="rv-touch-toggle"
@@ -2849,8 +2908,31 @@ onDestroy(() => {
           </button>
         {/if}
 
-        <!-- Loading / Error Overlay -->
-        {#if isLoading}
+        <!-- Tap-to-Load 3D Poster Gate (touch / Save-Data / reduced-motion) -->
+        {#if defer3dLoad}
+          <div class="rv-poster-gate">
+            <img
+              src={url(currentPoster.src)}
+              alt={currentPoster.alt}
+              class="rv-poster-img"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="rv-poster-cta-wrap">
+              <button
+                type="button"
+                class="rv-poster-load-btn"
+                on:click={() => void confirmAndLoad3d()}
+              >
+                <span>Load Interactive 3D CAD</span>
+                <span class="rv-poster-size">{currentPoster.sizeHint}</span>
+              </button>
+              <p class="rv-poster-note">
+                3D mesh download paused for touch, reduced-motion, or data-saver browsing until requested.
+              </p>
+            </div>
+          </div>
+        {:else if isLoading}
           <div class="rv-overlay" role="status" aria-live="polite">
             <span class="rv-spinner" aria-hidden="true"></span>
             <span>{loadProgressText}</span>
@@ -3540,6 +3622,84 @@ onDestroy(() => {
     font-weight: 600;
     color: #e2e8f0;
     z-index: 4;
+  }
+
+  .rv-poster-gate {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    background: #070f14;
+    overflow: hidden;
+  }
+
+  .rv-poster-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.78;
+  }
+
+  .rv-poster-cta-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 1.5rem 1rem 1rem;
+    background: linear-gradient(180deg, transparent 0%, rgb(6 11 16 / 0.86) 42%, rgb(6 11 16 / 0.96) 100%);
+    text-align: center;
+  }
+
+  .rv-poster-load-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.55rem 1.15rem;
+    border-radius: var(--radius-control, 0.25rem);
+    border: 1px solid var(--primary, #22d3ee);
+    background: var(--primary, #22d3ee);
+    color: #031217;
+    font-size: 0.85rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: filter 140ms ease;
+  }
+
+  .rv-poster-load-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .rv-poster-load-btn:focus-visible {
+    outline: 2px solid #f8fafc;
+    outline-offset: 2px;
+  }
+
+  .rv-poster-size {
+    padding: 0.1rem 0.4rem;
+    border-radius: 2px;
+    background: rgb(3 18 23 / 0.16);
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .rv-poster-note {
+    margin: 0;
+    max-width: 44ch;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: rgb(226 232 240 / 0.82);
   }
 
   .rv-overlay.is-error {
