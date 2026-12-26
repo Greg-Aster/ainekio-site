@@ -28,11 +28,11 @@ current:
       status: "Ordered beats · requestId echo leases"
       detail: "Aligns gestures across TTS synthesis and multi-chunk playback while syncing ESP32-P4 LCD talking mouths during external browser or host speech."
 entries:
-  - title: "On-chip NeuralPose v10, freestyle-dsl-v1 choreography, ordered TTS coarticulation, and standalone simulator @freestyle"
+  - title: "How Ainekio Moves: On-Chip Balance, Speech Gestures & Freestyle Choreography"
     date: 2026-12-25
-    location: "ESP32-P4 PIE SIMD, Body Control & Ainekio OS"
-    mileage: "On-chip NeuralPose v10 · freestyle-dsl-v1 (0.8B / Granite-350M Q4_K_M) · Multi-beat coarticulation · @freestyle"
-    summary: "Moved 50 Hz NeuralPose v10 (~1.05 ms/tick RISC-V PIE SIMD) onto ESP32-P4 Core 1 with single-frame C1 Hermite pose_program dispatch, trained 12-primitive freestyle-dsl-v1 (Qwen3.5-0.8B and pure-CPU Granite-4.0-H-350M Q4_K_M), added ordered multi-beat TTS coarticulation and external-speech LCD sync, and shipped standalone simulator @freestyle routing with per-robot AI fencing."
+    location: "ESP32-P4 Firmware, Body Control & Ainekio OS"
+    mileage: "On-chip 50 Hz balance · 12-primitive Freestyle · Speech-timed gestures · Simulator @freestyle"
+    summary: "Moved 50 Hz posture balance onto the ESP32-P4 so gestures no longer depend on continuous Wi-Fi streaming, paired spoken sentences with sit-aware nods and waves, and added 12-primitive Freestyle choreography across hardware and simulator.ainek.io."
     url: "/posts/three-system-neural-architecture/"
   - title: "A five-skin procedural face engine, live phosphor themes, and smallest-fit vision compute"
     date: 2026-12-20

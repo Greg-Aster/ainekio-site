@@ -1,15 +1,15 @@
 ---
-title: "Three-Path 50 Hz Neural Motion: MicroDuck, Sub-2 ms Posture Intents & Freestyle Choreography"
+title: "How Ainekio Moves: On-Chip Walking, Posture & Freestyle Choreography"
 published: 2026-11-16T09:30:00-08:00
 updated: 2026-12-25
-description: "Architecture and benchmarks for Ainekio's three active 50 Hz motion paths—on-chip MicroDuck walking, sub-2 ms parameterized posture intents, and 12-primitive freestyle-dsl-v1 choreography executed on-chip by NeuralPose v10—plus ESP32-P4 RISC-V PIE fixes."
-image: "/posts/three-system-neural/three-system-neural-stack.webp"
+description: "How Ainekio splits physical movement across three 50 Hz paths—onboard neural walking, conversational posture, and improvised choreography—without relying on continuous Wi-Fi streaming."
+image: "/gallery/v2-kanzagroth-carpet-three-quarter-1600.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
-showImageOnPost: true
+showImageOnPost: false
 showToc: true
-tags: [Ainekio, Neural Gait, MicroDuck, NeuralPose, Freestyle, ESP32-P4, RISC-V, Reinforcement Learning]
+tags: [Ainekio, Neural Gait, MicroDuck, NeuralPose, Freestyle, ESP32-P4, Locomotion]
 category: "Mechanical Research"
 draft: false
 lang: "en"
@@ -22,78 +22,101 @@ reading:
   related: ["2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core", "jam-protection-and-thermal-safety", "gateway-and-simulator", "gait-development"]
 ---
 
-Rather than forcing one monolithic network to walk over cables, tilt its gaze mid-sentence, and invent multi-step poses, Ainekio routes motor control across **three specialized `50 Hz` paths** spanning `ESP32-P4` Core 1 and Body Control—backed by deterministic firmware thermal and idle-rest boundaries:
+import SimulatorCta from '../../components/SimulatorCta.astro'
 
-| Path | Rate & Footprint | Active Policy / Owner | Role |
+Walking across thick carpet, nodding during a conversation, and acting out an unscripted request place very different demands on a small quadruped. Instead of forcing one giant model to do all three, Ainekio routes movement through **three specialized 50 Hz paths**.
+
+All three paths run closed-loop directly on the robot's onboard ESP32-P4 microcontroller. The home PC decides *what* to do next, sends a compact command over Wi-Fi, and lets the robot handle its own balance and joint safety locally.
+
+| Motion Path | Where It Runs | Input From Host | What It Handles |
 | :--- | :--- | :--- | :--- |
-| **Path 1 · Locomotion** | `50 Hz` · `107.8 KB` `int8` on V2 (`53.7 KB` V1 · `66.9 KB` V3, in L2 cache) | `MicroDuck v20` (+ V1 & V3 policies) | Omnidirectional walking, wood-to-carpet seams, calibrated-range 4th-wire gating, weak-servo compensation, and swing-foot snag clearance |
-| **Path 2 · Parameterized Intents** | `< 2 ms` RAM-sensor spline → single `pose_program` frame → `50 Hz` on-chip (`~1.05 ms/tick` PIE SIMD) | `PoseManifold` → `NeuralPose v10` (`838.5 KiB` `int8` on `ESP32-P4` Core 1) | `13` sit-aware stances/gestures + 6-DoF torso `yaw`/`pitch`/`roll`/`dz` and ordered multi-beat speech coarticulation (`NeuralPosePresence` retired) |
-| **Path 3 · Free-Form Freestyle** | One-shot `freestyle-dsl-v1` `Q4_K_M` (`504.8 MiB` `0.8B` or `212.3 MiB` `Granite-350M` CPU) → `< 2 ms` spline → `50 Hz` on-chip | `:8794/generate` (or direct `dsl` passthrough) → `NeuralPose v10` | 12-primitive choreography trained on `8,000` `500 Hz` MuJoCo + `I²t`-verified episodes, tracked closed-loop on-chip with zero `50 Hz` Wi-Fi streaming |
+| **1. Walking (MicroDuck)** | Onboard ESP32-P4 (50 Hz) | Target speed & turn rate | Forward, reverse, and turning gaits across hardwood, rug seams, and floor cables |
+| **2. Posture & Gestures (NeuralPose)** | Host spline (&lt; 2 ms) → Onboard ESP32-P4 (50 Hz) | Named stance or gaze offset | Sitting, standing, waves, bows, head tilts, and timed nods during speech |
+| **3. Freestyle Choreography** | Local choreography model → Onboard ESP32-P4 (50 Hz) | Plain-English motion prompt | Multi-step improvised body language built from 12 safe motion primitives |
 
----
+<SimulatorCta
+  heading="Test All Three Motion Paths in Your Browser"
+  description="Drive V1, V2 Kanzagroth, and V3 Killdozer on live browser physics, trigger stances and emotes, or send @freestyle choreography prompts at simulator.ainek.io."
+  buttonLabel="Open simulator.ainek.io"
+/>
 
-## 1. System 1: On-chip `50 Hz` MicroDuck walking
+## 1. Walking on real floors (MicroDuck)
 
-System 1 runs a quantized `107.8 KB` `int8` PPO walking actor natively on `ESP32-P4` Core 1 inside the `128 KB` L2 cache (`< 0.1 mm` foot-offset error vs. FP32 ONNX). Each `50 Hz` step consumes a short rolling window of 4th-wire joint angles, velocities, IMU orientation, velocity commands `[vx, vy, wz]`, and prior actions.
+Small 3D-printed robots fail on household floors when they replay fixed joint angles blindly. Plush carpet grabs their feet, micro servos sag under body weight, and no two hobby servos pull with the exact same strength.
 
-### Real-hardware System-ID (`v17` → `v18`)
+Ainekio's onboard walking policy reads live 4th-wire joint positions and IMU tilt 50 times per second. Rather than assuming a perfect CAD floor, the policy is trained against the physical quirks measured on untethered floor runs:
 
-Three untethered floor trials revealed two physical asymmetries missing from nominal CAD simulation: `-19.1°` compliance sag on the front-right shoulder and `41–45%` lower effective gain on the rear-left (`RL`) leg under load.
+- **Uneven servo strength & shoulder sag:** Training randomizes per-leg motor strength and joint compliance so one weaker rear leg never drags the pelvis down.
+- **Carpet seams & floor cables:** Obstacle drills teach the robot to lift swing feet clear of rug edges and power cords instead of shuffling sideways.
+- **Automatic snag recovery:** If a foot still catches on deep carpet pile, onboard firmware briefly reverses to free the paw before resuming forward travel.
+- **Stillness at zero speed:** Commanding zero speed holds a quiet, level stance without servo hunting or leg chatter.
 
-Injecting per-leg gain/effort randomization, diagonal shoulder compliance, a ground-drag penalty, and `18 mm` cable ledges into training produced **`microduck-v18-p4`**:
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <figure>
+    <video controls playsinline preload="none" width="960" height="540" poster="/gallery/ainekio-v2-neural-walk-first-run-poster.webp">
+      <source src="/gallery/ainekio-v2-neural-walk-first-run.mp4" type="video/mp4" />
+      <a href="/gallery/ainekio-v2-neural-walk-first-run.mp4">Download the physical V2 carpet walking video.</a>
+    </video>
+    <figcaption>Physical 650 g Ainekio V2 walking forward and reversing across living-room carpet under its onboard policy.</figcaption>
+  </figure>
+  <figure>
+    <video controls playsinline preload="none" width="960" height="540" poster="/gallery/microduck-v18-sysid-poster.webp">
+      <source src="/gallery/microduck-v18-sysid.mp4" type="video/mp4" />
+      <a href="/gallery/microduck-v18-sysid.mp4">Download the floor calibration and cable-clearance test video.</a>
+    </video>
+    <figcaption>Simulated validation across weak-leg load, slick floor, carpet seam, and floor-cable scenarios.</figcaption>
+  </figure>
+</div>
 
-- **10-Scenario Composite Benchmark:** Jumped from `-1.29` (1 fall in `v17`) to **`+1.32` with 0 falls**.
-- **Weak-RL Suite:** Forward speed rose **`+69.5%`** while holding pelvis height at `52.5 mm` instead of sagging to `22.4 mm`.
-- **Cable Ledges & Carpet:** Speed across `14–17 mm` cables improved **`+79.7%`** (`3.2×` straighter heading), and plush carpet speed rose **`+28.6%`**.
+### Separate policies for each robot body
 
-<figure className="my-6">
-  <img src="/posts/three-system-neural/neuralpose-v8-presence-50hz-chart.webp" alt="Three-system 50 Hz neural motion stack diagram showing System 1 MicroDuck, System 2 NeuralPose tripod weight shift, and System 3 NeuralPosePresence audio/motion timeline." width="3200" height="1960" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Three-system <code>50 Hz</code> coordination: on-chip MicroDuck walking (top) and NeuralPose tripod weight shift with vertical carpet unload (bottom-left). <em>Historical note:</em> the bottom-right <code>NeuralPosePresence</code> audio-RMS timeline was retired in December 2026 in favor of explicit <code>&lt; 2 ms</code> <code>freestyle-dsl-v1</code> posture intents and ordered speech coarticulation beats.</figcaption>
-</figure>
+A gait trained for a 650 g micro-servo robot does not transfer cleanly to an 8-servo frame or a 3 kg rover. Each generation runs a policy trained for its own linkage geometry and mass:
 
-<figure className="my-6">
-  <video controls playsinline preload="none" width="960" height="540" poster="/gallery/microduck-v18-sysid-poster.webp" className="w-full rounded-xl">
-    <source src="/gallery/microduck-v18-sysid.mp4" type="video/mp4" />
-    <a href="/gallery/microduck-v18-sysid.mp4">Download the MicroDuck v18 System-ID evaluation video.</a>
-  </video>
-  <figcaption><code>microduck-v18-p4</code> maintaining level pelvis clearance across weak-leg, slick hardwood, carpet seam, and cable-ledge tests.</figcaption>
-</figure>
+| Robot Generation | On-Chip Policy | Nominal Walk Speed | Key Mechanical Trait |
+| :--- | :--- | :--- | :--- |
+| **[Ainekio V1](/posts/ainekio-v1/)** | 54 KB int8 | 0.13–0.21 m/s | Direct 8-servo planar legs (works on 3-wire and 4-wire builds) |
+| **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)** | 108 KB int8 | 0.09–0.13 m/s | 12-servo Study A four-bar legs built for indoor carpet |
+| **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)** | 67 KB int8 | 0.31 m/s | High-torque 12-servo legs with self-leveling crawler ankles |
 
-### Active production actor (`MicroDuck v20`) + V1 & V3 policies
+For four-bar linkage math, analytical gaits (walk, run, crawl, and crab), and early reinforcement-learning failure modes, see the [Quadruped Gait Development Guide](/posts/gait-development/).
 
-Building on `v19`'s `25 mm` swing-foot snag training and firmware's `1.8 s` automatic carpet-unsnag reverse reflex, **`microduck-v20-studya-p4`** is trained specifically for V2 "Kanzagroth"'s Study A (`28/16/31/37 mm`) legs:
+## 2. Everyday posture & speech gestures (NeuralPose)
 
-- **Zero-command stability:** Holds rock-still at `0 m/s` without leg chatter.
-- **`2.61×` faster walking (`0` falls):** Reaches `+0.094 m/s` nominal forward (`+0.128 m/s` fast-forward, `-0.120 m/s` reverse, `±0.8–1.0 rad/s` yaw turns) on physical V2 and in [simulator.ainek.io](https://simulator.ainek.io/).
-- **V1 & V3 "Killdozer" policies:** The same pipeline trains `v1-microduck-p4` (`53.7 KB`, `1.8 Hz`, `0.13–0.21 m/s` forward and `±1.37–1.47 rad/s` turns across both 3-wire and 4-wire builds) for 8-servo V1 and `v3-microduck-p4` (`66.9 KB`, `0.31 m/s`, `40 mm` lift, `≤ 0.27°` self-leveling ankle error) for V3 "Killdozer"—both live in the browser simulator.
+When Ainekio stops walking to sit, bow, wave, or look toward whoever is speaking, control hands off to the onboard NeuralPose posture controller.
 
----
+### Moving cleanly on carpet without dragging feet
 
-## 2. Fixing three ESP-IDF RISC-V PIE vector bugs
+On plush carpet, sliding a loaded foot sideways stalls micro servos and heats motor windings. Before moving a limb into a new stance, NeuralPose shifts torso weight over the other three planted legs and unloads the moving foot vertically. Once the paw settles near its target angle, firmware enters a quiet deadband so resting servos draw minimal current.
 
-Running `ESP32-P4` RISC-V PIE SIMD acceleration under multi-task FreeRTOS uncovered three upstream bugs in ESP-IDF `v5.5.4` and `esp-nn` (including an interrupt crash inside `pxPortGetCoprocArea`). Our build applies three local patches inside the build directory without modifying the global SDK:
+### Quiet listening and timed conversational gestures
 
-1. **Hardware-loop interrupt PC corruption:** Replaces short or vector-terminated `esp.lp.setup` hardware loops in `esp-nn` with scalar `addi + bnez` loops that dual-issue safely across interrupts.
-2. **Lazy FreeRTOS PIE ownership:** Removes direct `CSR_PIE_STATE_REG` writes from `esp-nn` kernels so FreeRTOS's lazy coprocessor trap properly claims and saves vector state across task switches.
-3. **Context-frame register repair:** Saves and restores omitted vector register `q3` and `PIE CFG`, fixes swapped `SAR`/`FFT_BIT_WIDTH` restores, and widens `RV_PIE_XACC` from 4 to 8 bytes.
+Earlier builds ran a background loop that bobbed the robot's head automatically whenever audio played. That loop was retired because constant servo motion added gear noise and felt mechanical ([Dec 20 build log](/posts/2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core/)).
 
----
+Today, **[Ainekio OS](/posts/ainekio-os/)** chooses posture deliberately:
 
-## 3. Path 2 & Path 3: On-Chip `50 Hz` `NeuralPose v10` & `freestyle-dsl-v1`
+- **Silent open-mic listening:** While you are speaking, idle motors hold completely still so servo whine never pollutes microphone transcription ([voice loop guide](/posts/voice-loop/)).
+- **Sit-aware presets in under 2 ms:** Thirteen everyday stances and gestures—such as `sit`, `crouch`, `head_tilt`, `nod`, `perk_up`, `wave`, and `bow`—compile from live joint readings into a single smooth spline packet in under two milliseconds. If Ainekio is already sitting, a nod or wave preserves its seated posture instead of snapping upright.
+- **Speech-timed beats:** Multi-sentence replies pair gestures and visor mouth animation to specific phrases without streaming 50 Hz joint packets over Wi-Fi.
 
-When Ainekio stops walking to glance toward a speaker, bow, wave, sit, recover from a splay, or perform an open-ended Freestyle move, control hands off to **`NeuralPose v10`** (`0.8.161-p4-neural-pose-v10`) running natively at `50 Hz` on **`ESP32-P4` Core 1** (and in simulator WebAssembly):
+## 3. Improvised choreography (Freestyle)
 
-- **On-chip RISC-V PIE inference & single-frame `pose_program`:** `NeuralPose v10` quantizes its `[1290 → 512 → 256 → 128 → 12]` network to `838.5 KiB` `int8` in `200 MHz` PSRAM, executing in `~1.05 ms/tick` via RISC-V PIE `s8×s8` SIMD while sharing internal SRAM scratch buffers with `MicroDuck`. Body Control fits Fritsch-Carlson C1 cubic Hermite spline knots and sends a single `pose_program` frame (`neural_pose_v1`) per gesture—requiring zero host ONNX warmup and zero `50 Hz` Wi-Fi packet streaming.
-- **Re-locking carpet friction & tripod weight shift:** Training models how carpet pile grips 3D-printed feet whenever lateral motion pauses (`mu = 0.10..2.05`), forcing the policy to shift torso mass onto three planted legs (`±14 mm` lateral, `±9 mm` fore-aft) and unload weight vertically before sliding a paw (`<= 5.0°` settle band, inside firmware's `6.5°` zero-heat zone).
-- **Stand-before-step & Schmitt-trigger single-leg stepping:** Requires upright carrier convergence (`|ca_err| ≤ 14°`) before lifting a foot, then steps one leg at a time—triggering strictly above `6.5°` shoulder splay and latching until `≤ 3.0°` to prevent hunting.
-- **Path 3 · `freestyle-dsl-v1` (`Q4_K_M` & pure-CPU `Granite-350M`):** Rather than generating raw joint tables, `:8794/generate` emits **`freestyle-dsl-v1`**—12 physical primitives (`face`, `stance`, `crouch`, `lean`, `knead`, `paw`, `stir`, `stomp|tap|wave|scratch`, `groove`, `bow|stretch|arch`, `hold`, `via`) compiled onto C1 Hermite splines in `< 2 ms` and trained on an `8,000`-episode `500 Hz` MuJoCo + `I²t`-verified curriculum. Desktop hosts run `freestyle-dsl-v1-qwen3.5-0.8b.Q4_K_M.gguf` (`504.8 MiB`) by default, while `Radxa Dragon Q6A` edge builds run pure-CPU `freestyle-dsl-v1-granite-4.0-h-350m.Q4_K_M.gguf` (`212.3 MiB`, `~824 ms` on `4× Cortex-A78`). Ainekio OS can also pass direct `dsl` programs through `control_posture_or_expression` with zero `:8794` LLM tokens, while onboard `8–10 s` `I²t` thermal fuses stay active throughout ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
+Preset emotes cover common reactions, but people regularly ask for things that were never hand-animated—like acting out a scene or inventing a custom greeting.
 
----
+Letting a language model output raw servo angles is unsafe and unstable. Instead, Ainekio uses a constrained **12-primitive choreography language**:
 
-## 4. Path 2 Detail: `< 2 ms` Posture Intents & Multi-Beat Speech Coarticulation
+1. **Compose from safe building blocks:** A compact local model translates an open-ended prompt into a short sequence of 12 physical primitives—including stances, crouches, leans, paw lifts, waves, bows, stretches, and timed holds—paired with matching [procedural visor expressions](/posts/vision-loop/).
+2. **Send one spline, track at 50 Hz:** The host gateway checks workspace limits and sends a single spline program to the robot. Onboard NeuralPose tracks that curve closed-loop at 50 Hz, keeping the center of mass balanced even if carpet pushes back.
 
-Automatic background speech-shiver bobbing (`NeuralPosePresence`) was retired in December 2026 ([Dec 20 milestone](/posts/2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core/)). Instead of background code moving limbs whenever audio plays, the `35B` `Qwen4-35B-A3B` mind selects posture, gaze, and timed gestures explicitly:
+## 4. Hardware safety boundaries
 
-- **Sub-2 ms sensor compilation:** Thirteen structured presets (`stand`, `sit`, `crouch`, `lay_down`, `rest`, `orient`, `head_tilt`, `nod`, `perk_up`, `wave`, `bow`, `stretch`, `shrug`) plus continuous torso `yaw`, `pitch`, `roll`, and height offsets read fresh (`<= 1.0 s`) gateway RAM sensor telemetry and compile directly into C1 Hermite `pose_program` splines in `< 2 ms` without calling `:8794`.
-- **Sit-aware stances & ordered TTS coarticulation:** The bridge reports live stance (`stand`, `sit`, `crouch`, `prone`, or `released`) from 4th-wire angles and IMU attitude so social intents preserve a seated or crouched posture. Multi-beat replies pair ordered speech-motion coarticulation tokens (`UtteranceCoarticulator`) with cross-step TTS chunk barriers, sustained Freestyle expressions, and `ESP32-P4` LCD talking-mouth sync during external browser or host speech ([voice loop guide](/posts/voice-loop/)).
-- **Firmware safety & inactivity boundaries:** While listening on an open microphone, idle motors stay quiet without issuing disruptive `stop` resets. Independently on the `ESP32-P4`, the `8–10 s` `I²t` thermal fuse protects locked windings and the three-minute inactivity timer plays `Lay Down` and releases servo PWM during extended quiet.
+Neural networks never have the final word on motor power. Three deterministic firmware rules sit underneath every walking, posture, and Freestyle command:
+
+- **Workspace clamping:** Out-of-range foot targets are projected onto the nearest reachable leg boundary before servo pulses are generated.
+- **Per-joint thermal cutoff:** If a leg stays physically pinned for 8–10 seconds, onboard protection cuts power to that stalled servo while healthy legs maintain stance ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
+- **Three-minute quiet rest:** When the room stays quiet and idle for three minutes, the robot lowers smoothly onto its belly and powers down all servos to cool off.
+
+## Where to go next
+
+- **[Protocol & Hardware Safety](/posts/protocol-and-safety/)** — How host commands are validated and fenced before reaching the servos.
+- **[Jam Protection & Thermal Safety](/posts/jam-protection-and-thermal-safety/)** — 4th-wire stall detection, three-leg snag recovery, and thermal motor cutoffs.
+- **[Quadruped Gait Development](/posts/gait-development/)** — Four-bar linkage geometry, analytical solvers, and early training progression.

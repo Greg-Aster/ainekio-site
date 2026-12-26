@@ -102,7 +102,9 @@
     }
 
     figure img,
+    figure video,
     > p > img {
+        width: 100%;
         border-radius: var(--radius-card) !important;
         border: 1px solid var(--hairline);
         background: var(--surface-recessed);
@@ -116,16 +118,37 @@
     }
 
     table {
-        display: block;
+        display: table;
         width: 100%;
         max-width: 100%;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
         margin: 1.5rem 0;
         border-collapse: collapse;
         font-size: 0.875rem;
         line-height: 1.5;
         font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 720px) {
+        table {
+            display: block;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            font-size: 0.8125rem;
+            line-height: 1.45;
+        }
+        th, td {
+            padding: 0.5rem 0.65rem;
+            min-width: 7.25rem;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+        th:last-child, td:last-child {
+            min-width: 12.5rem;
+        }
+        td code, th code {
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
     }
 
     thead {
@@ -149,21 +172,6 @@
         padding: 0.625rem 0.875rem;
         border-bottom: 1px solid var(--hairline);
         vertical-align: top;
-    }
-
-    @media (max-width: 640px) {
-        table {
-            font-size: 0.8125rem;
-            line-height: 1.45;
-        }
-        th, td {
-            padding: 0.45rem 0.55rem;
-            overflow-wrap: anywhere;
-        }
-        td code, th code {
-            font-size: 0.75rem;
-            word-break: break-word;
-        }
     }
 
     a:not(.no-styling) {
