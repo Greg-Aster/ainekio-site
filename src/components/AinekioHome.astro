@@ -3,7 +3,7 @@ import { getCollection, getEntry } from 'astro:content'
 import { getReading, topics, validateReadingPaths } from '../lib/reading'
 import { galleryItems } from '../lib/video-catalog'
 import { url } from '../utils/url-utils'
-import GalleryVideo from './GalleryVideo.astro'
+import RobotGenerationsShowcase from './RobotGenerationsShowcase.astro'
 import RobotModelViewer from './RobotModelViewer.svelte'
 import SystemArchitectureStage from './SystemArchitectureStage.svelte'
 
@@ -37,119 +37,15 @@ const referenceCount = posts.filter(
 ).length
 const theoryCount = posts.filter(p => getReading(p).kind === 'theory').length
 
-const mindChapters = [
+const architectureGuides = [
   {
-    num: '01',
-    title: 'How Ainekio OS Works',
+    title: 'Ainekio OS & Persistent Memory',
     summary:
-      'How speech, camera vision, long-term memory, and overnight learning fit together on one local machine.',
+      'Local voice, camera vision, always-on reflexes, and overnight learning on one home machine.',
     href: '/posts/ainekio-os/',
+    count: posts.filter(p => getReading(p).topic === 'metahuman').length,
   },
   {
-    num: '02',
-    title: 'Always-On Reflexes & Presence',
-    summary:
-      'A lightweight background loop running five times a second so the robot reacts right away without waiting on a slow language model.',
-    href: '/posts/2026-12-05-subconscious-core-and-retiring-active-operator/',
-  },
-  {
-    num: '03',
-    title: 'One Local Model & Nightly Training',
-    summary:
-      'Running one local AI model by day for conversation and skills, then freeing the GPU overnight to train updates on the same machine.',
-    href: '/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/',
-  },
-  {
-    num: '04',
-    title: 'From Bug Fixes to Continuity',
-    summary:
-      'What happens after the hardware works, and what it takes to build a companion that feels consistent day to day.',
-    href: '/posts/2026-12-14-from-code-churn-to-consciousness-refinement/',
-  },
-]
-
-const nativeActionVideos = [
-  {
-    id: 'ainekio-v2-neural-walk-first-run',
-    badge: 'Physical V2 · Native MP4',
-    title: 'First Real-World Neural Walk on Carpet',
-    src: '/gallery/ainekio-v2-neural-walk-first-run.mp4',
-    poster: '/gallery/ainekio-v2-neural-walk-first-run-poster.webp',
-    width: 1280,
-    height: 720,
-  },
-  {
-    id: 'v2-jam-protection-test',
-    badge: 'Physical V2 · Native MP4',
-    title: 'Boot, Greeting & 4th-Wire Servo Jam Reflex',
-    src: '/gallery/v2-jam-protection-test.mp4',
-    poster: '/gallery/v2-jam-protection-test-poster.webp',
-    width: 960,
-    height: 540,
-  },
-]
-
-const generationCards = [
-  {
-    id: 'v1',
-    code: 'V1 · ~380 G · 8-SERVO BASELINE',
-    title: 'Ainekio V1',
-    image: '/gallery/ainekio-v1-physical-960.webp',
-    srcset: [
-      { src: '/gallery/ainekio-v1-physical-480.webp', width: 480 },
-      { src: '/gallery/ainekio-v1-physical-960.webp', width: 960 },
-      { src: '/gallery/ainekio-v1-physical-1200.webp', width: 1200 },
-    ],
-    imageAlt:
-      'Physical 3D-printed Ainekio V1 eight-servo quadruped standing on carpet with cobalt-blue legs and glowing OLED eyes.',
-    description:
-      'Compact sub-$100 8-servo baseline testing clock-spring leg routing, OLED expressions, and 3-wire/4-wire neural walking.',
-    href: '/posts/ainekio-v1/',
-    linkLabel: 'Explore V1',
-  },
-  {
-    id: 'v2',
-    code: 'V2 · 650 G · ACTIVE FLOOR BUILD',
-    title: 'Ainekio V2 "Kanzagroth"',
-    image: '/gallery/v2-kanzagroth-carpet-three-quarter-960.webp',
-    srcset: [
-      {
-        src: '/gallery/v2-kanzagroth-carpet-three-quarter-480.webp',
-        width: 480,
-      },
-      {
-        src: '/gallery/v2-kanzagroth-carpet-three-quarter-960.webp',
-        width: 960,
-      },
-      {
-        src: '/gallery/v2-kanzagroth-carpet-three-quarter-1600.webp',
-        width: 1600,
-      },
-    ],
-    imageAlt:
-      'Physical 3D-printed Ainekio V2 Kanzagroth standing on carpet in its crimson shell with Study A four-bar legs and glowing visor.',
-    description:
-      'Active physical 12-servo ESP32-P4 testbed walking on carpet with 4th-wire feedback, 2S 21700 power spine, chin camera, duplex voice loop, and 5-skin visor.',
-    href: '/posts/ainekio-v2/',
-    linkLabel: 'Explore V2',
-  },
-  {
-    id: 'v3',
-    code: 'V3 · ~3 KG · SIMULATED / CAD',
-    title: 'Ainekio V3 "Killdozer"',
-    image: '/posts/ainekio-v3/v3-armored-three-quarter.webp',
-    imageAlt:
-      '3D render of Ainekio V3 Killdozer showing its yellow and gunmetal shell and large front display.',
-    description:
-      'Heavy-duty 12-servo quadruped designed for an onboard Radxa Q6A Linux SBC and dual cameras. Live in simulator; test STLs exported, full physical print queued.',
-    href: '/posts/ainekio-v3-preview/',
-    linkLabel: 'Explore V3',
-  },
-]
-
-const subsystemIndex = [
-  {
-    num: '01',
     title: 'Walking & Neural Locomotion',
     summary:
       'Closed-loop 4-bar kinematics, 50 Hz ESP32-P4 policies, and carpet walking.',
@@ -157,46 +53,55 @@ const subsystemIndex = [
     count: posts.filter(p => getReading(p).topic === 'legs').length,
   },
   {
-    num: '02',
-    title: 'Hardware, Shell & Power',
+    title: 'Hardware, Power & Jam Safety',
     summary:
-      '3D-printed bodies, 2S 21700 power spine, servos, and wiring across V1–V3.',
+      '3D-printed shells, 2S 21700 power spine, 4th-wire stall detection, and thermal protection.',
     href: '/posts/body-design-and-hardware/',
     count: posts.filter(p => getReading(p).topic === 'body').length,
   },
   {
-    num: '03',
-    title: 'Controls, Cockpit & Simulator',
+    title: 'Controls, Cockpit & 3D Simulator',
     summary:
-      'Browser MuJoCo simulator, Body Control gateway, and live telemetry.',
+      'Browser MuJoCo proving grounds, Body Control gateway, and live telemetry.',
     href: '/posts/gateway-and-simulator/',
     count: posts.filter(p => getReading(p).topic === 'control').length,
-  },
-  {
-    num: '04',
-    title: 'Motor Jam Reflex & Safety',
-    summary:
-      '4th-wire stall detection, 3-leg snag recovery, and thermal motor cutoff.',
-    href: '/posts/jam-protection-and-thermal-safety/',
   },
 ]
 ---
 
 <div class="ainekio-home">
-  <!-- HERO: EDITORIAL MONUMENTALITY + BENCH TELEMETRY + STANDALONE 3D STUDIO -->
+  <!-- HERO: LATEST BUILD LOG BAR + HEADLINE + INTERACTIVE 3D STUDIO -->
   <section class="home-hero" aria-labelledby="home-title">
-    <div class="hero-register">
-      <span class="register-tag">OPEN ROBOTICS &amp; LOCAL AI WORKBENCH // ACTIVE R&amp;D BUILD</span>
-      {recent[0] && (
-        <a class="bench-telemetry" href={url(recent[0].entry.url)}>
-          <span class="signal-pip" aria-hidden="true"></span>
-          <span class="bench-date">{dateFormat.format(recent[0].entry.date)}</span>
-          <span class="bench-sep" aria-hidden="true">/</span>
-          <span class="bench-text">{recent[0].entry.title}</span>
-          <span class="bench-arrow" aria-hidden="true">→</span>
-        </a>
-      )}
-    </div>
+    {recent[0] && (
+      <a class="hero-register" href={url(recent[0].entry.url)}>
+        <span class="register-lead">
+          <span class="register-thumb" aria-hidden="true">
+            <img
+              src={url(recent[0].post.data.image!)}
+              alt=""
+              width="96"
+              height="60"
+              loading="eager"
+              decoding="async"
+            />
+          </span>
+          <span class="register-badge">
+            <span class="signal-pip" aria-hidden="true"></span>
+            <span>LATEST LOG</span>
+          </span>
+          <time class="register-date" datetime={recent[0].entry.date.toISOString()}>
+            {dateFormat.format(recent[0].entry.date)}
+          </time>
+        </span>
+
+        <span class="register-title">{recent[0].entry.title}</span>
+
+        <span class="register-cta" aria-hidden="true">
+          <span>Read log</span>
+          <span class="register-arrow">→</span>
+        </span>
+      </a>
+    )}
 
     <header class="hero-header">
       <div class="hero-copy">
@@ -204,7 +109,7 @@ const subsystemIndex = [
           3D-printed quadrupeds <span class="hero-title-muted">with a persistent mind.</span>
         </h1>
         <p class="home-intro">
-          An open hardware and local-AI research project pairing 3D-printed closed-loop quadrupeds with Ainekio OS—an offline runtime for voice, vision, and persistent memory. Active development; nothing for sale.
+          Open-source 3D-printed quadrupeds paired with Ainekio OS—a local AI runtime for voice, vision, and persistent memory offline.
         </p>
       </div>
 
@@ -228,153 +133,51 @@ const subsystemIndex = [
           heroEmbed={true}
           initialModel="lineup"
         />
-        <div class="hero-proof-strip" aria-label="Physical V2 floor hardware facts">
-          <div class="proof-photo">
-            <img
-              src={url('/gallery/ainekio-v2-physical-three-quarter-480.webp')}
-              alt="Physical 3D-printed Ainekio V2 Kanzagroth standing on carpet."
-              width="160"
-              height="120"
-              loading="eager"
-              decoding="async"
-            />
-          </div>
-          <div class="proof-facts">
-            <span class="proof-tag">
-              <span class="signal-pip" aria-hidden="true"></span>
-              PHYSICAL V2 ON THE FLOOR
-            </span>
-            <p class="proof-specs">
-              <span>650 g</span>
-              <span class="proof-dot" aria-hidden="true">·</span>
-              <span>12× 4th-wire MG90S</span>
-              <span class="proof-dot" aria-hidden="true">·</span>
-              <span>ESP32-P4 @ 50 Hz</span>
-              <span class="proof-dot" aria-hidden="true">·</span>
-              <span>~$85–$95 BOM</span>
-              <span class="proof-dot" aria-hidden="true">·</span>
-              <span>Wi-Fi to 24 GB local Qwen4 MoE host</span>
-            </p>
-          </div>
-          <a class="proof-jump" href="#home-media">
-            <span>Carpet trials</span>
-            <span aria-hidden="true">↓</span>
-          </a>
-        </div>
       </div>
     </div>
   </section>
 
-  <!-- 01 / THE ROBOTS -->
+  <!-- 01 / THE ROBOTS: UNIFIED HARDWARE, VIDEO & SIMULATOR SHOWCASE -->
   <section id="generations" class="home-section" aria-labelledby="home-generations-title">
     <div class="section-rule-bar">
-      <span class="section-index">01 <span aria-hidden="true">/</span> THE ROBOTS</span>
-      <a class="section-link" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2 →</a>
+      <span class="section-index">01 <span aria-hidden="true">/</span> ROBOTS, HARDWARE &amp; SIMULATOR</span>
+      <div class="section-links">
+        <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2</a>
+      </div>
     </div>
     <h2 id="home-generations-title" class="section-heading">Three robot generations</h2>
 
-    <div class="generations-grid">
-      {generationCards.map(gen => (
-        <article class:list={['gen-plate', `is-${gen.id}`]}>
-          <div class="gen-plate-surface">
-            <div class="gen-thumb">
-              <img
-                class="gen-main-img"
-                src={url(gen.image)}
-                srcset={gen.srcset
-                  ?.map(v => `${url(v.src)} ${v.width}w`)
-                  .join(', ')}
-                sizes={gen.srcset ? '(max-width: 980px) 100vw, 460px' : undefined}
-                alt={gen.imageAlt}
-                loading="lazy"
-                decoding="async"
-              />
-              <span class="gen-plate-stamp">
-                <span class:list={['lineage-key', `is-${gen.id}`]} aria-hidden="true"></span>
-                {gen.code}
-              </span>
-            </div>
-            <div class="gen-body">
-              <h3><a class="gen-card-link" href={url(gen.href)}>{gen.title}</a></h3>
-              <p>{gen.description}</p>
-              <span class="gen-link" aria-hidden="true">
-                <span>{gen.linkLabel}</span>
-                <span>→</span>
-              </span>
-            </div>
-          </div>
-        </article>
-      ))}
-    </div>
+    <RobotGenerationsShowcase />
   </section>
 
-  <!-- 02 / THE PERSISTENT MIND (AINEKIO OS) -->
+  <!-- 02 / AINEKIO OS & ARCHITECTURE: UNIFIED MIND + BODY LOOP -->
   <section id="ainekio-os" class="home-section" aria-labelledby="home-os-title">
     <div class="section-rule-bar">
-      <span class="section-index">02 <span aria-hidden="true">/</span> AINEKIO OS</span>
+      <span class="section-index">02 <span aria-hidden="true">/</span> AINEKIO OS &amp; ARCHITECTURE</span>
       <div class="section-links">
         <a class="section-link" href={url('/mind/')}>Mind &amp; Theory ({theoryCount} essays) →</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
     </div>
 
-    <div class="mind-header">
-      <h2 id="home-os-title" class="section-heading">The persistent mind</h2>
-      <p class="mind-intro">
-        Local-first cognitive runtime running a 35B MoE model (Qwen4-35B-A3B) across 24 GB of local GPU VRAM—or a 9B profile on a single 16 GB GPU—handling voice, vision, episodic memory, and overnight LoRA consolidation offline.
+    <div class="section-lead">
+      <h2 id="home-os-title" class="section-heading">The persistent mind &amp; body loop</h2>
+      <p class="section-subtitle">
+        Ainekio OS runs offline on a home GPU—handling voice, room vision, persistent memory, and overnight learning—while each robot handles its own 50 Hz balance, motor safety, and procedural face.
       </p>
     </div>
 
-    <div class="mind-grid">
-      <div class="mind-plate">
-        <div class="mind-plate-surface">
-          <div class="mind-thumb">
-            <img
-              src={url('/posts/ainekio-os/ainekio-os-ui.webp')}
-              alt="Ainekio OS interface showing live conversation, robot connection status, and local AI controls."
-              width="1717"
-              height="934"
-              loading="lazy"
-              decoding="async"
-            />
-            <span class="mind-plate-stamp">AINEKIO OS · RUNS LOCALLY</span>
-          </div>
-        </div>
-      </div>
-
-      <ol class="mind-chapters">
-        {mindChapters.map(item => (
-          <li class="mind-chapter-row">
-            <a class="mind-chapter-link" href={url(item.href)}>
-              <span class="mind-chapter-num">{item.num}</span>
-              <div class="mind-chapter-copy">
-                <h3>{item.title}</h3>
-                <p>{item.summary}</p>
-              </div>
-              <span class="mind-chapter-arrow" aria-hidden="true">→</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
-
-  <!-- 03 / ARCHITECTURE: STEP-BY-STEP WALKTHROUGH + 5-SKIN LIVE VISOR -->
-  <section id="architecture" class="home-section" aria-labelledby="home-arch-title">
-    <div class="section-rule-bar">
-      <span class="section-index">03 <span aria-hidden="true">/</span> HOW IT WORKS</span>
-      <a class="section-link" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides →</a>
-    </div>
-    <h2 id="home-arch-title" class="section-heading">How body and mind connect</h2>
-
     <SystemArchitectureStage client:visible />
 
-    <ol class="arch-index">
-      {subsystemIndex.map(item => (
+    <ul class="arch-index">
+      {architectureGuides.map(item => (
         <li class="arch-row">
           <a class="arch-link" href={url(item.href)}>
-            <span class="arch-num">{item.num}</span>
             <div class="arch-copy">
               <div class="arch-title-line">
                 <h3>{item.title}</h3>
@@ -388,54 +191,13 @@ const subsystemIndex = [
           </a>
         </li>
       ))}
-    </ol>
+    </ul>
   </section>
 
-  <!-- 04 / IN ACTION -->
-  <section id="home-media" class="home-section" aria-labelledby="home-media-title">
-    <div class="section-rule-bar">
-      <span class="section-index">04 <span aria-hidden="true">/</span> IN ACTION</span>
-      <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
-    </div>
-    <h2 id="home-media-title" class="section-heading">Real hardware &amp; simulator</h2>
-
-    <div class="action-grid">
-      {nativeActionVideos.map(clip => (
-        <figure class="action-card">
-          <div class="action-video-wrap">
-            <video
-              class="action-video"
-              preload="none"
-              playsinline
-              controls
-              poster={url(clip.poster)}
-              src={url(clip.src)}
-              width={clip.width}
-              height={clip.height}
-              aria-label={clip.title}
-            ></video>
-          </div>
-          <figcaption class="action-meta">
-            <span class="action-badge">{clip.badge}</span>
-            <span class="action-title">{clip.title}</span>
-          </figcaption>
-        </figure>
-      ))}
-
-      <div class="action-youtube-item">
-        <GalleryVideo
-          id="v2-dmv-unscripted-motion-test"
-          badge="Unscripted Voice + Motion · Audio"
-          displayTitle="Unscripted DMV Roleplay & Freestyle Motion"
-        />
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
+  <!-- 03 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
   <section class="home-section" aria-labelledby="home-updates-title">
     <div class="section-rule-bar">
-      <span class="section-index">05 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
+      <span class="section-index">03 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
       <div class="section-links">
         <a class="section-link" href={url('/updates/')}>All updates →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
@@ -464,36 +226,6 @@ const subsystemIndex = [
   </section>
 </div>
 
-<script>
-  function initHomeActionVideos() {
-    const videos = [
-      ...document.querySelectorAll<HTMLVideoElement>('#home-media .action-video'),
-    ]
-    for (const video of videos) {
-      if (video.dataset.bound === 'true') continue
-      video.dataset.bound = 'true'
-      video.addEventListener('play', () => {
-        for (const other of videos) {
-          if (other !== video && !other.paused) other.pause()
-        }
-      })
-    }
-  }
-
-  function pauseHomeActionVideos() {
-    for (const video of document.querySelectorAll<HTMLVideoElement>(
-      '#home-media .action-video',
-    )) {
-      if (!video.paused) video.pause()
-    }
-  }
-
-  initHomeActionVideos()
-  document.addEventListener('astro:page-load', initHomeActionVideos)
-  document.addEventListener('astro:before-swap', pauseHomeActionVideos)
-  window.addEventListener('pagehide', pauseHomeActionVideos)
-</script>
-
 <style>
   :global(body:has(.ainekio-home) #main-grid) { grid-template-columns: minmax(0, 1fr) !important; }
   :global(body:has(.ainekio-home) main#main) { grid-column: 1 / -1; min-width: 0; }
@@ -513,7 +245,7 @@ const subsystemIndex = [
     font-size: var(--text-display);
     line-height: 1.03;
     font-weight: 700;
-    margin: 0 0 0.875rem;
+    margin: 0 0 0.75rem;
     letter-spacing: -0.04em;
     color: var(--text-color);
   }
@@ -545,7 +277,7 @@ const subsystemIndex = [
     border-radius: 2px;
   }
 
-  /* HERO + ARCHITECTURAL REGISTRATION BAR */
+  /* HERO + CRAFTED LATEST-LOG ANNOUNCEMENT BAR */
   .home-hero {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -554,77 +286,127 @@ const subsystemIndex = [
     min-width: 0;
   }
   .home-hero > * { min-width: 0; }
+
   .hero-register {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.375rem 1.5rem;
-    padding-bottom: 0.625rem;
-    border-bottom: 1px solid var(--hairline);
+    gap: 0.75rem 0.875rem;
+    padding: 0.4375rem 0.625rem 0.4375rem 0.5rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--hairline-strong);
+    background: linear-gradient(180deg, rgb(16 26 37 / 0.9), rgb(10 17 25 / 0.94));
+    box-shadow: var(--rim-top);
+    color: var(--text-color);
+    text-decoration: none;
     min-width: 0;
-    max-width: 100%;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
-  @media (min-width: 1024px) {
-    .hero-register {
-      flex-wrap: nowrap;
-    }
-    .register-tag {
-      flex-shrink: 0;
-    }
+  .hero-register:hover {
+    text-decoration: none;
+    border-color: var(--hairline-accent);
+    background: linear-gradient(180deg, rgb(19 32 45 / 0.94), rgb(12 20 30 / 0.96));
   }
-  .register-tag {
+
+  .register-lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+  }
+
+  .register-thumb {
+    display: block;
+    width: 2.875rem;
+    height: 1.875rem;
+    border-radius: 3px;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: var(--surface-recessed);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .register-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 200ms ease;
+  }
+  .hero-register:hover .register-thumb img {
+    transform: scale(1.06);
+  }
+
+  .register-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.22rem 0.5rem;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface-recessed));
+    border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
     font-family: var(--font-mono-tech);
     font-size: var(--text-xs-mono);
     font-weight: 600;
     letter-spacing: var(--tracking-eyebrow);
-    color: var(--text-color-muted);
-    max-width: 100%;
-  }
-  .bench-telemetry {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    max-width: 100%;
-    font-size: var(--text-sm);
-    color: var(--text-color-secondary);
-    text-decoration: none;
-    transition: color 150ms ease;
-  }
-  .bench-telemetry:hover {
-    text-decoration: none;
     color: var(--primary);
+    white-space: nowrap;
   }
+
   .signal-pip {
-    width: 0.4375rem;
-    height: 0.4375rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 1px;
     background: var(--signal-live);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--signal-live) 65%, transparent);
     flex-shrink: 0;
   }
-  .bench-date {
+
+  .register-date {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-xs-mono);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: var(--tracking-eyebrow);
+    letter-spacing: var(--tracking-mono);
     color: var(--text-color-muted);
     white-space: nowrap;
   }
-  .bench-sep { color: rgb(255 255 255 / 0.22); }
-  .bench-text {
+
+  .register-title {
     min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: var(--text-sm);
+    font-weight: 550;
+    line-height: 1.38;
+    color: var(--text-color);
   }
-  .bench-arrow {
+
+  .register-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-inset);
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-mono);
     color: var(--primary);
-    flex-shrink: 0;
+    white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .hero-register:hover .register-cta {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #031217;
+  }
+  .register-arrow {
     transition: transform 150ms ease;
   }
-  .bench-telemetry:hover .bench-arrow { transform: translateX(3px); }
+  .hero-register:hover .register-arrow {
+    transform: translateX(2px);
+  }
 
   .hero-header {
     display: flex;
@@ -640,10 +422,11 @@ const subsystemIndex = [
     flex: 1 1 min(28rem, 100%);
   }
   .home-intro {
+    margin: 0;
     font-size: var(--text-base);
-    line-height: 1.6;
+    line-height: 1.58;
     color: var(--text-color-secondary);
-    max-width: 58ch;
+    max-width: 56ch;
   }
 
   .home-actions {
@@ -702,86 +485,6 @@ const subsystemIndex = [
     overflow: hidden;
   }
 
-  .hero-proof-strip {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem 1rem;
-    padding: 0.5rem 1rem;
-    background: #070d13;
-    border-top: 1px solid var(--hairline);
-  }
-  .proof-photo {
-    width: 4.5rem;
-    height: 3.375rem;
-    border-radius: 2px;
-    overflow: hidden;
-    background: var(--surface-recessed);
-    flex-shrink: 0;
-  }
-  .proof-photo img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .proof-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem 0.875rem;
-    min-width: 0;
-  }
-  .proof-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    color: var(--text-color);
-    white-space: nowrap;
-  }
-  .proof-specs {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.45rem;
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    line-height: 1.45;
-    color: var(--text-color-secondary);
-  }
-  .proof-dot {
-    color: rgb(255 255 255 / 0.22);
-  }
-  .proof-jump {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 2.25rem;
-    padding: 0.25rem 0.65rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: var(--surface-inset);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-mono);
-    color: var(--primary);
-    text-decoration: none;
-    white-space: nowrap;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-  .proof-jump:hover {
-    text-decoration: none;
-    border-color: var(--hairline-accent);
-    background: color-mix(in srgb, var(--primary) 10%, var(--surface-inset));
-  }
-
   /* SWISS ARCHITECTURAL SECTION RULE BAR */
   .section-rule-bar {
     display: flex;
@@ -816,269 +519,21 @@ const subsystemIndex = [
   .section-link.is-muted:hover { color: var(--primary); }
   .section-link-sep { color: rgb(255 255 255 / 0.22); }
 
-  /* 01 / LINEAGE: CHAMFERED HARDWARE SPECIMEN PLATES */
-  .generations-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.5rem;
+  /* 02 / AINEKIO OS & ARCHITECTURE: UNIFIED SECTION LEAD + GUIDE DIRECTORY */
+  .section-lead {
+    margin-bottom: 1.75rem;
   }
-  .gen-plate {
-    padding: 1px;
-    clip-path: var(--chamfer-sm-outer);
-    background: var(--chamfer-border-subtle);
-    transition: background 180ms ease;
-    min-width: 0;
+  .section-lead .section-heading {
+    margin: 0 0 0.625rem;
   }
-  .gen-plate:hover {
-    background: var(--chamfer-border);
-  }
-  .gen-plate-surface {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    clip-path: var(--chamfer-sm-inner);
-    background: var(--surface-panel);
-    box-shadow: var(--rim-top);
-    overflow: hidden;
-  }
-  .gen-thumb {
-    position: relative;
-    display: block;
-    background: var(--surface-recessed);
-    border-bottom: 1px solid var(--hairline);
-    overflow: hidden;
-  }
-  .gen-thumb img.gen-main-img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    transition: transform 260ms ease;
-  }
-  .gen-plate:hover .gen-thumb img.gen-main-img { transform: scale(1.025); }
-  .gen-plate-stamp {
-    position: absolute;
-    left: 0.75rem;
-    bottom: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.25rem 0.55rem;
-    background: rgb(7 11 16 / 0.86);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    border-radius: 2px;
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    color: var(--text-color);
-  }
-  .lineage-key {
-    width: 0.4375rem;
-    height: 0.4375rem;
-    flex-shrink: 0;
-  }
-  .lineage-key.is-v1 { background: var(--lineage-v1); }
-  .lineage-key.is-v2 { background: var(--lineage-v2); }
-  .lineage-key.is-v3 { background: var(--lineage-v3); }
-
-  .gen-body {
-    padding: 1.375rem 1.5rem 1.5rem;
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    min-width: 0;
-  }
-  .gen-body h3 {
-    font-size: var(--text-lg);
-    letter-spacing: -0.02em;
-  }
-  .gen-card-link {
-    color: var(--text-color);
-    text-decoration: none;
-  }
-  .gen-card-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-  }
-  .gen-card-link:hover {
-    color: var(--primary);
-    text-decoration: none;
-  }
-  .gen-card-link:focus-visible {
-    outline: none;
-  }
-  .gen-plate:has(.gen-card-link:focus-visible) {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
-  .gen-body p {
-    margin: 0.625rem 0 1.25rem;
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    color: var(--text-color-secondary);
-    flex-grow: 1;
-  }
-  .gen-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    align-self: flex-start;
-    color: var(--primary);
-  }
-  .gen-link span:last-child { transition: transform 150ms ease; }
-  .gen-plate:hover .gen-link span:last-child { transform: translateX(3px); }
-
-  /* 02 / THE PERSISTENT MIND (AINEKIO OS) */
-  .mind-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.75rem 2.5rem;
-    margin-bottom: 2rem;
-  }
-  .mind-header .section-heading {
+  .section-subtitle {
     margin: 0;
-  }
-  .mind-intro {
-    margin: 0;
-    max-width: 48ch;
+    max-width: 66ch;
     font-size: var(--text-base);
     line-height: 1.58;
     color: var(--text-color-secondary);
   }
 
-  .mind-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 2rem 3rem;
-    align-items: center;
-  }
-
-  .mind-plate {
-    padding: 1px;
-    clip-path: var(--chamfer-sm-outer);
-    background: var(--chamfer-border-subtle);
-    transition: background 180ms ease;
-    min-width: 0;
-  }
-  .mind-plate:hover {
-    background: var(--chamfer-border);
-  }
-  .mind-plate-surface {
-    clip-path: var(--chamfer-sm-inner);
-    background: var(--surface-panel);
-    box-shadow: var(--rim-top);
-    overflow: hidden;
-  }
-  .mind-thumb {
-    position: relative;
-    display: block;
-    background: var(--surface-recessed);
-    overflow: hidden;
-  }
-  .mind-thumb img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    object-position: top center;
-    transition: transform 260ms ease;
-  }
-  .mind-plate:hover .mind-thumb img {
-    transform: scale(1.02);
-  }
-  .mind-plate-stamp {
-    position: absolute;
-    left: 0.75rem;
-    bottom: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.55rem;
-    background: rgb(7 11 16 / 0.88);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    border-radius: 2px;
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    color: var(--text-color);
-  }
-
-  .mind-chapters {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--hairline);
-    min-width: 0;
-  }
-  .mind-chapter-row {
-    border-bottom: 1px solid var(--hairline);
-    min-width: 0;
-  }
-  .mind-chapter-link {
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 0.875rem;
-    padding: 1.125rem 0.375rem;
-    color: inherit;
-    text-decoration: none;
-    transition: background-color 140ms ease;
-  }
-  .mind-chapter-link:hover {
-    text-decoration: none;
-    background: rgb(255 255 255 / 0.03);
-  }
-  .mind-chapter-num {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-mono);
-    color: var(--text-color-muted);
-    padding-top: 0.18rem;
-  }
-  .mind-chapter-copy { min-width: 0; }
-  .mind-chapter-copy h3 {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.015em;
-    color: var(--text-color);
-    transition: color 140ms ease;
-  }
-  .mind-chapter-link:hover .mind-chapter-copy h3 {
-    color: var(--primary);
-  }
-  .mind-chapter-copy p {
-    margin: 0.35rem 0 0;
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    color: var(--text-color-secondary);
-  }
-  .mind-chapter-arrow {
-    color: var(--text-color-muted);
-    font-size: var(--text-base);
-    padding-top: 0.08rem;
-    transition: color 140ms ease, transform 140ms ease;
-  }
-  .mind-chapter-link:hover .mind-chapter-arrow {
-    color: var(--primary);
-    transform: translateX(4px);
-  }
-
-  /* 03 / ARCHITECTURE: SUBSYSTEM REFERENCE DIRECTORY */
   .arch-index {
     list-style: none;
     padding: 0;
@@ -1094,10 +549,10 @@ const subsystemIndex = [
   }
   .arch-link {
     display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 1rem;
-    padding: 1.15rem 0.5rem 1.15rem 0.25rem;
+    padding: 1.125rem 0.375rem;
     color: inherit;
     text-decoration: none;
     transition: background-color 150ms ease;
@@ -1105,15 +560,6 @@ const subsystemIndex = [
   .arch-link:hover {
     text-decoration: none;
     background: rgb(255 255 255 / 0.035);
-  }
-  .arch-num {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-mono);
-    color: var(--text-color-muted);
-    padding-top: 0.15rem;
   }
   .arch-copy { min-width: 0; }
   .arch-title-line {
@@ -1123,6 +569,7 @@ const subsystemIndex = [
     gap: 0.5rem 0.75rem;
   }
   .arch-title-line h3 {
+    margin: 0;
     font-size: var(--text-lg);
     color: var(--text-color);
     transition: color 150ms ease;
@@ -1135,7 +582,7 @@ const subsystemIndex = [
     color: var(--text-color-muted);
   }
   .arch-copy p {
-    margin-top: 0.35rem;
+    margin: 0.35rem 0 0;
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--text-color-secondary);
@@ -1151,63 +598,7 @@ const subsystemIndex = [
     transform: translateX(4px);
   }
 
-  /* 04 / IN ACTION: 3-CARD NATIVE HARDWARE MOTION + VOICE ROLEPLAY GRID */
-  .action-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
-    align-items: stretch;
-  }
-  .action-card {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background: var(--surface-panel);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    min-width: 0;
-  }
-  .action-video-wrap {
-    background: var(--surface-recessed);
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-  }
-  .action-video {
-    display: block;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    background: #000;
-  }
-  .action-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.75rem 0.875rem 0.875rem;
-  }
-  .action-badge {
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--text-color-muted);
-  }
-  .action-title {
-    font-size: var(--text-sm);
-    line-height: 1.4;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-  .action-youtube-item {
-    min-width: 0;
-    height: 100%;
-  }
-
-  /* 05 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
+  /* 03 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
   .journal-list {
     list-style: none;
     padding: 0;
@@ -1292,9 +683,6 @@ const subsystemIndex = [
   section[id] { scroll-margin-top: 5.25rem; }
 
   @media (max-width: 980px) {
-    .generations-grid { grid-template-columns: 1fr; }
-    .action-grid { grid-template-columns: 1fr; }
-    .mind-grid { grid-template-columns: 1fr; }
     .arch-index { grid-template-columns: 1fr; }
     .journal-row {
       grid-template-columns: 10rem minmax(0, 1fr);
@@ -1308,35 +696,32 @@ const subsystemIndex = [
     }
   }
 
-  @media (min-width: 600px) and (max-width: 980px) {
-    .gen-plate-surface {
-      display: grid;
-      grid-template-columns: 15.5rem minmax(0, 1fr);
-      align-items: stretch;
+  @media (max-width: 767px) {
+    .hero-register {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.45rem 0.625rem;
+      padding: 0.5rem 0.625rem;
     }
-    .gen-thumb {
-      border-bottom: 0;
-      border-right: 1px solid var(--hairline);
+    .register-thumb {
+      display: none;
+    }
+    .register-cta {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .register-title {
+      grid-column: 1 / -1;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
   }
 
   @media (max-width: 767px), (pointer: coarse) {
     .home-primary-link,
     .home-secondary-link,
-    .proof-jump,
-    .bench-telemetry {
-      min-height: 44px;
-    }
-  }
-
-  @media (max-width: 680px) {
-    .hero-proof-strip {
-      grid-template-columns: auto minmax(0, 1fr);
-      padding: 0.625rem 0.75rem;
-    }
-    .proof-jump {
-      grid-column: 1 / -1;
-      justify-content: center;
+    .hero-register {
       min-height: 44px;
     }
   }
@@ -1346,14 +731,6 @@ const subsystemIndex = [
     .home-hero {
       gap: 1rem;
       padding-top: 0;
-    }
-    .hero-register {
-      gap: 0.375rem;
-      padding-bottom: 0.5rem;
-    }
-    .register-tag {
-      line-height: 1.35;
-      letter-spacing: 0.08em;
     }
     .hero-header {
       gap: 1rem;

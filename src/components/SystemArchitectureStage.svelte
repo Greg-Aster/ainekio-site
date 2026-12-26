@@ -29,10 +29,8 @@ interface LoopStep {
 
 interface ScenarioSpec {
   id: ScenarioId
-  code: string
   label: string
-  trigger: string
-  constraint: string
+  summary: string
   href: string
   linkLabel: string
   steps: readonly LoopStep[]
@@ -64,11 +62,9 @@ const SKIN_TAB_LABELS: Record<RobotFaceStyleId, string> = {
 const SCENARIOS: readonly ScenarioSpec[] = [
   {
     id: 'voice-walk',
-    code: '01',
     label: 'Voice → Walk',
-    trigger: 'You say “Come over here” across the room',
-    constraint:
-      'The home PC plans what to do; the robot handles its own balance and walking.',
+    summary:
+      'You say “Come over here” across the room — the home PC plans while the robot handles its own 50 Hz balance.',
     href: '/posts/voice-loop/',
     linkLabel: 'voice & wake-word guide',
     steps: [
@@ -104,11 +100,9 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   },
   {
     id: 'jam-reflex',
-    code: '02',
     label: 'Snagged Leg',
-    trigger: 'A front leg catches on carpet or binds against an obstacle',
-    constraint:
-      'The posture controller frees minor snags; onboard safety cuts locked motors immediately.',
+    summary:
+      'A front leg catches on carpet — posture reflexes free minor snags while onboard safety cuts locked motors.',
     href: '/posts/jam-protection-and-thermal-safety/',
     linkLabel: 'jam protection & motor safety',
     steps: [
@@ -144,11 +138,9 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   },
   {
     id: 'room-greet',
-    code: '03',
     label: 'Room Greeting',
-    trigger: 'Someone walks in front of the camera',
-    constraint:
-      "Camera vision runs on the home PC so the robot's motors never stutter.",
+    summary:
+      'Someone walks into view — camera vision runs on the home GPU so onboard motor control never stutters.',
     href: '/posts/vision-loop/',
     linkLabel: 'vision, face & voice guide',
     steps: [
@@ -184,11 +176,9 @@ const SCENARIOS: readonly ScenarioSpec[] = [
   },
   {
     id: 'nightly-memory',
-    code: '04',
     label: 'Overnight Rest',
-    trigger: 'The room goes quiet at night',
-    constraint:
-      "What actually happened in the room stays separate from the AI's own notes.",
+    summary:
+      'The room goes quiet — the robot powers down its servos while Ainekio OS consolidates memory and trains overnight.',
     href: '/posts/bounded-autonomy/',
     linkLabel: 'autonomy & sleep-cycle guide',
     steps: [
@@ -366,8 +356,6 @@ $: visibleFaces =
   activeCategory === 'all'
     ? ROBOT_FACE_CATALOG
     : ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === activeCategory)
-$: themeReadout =
-  hueDeg < 0 ? 'Auto' : `${hueDeg}° ${tintAll ? 'Mono' : 'Identity'}`
 
 function nowElapsed(): number {
   return typeof performance !== 'undefined'
@@ -504,11 +492,11 @@ onDestroy(() => {
 })
 </script>
 
-<div class="arch-stage" bind:this={rootEl}>
-  <!-- LEFT: STEP-BY-STEP BEHAVIOR WALKTHROUGH -->
+<div id="architecture" class="arch-stage" bind:this={rootEl}>
+  <!-- LEFT: LIVE MIND <-> BODY SCENARIO WALKTHROUGH -->
   <div class="loop-pane">
     <div class="pane-header">
-      <span class="pane-tag">STEP-BY-STEP WALKTHROUGH</span>
+      <span class="pane-tag">MIND ↔ BODY LOOP</span>
       <button type="button" class="step-next-btn" on:click={advanceStep}>
         Next step →
       </button>
@@ -524,16 +512,12 @@ onDestroy(() => {
           class:is-active={activeScenarioId === sc.id}
           on:click={() => selectScenario(sc.id)}
         >
-          <span class="sc-code">{sc.code}</span>
           <span>{sc.label}</span>
         </button>
       {/each}
     </div>
 
-    <div class="scenario-meta">
-      <p class="scenario-trigger"><strong>When:</strong> {currentScenario.trigger}</p>
-      <p class="scenario-constraint">{currentScenario.constraint}</p>
-    </div>
+    <p class="scenario-summary">{currentScenario.summary}</p>
 
     <ol class="loop-steps">
       {#each currentScenario.steps as step, idx (step.title)}
@@ -545,13 +529,12 @@ onDestroy(() => {
             aria-current={activeStepIdx === idx ? 'step' : undefined}
             on:click={() => selectStep(idx)}
           >
-            <span class="step-idx">0{idx + 1}</span>
+            <span class="step-idx">{idx + 1}</span>
             <span class="step-body">
               <span class="step-top">
+                <span class="step-title">{step.title}</span>
                 <span class="step-layer">{step.layer}</span>
-                <span class="step-face-tag">Face: {formatFaceLabel(step.face)}</span>
               </span>
-              <span class="step-title">{step.title}</span>
               <span class="step-detail">{step.detail}</span>
             </span>
           </button>
@@ -569,8 +552,8 @@ onDestroy(() => {
   <!-- RIGHT: BIT-EXACT 5-SKIN C-FIRMWARE WASM FACE PREVIEW -->
   <div class="visor-pane">
     <div class="pane-header">
-      <span class="pane-tag">5-SKIN FACE ENGINE · {ROBOT_FACE_CATALOG.length} EXPRESSIONS</span>
-      <span class="pane-spec">{currentStyle.spec}</span>
+      <span class="pane-tag">LIVE PROCEDURAL FACE · 5 SKINS</span>
+      <span class="pane-active-face" aria-live="polite">{formatFaceLabel(currentRecipe.name)}</span>
     </div>
 
     <div class="visor-bezel">
@@ -584,14 +567,6 @@ onDestroy(() => {
           aria-label={`Live ${currentStyle.label} face skin showing ${formatFaceLabel(currentRecipe.name)} expression`}
         ></canvas>
       </div>
-    </div>
-
-    <div class="recipe-telemetry" aria-live="polite">
-      <span><strong>Expression</strong> {formatFaceLabel(currentRecipe.name)}</span>
-      <span class="telemetry-sep" aria-hidden="true">·</span>
-      <span><strong>Skin</strong> {currentStyle.label}</span>
-      <span class="telemetry-sep" aria-hidden="true">·</span>
-      <span><strong>Theme</strong> {themeReadout}</span>
     </div>
 
     <div class="skin-row" role="group" aria-label="Choose procedural face skin">
@@ -750,14 +725,23 @@ onDestroy(() => {
     margin-bottom: 0.875rem;
     border-bottom: 1px solid var(--hairline);
   }
-  .pane-tag,
-  .pane-spec {
+  .pane-tag {
     font-family: var(--font-mono-tech);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-xs-mono);
     font-weight: 600;
     letter-spacing: var(--tracking-eyebrow);
     color: var(--text-color-muted);
+  }
+  .pane-active-face {
+    padding: 0.2rem 0.55rem;
+    border-radius: 2px;
+    background: var(--surface-inset);
+    border: 1px solid var(--hairline);
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    color: var(--primary);
   }
   .step-next-btn {
     padding: 0.25rem 0.6rem;
@@ -810,30 +794,12 @@ onDestroy(() => {
     color: var(--primary);
     font-weight: 600;
   }
-  .sc-code {
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    opacity: 0.75;
-  }
 
-  .scenario-meta {
-    margin-bottom: 0.875rem;
-    padding: 0.625rem 0.75rem;
-    background: rgb(14 22 31 / 0.55);
-    border-left: 2px solid var(--primary);
-  }
-  .scenario-trigger {
-    margin: 0;
+  .scenario-summary {
+    margin: 0 0 0.75rem;
     font-size: var(--text-sm);
-    color: var(--text-color);
-    line-height: 1.4;
-  }
-  .scenario-constraint {
-    margin: 0.2rem 0 0;
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    color: var(--text-color-muted);
-    line-height: 1.45;
+    line-height: 1.48;
+    color: var(--text-color-secondary);
   }
 
   /* 4-STEP REAL EXECUTION CHAIN */
@@ -842,22 +808,22 @@ onDestroy(() => {
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.45rem;
+    gap: 0.4rem;
     flex-grow: 1;
   }
   .loop-step {
     position: relative;
     display: grid;
-    grid-template-columns: 1.85rem minmax(0, 1fr);
-    gap: 0.65rem;
+    grid-template-columns: 1.4rem minmax(0, 1fr);
+    gap: 0.55rem;
     width: 100%;
-    padding: 0.65rem 0.75rem;
+    padding: 0.55rem 0.7rem;
     text-align: left;
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(12 19 27 / 0.45);
     color: inherit;
-    opacity: 0.72;
+    opacity: 0.74;
     cursor: pointer;
     transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
   }
@@ -878,18 +844,18 @@ onDestroy(() => {
     font-size: var(--text-xs-mono);
     font-weight: 600;
     color: var(--text-color-muted);
-    padding-top: 0.1rem;
+    padding-top: 0.08rem;
   }
   .loop-step.is-active .step-idx { color: var(--primary); }
   .step-body {
     display: grid;
-    gap: 0.18rem;
+    gap: 0.16rem;
     min-width: 0;
   }
   .step-top {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 0.25rem 0.75rem;
   }
@@ -901,11 +867,6 @@ onDestroy(() => {
     color: var(--text-color-muted);
   }
   .loop-step.is-active .step-layer { color: var(--signal-live); }
-  .step-face-tag {
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    color: var(--text-color-muted);
-  }
   .step-title {
     font-size: var(--text-sm);
     font-weight: 600;
@@ -914,7 +875,7 @@ onDestroy(() => {
   }
   .step-detail {
     font-size: var(--text-sm);
-    line-height: 1.45;
+    line-height: 1.42;
     color: var(--text-color-secondary);
   }
 
@@ -939,8 +900,9 @@ onDestroy(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 13.5rem;
-    margin-bottom: 0.75rem;
+    flex-grow: 1;
+    min-height: 13.25rem;
+    margin-bottom: 0.875rem;
   }
   .visor-screen-wrap {
     width: 100%;
@@ -958,29 +920,6 @@ onDestroy(() => {
     background: #000;
   }
   .visor-canvas.is-pixelated { image-rendering: pixelated; }
-
-  .recipe-telemetry {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.55rem;
-    padding: 0.125rem 0;
-    margin-bottom: 0.75rem;
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    color: var(--text-color-secondary);
-  }
-  .recipe-telemetry strong {
-    color: var(--text-color-muted);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-mono);
-    margin-right: 0.2rem;
-  }
-  .telemetry-sep {
-    color: rgb(255 255 255 / 0.22);
-  }
 
   .skin-row {
     display: grid;

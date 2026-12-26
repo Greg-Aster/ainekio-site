@@ -11,11 +11,9 @@ import { url } from '../utils/url-utils'
 interface Props {
   id: string
   article?: boolean
-  badge?: string
-  displayTitle?: string
 }
 
-const { id, article = false, badge, displayTitle } = Astro.props
+const { id, article = false } = Astro.props
 const video = galleryItems.find(item => item.id === id)
 if (!video?.poster || (!video.youtubeId && !video.src)) {
   throw new Error(`Gallery video missing: ${id}`)
@@ -68,16 +66,7 @@ const jsonLd =
         <img src={poster} alt="" width="960" height="540" loading="lazy" decoding="async" />
         <span class="play-icon" aria-hidden="true"></span>
       </span>
-      {!article && (
-        badge ? (
-          <span class="video-meta">
-            <span class="video-badge">{badge}</span>
-            <span class="video-title">{displayTitle || title}</span>
-          </span>
-        ) : (
-          <span class="video-title">{displayTitle || title}</span>
-        )
-      )}
+      {!article && <span class="video-title">{title}</span>}
     </a>
     {article && <figcaption><slot /></figcaption>}
   </figure>
@@ -223,28 +212,11 @@ const jsonLd =
     background: var(--primary);
     color: #101820;
   }
-  .video-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.75rem 0.875rem 0.875rem;
-  }
-  .video-badge {
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--text-color-muted);
-  }
   .video-title {
     padding: 0.75rem;
     font-size: var(--text-sm);
     line-height: 1.4;
     font-weight: 600;
-  }
-  .video-meta .video-title {
-    padding: 0;
   }
   .article-video {
     height: auto;

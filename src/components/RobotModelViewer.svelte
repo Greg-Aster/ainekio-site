@@ -3736,7 +3736,7 @@ onDestroy(() => {
 
   .robot-viewer.is-hero-embed .rv-stage,
   .robot-viewer.is-hero-embed .rv-motion-drawer {
-    height: clamp(352px, 43vh, 465px);
+    height: clamp(395px, 49vh, 485px);
   }
 
   .robot-viewer.is-compact .rv-stage {

@@ -1,0 +1,1532 @@
+---
+import {
+  buildYouTubeEmbedUrl,
+  youtubeEmbedAllow,
+  youtubeEmbedReferrerPolicy,
+} from '@/utils/youtube-embed'
+import { galleryItems } from '../lib/video-catalog'
+import { url } from '../utils/url-utils'
+
+interface SlideSpec {
+  galleryId: string
+  shortLabel: string
+}
+
+interface GenerationDeck {
+  id: 'v1' | 'v2' | 'v3'
+  shortTab: string
+  stamp: string
+  title: string
+  description: string
+  href: string
+  linkLabel: string
+  slides: SlideSpec[]
+}
+
+interface ResolvedSlide {
+  id: string
+  shortLabel: string
+  title: string
+  caption: string
+  isVideo: boolean
+  videoKind?: 'mp4' | 'youtube'
+  thumbSrc: string
+  thumbSrcset?: string
+  fullSrc: string
+  videoSrc?: string
+  embedUrl?: string
+}
+
+const generationDecks: GenerationDeck[] = [
+  {
+    id: 'v1',
+    shortTab: 'Ainekio V1',
+    stamp: 'V1 · ~380 G · 8-SERVO',
+    title: 'Ainekio V1',
+    description:
+      'Sub-$100 eight-servo prototype built to test compact 3D-printed legs, OLED expressions, and early floor walking.',
+    href: '/posts/ainekio-v1/',
+    linkLabel: 'Explore V1',
+    slides: [
+      { galleryId: 'ainekio-v1-physical', shortLabel: 'Physical V1 on carpet' },
+      { galleryId: 'floor-test', shortLabel: 'Video · Floor & voice test' },
+      {
+        galleryId: 'ainekio-v1-physical-wave',
+        shortLabel: 'Front-leg greeting wave',
+      },
+      {
+        galleryId: 'ainekio-v1-physical-dance',
+        shortLabel: 'Wide-stance motion clip',
+      },
+      {
+        galleryId: 'v1-clockspring-open-deck',
+        shortLabel: 'Open-deck clock-spring CAD',
+      },
+    ],
+  },
+  {
+    id: 'v2',
+    shortTab: 'V2 "Kanzagroth"',
+    stamp: 'V2 · 650 G · ACTIVE BUILD',
+    title: 'Ainekio V2 "Kanzagroth"',
+    description:
+      'Active 12-servo floor walker with closed-loop motor feedback, onboard camera, duplex voice, and a 5-skin visor.',
+    href: '/posts/ainekio-v2/',
+    linkLabel: 'Explore V2',
+    slides: [
+      {
+        galleryId: 'v2-kanzagroth-carpet-three-quarter',
+        shortLabel: 'Physical V2 on carpet',
+      },
+      {
+        galleryId: 'ainekio-v2-neural-walk-first-run',
+        shortLabel: 'Video · First neural walk',
+      },
+      {
+        galleryId: 'v2-jam-protection-test',
+        shortLabel: 'Video · Servo jam reflex',
+      },
+      {
+        galleryId: 'v2-dmv-unscripted-motion-test',
+        shortLabel: 'Video · Unscripted voice & motion',
+      },
+      {
+        galleryId: 'v2-kanzagroth-curious-floor-front',
+        shortLabel: 'Front stance & live visor',
+      },
+    ],
+  },
+  {
+    id: 'v3',
+    shortTab: 'V3 "Killdozer"',
+    stamp: 'V3 · ~3 KG · SIM & CAD',
+    title: 'Ainekio V3 "Killdozer"',
+    description:
+      'Heavy-duty 12-servo quadruped designed for an onboard Linux SBC and dual cameras—live in simulator while parts print.',
+    href: '/posts/ainekio-v3-preview/',
+    linkLabel: 'Explore V3',
+    slides: [
+      { galleryId: 'v3-armored-three-quarter', shortLabel: 'Armored V3 CAD' },
+      {
+        galleryId: 'v3-gaits-and-motions-2x-standard',
+        shortLabel: 'Video · Gait transfer study',
+      },
+      {
+        galleryId: 'simulator-ruined-city-rescue',
+        shortLabel: '3D Simulator · Proving ground',
+      },
+      {
+        galleryId: 'v3-armored-interior-cutaway',
+        shortLabel: 'Internal SBC & battery cutaway',
+      },
+      {
+        galleryId: 'simulator-mars-jezero-perseverance',
+        shortLabel: '3D Simulator · Mars Jezero Crater',
+      },
+    ],
+  },
+]
+
+function resolveSlide(spec: SlideSpec): ResolvedSlide {
+  const item = galleryItems.find(entry => entry.id === spec.galleryId)
+  if (!item) {
+    throw new Error(
+      `Missing gallery item for generation showcase: ${spec.galleryId}`,
+    )
+  }
+
+  if (item.src || item.youtubeId) {
+    if (!item.poster) {
+      throw new Error(
+        `Missing video poster for generation showcase: ${spec.galleryId}`,
+      )
+    }
+    const posterUrl = url(item.poster)
+    return {
+      id: item.id,
+      shortLabel: spec.shortLabel,
+      title: item.title,
+      caption: item.caption,
+      isVideo: true,
+      videoKind: item.youtubeId ? 'youtube' : 'mp4',
+      thumbSrc: posterUrl,
+      fullSrc: posterUrl,
+      videoSrc: item.src ? url(item.src) : undefined,
+      embedUrl: item.youtubeId
+        ? buildYouTubeEmbedUrl(item.youtubeId, {
+            host: 'nocookie',
+            autoplay: true,
+            rel: 0,
+            playsInline: true,
+            enableJsApi: false,
+          })
+        : undefined,
+    }
+  }
+
+  const variants = item.variants ?? []
+  const midVariant = variants[1] ?? variants[0]
+  const largeVariant = variants.at(-1) ?? midVariant
+  if (!midVariant || !largeVariant) {
+    throw new Error(
+      `Missing image variants for generation showcase: ${spec.galleryId}`,
+    )
+  }
+
+  return {
+    id: item.id,
+    shortLabel: spec.shortLabel,
+    title: item.title,
+    caption: item.caption,
+    isVideo: false,
+    thumbSrc: url(midVariant.src),
+    thumbSrcset: variants.map(v => `${url(v.src)} ${v.width}w`).join(', '),
+    fullSrc: url(largeVariant.src),
+  }
+}
+
+const decks = generationDecks.map(deck => {
+  const resolvedSlides = deck.slides.map(resolveSlide)
+  const videoCount = resolvedSlides.filter(s => s.isVideo).length
+  const photoCount = resolvedSlides.length - videoCount
+  return {
+    ...deck,
+    hrefUrl: url(deck.href),
+    mediaSummary: `${photoCount} photos · ${videoCount} ${videoCount === 1 ? 'video' : 'videos'}`,
+    resolvedSlides,
+  }
+})
+
+const lightboxPayload = decks.map(deck => ({
+  id: deck.id,
+  shortTab: deck.shortTab,
+  title: deck.title,
+  href: deck.hrefUrl,
+  linkLabel: `${deck.linkLabel} guide →`,
+  slides: deck.resolvedSlides,
+}))
+---
+
+<robot-generations-showcase
+  class="gen-showcase"
+  data-decks={JSON.stringify(lightboxPayload)}
+  data-yt-allow={youtubeEmbedAllow}
+  data-yt-referrer={youtubeEmbedReferrerPolicy}
+>
+  <div class="generations-grid">
+    {decks.map((gen, deckIdx) => (
+      <article
+        class:list={['gen-plate', `is-${gen.id}`]}
+        data-gen-card
+        data-deck-index={deckIdx}
+      >
+        <div class="gen-plate-surface">
+          <div class="gen-slideshow" data-slideshow>
+            <button
+              type="button"
+              class="gen-stage-trigger"
+              data-open-modal
+              aria-label={`Open ${gen.title} media viewer (${gen.mediaSummary})`}
+            >
+              <span class="gen-slides-stack">
+                {gen.resolvedSlides.map((slide, slideIdx) => (
+                  <span
+                    class:list={['gen-slide', { 'is-active': slideIdx === 0 }]}
+                    data-slide-index={slideIdx}
+                    data-is-video={slide.isVideo ? 'true' : 'false'}
+                    aria-hidden={slideIdx === 0 ? 'false' : 'true'}
+                  >
+                    <img
+                      class="gen-main-img"
+                      src={slide.thumbSrc}
+                      srcset={slide.thumbSrcset}
+                      sizes={slide.thumbSrcset ? '(max-width: 980px) 100vw, 460px' : undefined}
+                      alt={slideIdx === 0 ? slide.title : ''}
+                      loading={slideIdx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                    {slide.isVideo && (
+                      <span class="gen-play-badge" aria-hidden="true">
+                        <span class="gen-play-triangle"></span>
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </span>
+
+              <span class="gen-stage-top">
+                <span class="gen-plate-stamp">
+                  <span class:list={['lineage-key', `is-${gen.id}`]} aria-hidden="true"></span>
+                  {gen.stamp}
+                </span>
+                <span class="gen-expand-pill" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 3 21 3 21 9" />
+                    <polyline points="9 21 3 21 3 15" />
+                    <line x1="21" y1="3" x2="14" y2="10" />
+                    <line x1="3" y1="21" x2="10" y2="14" />
+                  </svg>
+                </span>
+              </span>
+
+              <span class="gen-stage-scrim" aria-hidden="true"></span>
+              <span class="gen-slide-caption" data-active-label>
+                {gen.resolvedSlides[0].shortLabel}
+              </span>
+            </button>
+
+            <div class="gen-dots" role="group" aria-label={`${gen.title} slides`}>
+              {gen.resolvedSlides.map((slide, slideIdx) => (
+                <button
+                  type="button"
+                  class:list={['gen-dot-btn', { 'is-active': slideIdx === 0, 'is-video': slide.isVideo }]}
+                  data-dot-index={slideIdx}
+                  aria-label={`Show slide ${slideIdx + 1}: ${slide.shortLabel}`}
+                  aria-pressed={slideIdx === 0 ? 'true' : 'false'}
+                >
+                  <span class="gen-dot-pip"></span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="gen-body">
+            <h3>
+              <a class="gen-title-link" href={gen.hrefUrl}>{gen.title}</a>
+            </h3>
+            <p>{gen.description}</p>
+            <div class="gen-footer-actions">
+              <a class="gen-link" href={gen.hrefUrl}>
+                <span>{gen.linkLabel}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <button
+                type="button"
+                class="gen-media-count-btn"
+                data-open-modal
+                aria-label={`Expand ${gen.title} photos and videos`}
+              >
+                <span>{gen.mediaSummary}</span>
+                <span aria-hidden="true">⤢</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <dialog class="gen-lightbox" aria-label="Robot hardware and simulator media viewer">
+    <div class="lb-shell">
+      <header class="lb-header">
+        <div class="lb-tabs" role="tablist" aria-label="Robot generation">
+          {decks.map((gen, deckIdx) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['lb-tab', { 'is-active': deckIdx === 0 }]}
+              data-lb-deck={deckIdx}
+              aria-selected={deckIdx === 0 ? 'true' : 'false'}
+            >
+              <span class:list={['lineage-key', `is-${gen.id}`]} aria-hidden="true"></span>
+              <span>{gen.shortTab}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="lb-header-right">
+          <span class="lb-counter" data-lb-counter>1 / 5</span>
+          <button type="button" class="lb-close" data-lb-close aria-label="Close media viewer">
+            <span>Close</span>
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="lb-stage-wrap">
+        <button
+          type="button"
+          class="lb-nav lb-prev"
+          data-lb-dir="-1"
+          aria-label="Previous slide"
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+
+        <div class="lb-stage" data-lb-stage></div>
+
+        <button
+          type="button"
+          class="lb-nav lb-next"
+          data-lb-dir="1"
+          aria-label="Next slide"
+        >
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <footer class="lb-footer">
+        <div class="lb-caption-row">
+          <div class="lb-caption-copy">
+            <h4 class="lb-slide-title" data-lb-title></h4>
+            <p class="lb-slide-desc" data-lb-caption></p>
+          </div>
+          <a class="lb-guide-link" data-lb-guide href={decks[0].hrefUrl}>
+            {decks[0].linkLabel} guide →
+          </a>
+        </div>
+
+        <div class="lb-filmstrip" data-lb-filmstrip role="group" aria-label="Slides in current generation"></div>
+      </footer>
+    </div>
+  </dialog>
+</robot-generations-showcase>
+
+<script>
+  interface SlideData {
+    id: string
+    shortLabel: string
+    title: string
+    caption: string
+    isVideo: boolean
+    videoKind?: 'mp4' | 'youtube'
+    thumbSrc: string
+    thumbSrcset?: string
+    fullSrc: string
+    videoSrc?: string
+    embedUrl?: string
+  }
+
+  interface DeckData {
+    id: string
+    shortTab: string
+    title: string
+    href: string
+    linkLabel: string
+    slides: SlideData[]
+  }
+
+  const AUTO_ADVANCE_MS = 4600
+  const STAGGER_MS = 1400
+
+  class RobotGenerationsShowcaseElement extends HTMLElement {
+    private decks: DeckData[] = []
+    private cardIndices: number[] = []
+    private cardHovered: boolean[] = []
+    private timers: Array<number | undefined> = []
+    private startTimeouts: Array<number | undefined> = []
+    private inViewport = true
+    private modalOpen = false
+    private activeDeckIdx = 0
+    private activeSlideIdx = 0
+    private abortCtrl?: AbortController
+    private io?: IntersectionObserver
+    private swipeStartX: number | null = null
+
+    connectedCallback() {
+      this.abortCtrl?.abort()
+      this.abortCtrl = new AbortController()
+      const { signal } = this.abortCtrl
+
+      try {
+        this.decks = JSON.parse(this.dataset.decks || '[]')
+      } catch {
+        this.decks = []
+      }
+      if (this.decks.length === 0) return
+
+      const cards = [...this.querySelectorAll<HTMLElement>('[data-gen-card]')]
+      this.cardIndices = cards.map(() => 0)
+      this.cardHovered = cards.map(() => false)
+
+      cards.forEach((card, deckIdx) => {
+        card.addEventListener(
+          'mouseenter',
+          () => {
+            this.cardHovered[deckIdx] = true
+          },
+          { signal },
+        )
+        card.addEventListener(
+          'mouseleave',
+          () => {
+            this.cardHovered[deckIdx] = false
+          },
+          { signal },
+        )
+        card.addEventListener(
+          'focusin',
+          () => {
+            this.cardHovered[deckIdx] = true
+          },
+          { signal },
+        )
+        card.addEventListener(
+          'focusout',
+          e => {
+            if (!card.contains(e.relatedTarget as Node | null)) {
+              this.cardHovered[deckIdx] = false
+            }
+          },
+          { signal },
+        )
+
+        card.querySelectorAll<HTMLButtonElement>('[data-dot-index]').forEach(dot => {
+          dot.addEventListener(
+            'click',
+            e => {
+              e.stopPropagation()
+              const idx = Number(dot.dataset.dotIndex || 0)
+              this.setCardSlide(deckIdx, idx)
+              this.restartCardTimer(deckIdx)
+            },
+            { signal },
+          )
+        })
+
+        card.querySelectorAll<HTMLButtonElement>('[data-open-modal]').forEach(btn => {
+          btn.addEventListener(
+            'click',
+            () => {
+              const currentSlide = this.cardIndices[deckIdx] ?? 0
+              this.openLightbox(deckIdx, currentSlide)
+            },
+            { signal },
+          )
+        })
+      })
+
+      const dialog = this.querySelector<HTMLDialogElement>('dialog.gen-lightbox')
+      if (dialog) {
+        dialog.querySelector<HTMLButtonElement>('[data-lb-close]')?.addEventListener(
+          'click',
+          () => dialog.close(),
+          { signal },
+        )
+
+        dialog.addEventListener(
+          'click',
+          e => {
+            if (e.target === dialog) dialog.close()
+          },
+          { signal },
+        )
+
+        dialog.addEventListener(
+          'close',
+          () => {
+            this.teardownLightboxStage()
+            this.modalOpen = false
+            this.setCardSlide(this.activeDeckIdx, this.activeSlideIdx)
+          },
+          { signal },
+        )
+
+        dialog.addEventListener(
+          'keydown',
+          e => {
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault()
+              this.stepLightbox(-1)
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault()
+              this.stepLightbox(1)
+            }
+          },
+          { signal },
+        )
+
+        dialog.querySelectorAll<HTMLButtonElement>('[data-lb-deck]').forEach(tab => {
+          tab.addEventListener(
+            'click',
+            () => {
+              const nextDeck = Number(tab.dataset.lbDeck || 0)
+              if (nextDeck === this.activeDeckIdx) return
+              this.activeDeckIdx = nextDeck
+              this.activeSlideIdx = this.cardIndices[nextDeck] ?? 0
+              this.renderLightbox(true)
+            },
+            { signal },
+          )
+        })
+
+        dialog.querySelectorAll<HTMLButtonElement>('[data-lb-dir]').forEach(nav => {
+          nav.addEventListener(
+            'click',
+            () => {
+              this.stepLightbox(Number(nav.dataset.lbDir || 1))
+            },
+            { signal },
+          )
+        })
+
+        const stageWrap = dialog.querySelector<HTMLElement>('.lb-stage-wrap')
+        stageWrap?.addEventListener(
+          'pointerdown',
+          e => {
+            if ((e.target as Element).closest('button, video, iframe')) return
+            this.swipeStartX = e.clientX
+          },
+          { signal },
+        )
+        stageWrap?.addEventListener(
+          'pointerup',
+          e => {
+            if (this.swipeStartX === null) return
+            const dx = e.clientX - this.swipeStartX
+            this.swipeStartX = null
+            if (Math.abs(dx) > 42) {
+              this.stepLightbox(dx < 0 ? 1 : -1)
+            }
+          },
+          { signal },
+        )
+      }
+
+      if ('IntersectionObserver' in window) {
+        this.io = new IntersectionObserver(
+          entries => {
+            this.inViewport = entries.some(entry => entry.isIntersecting)
+          },
+          { threshold: 0.1 },
+        )
+        this.io.observe(this)
+      }
+
+      this.startAllTimers()
+
+      document.addEventListener('astro:before-swap', () => this.cleanupModal(), {
+        once: true,
+        signal,
+      })
+      window.addEventListener('pagehide', () => this.cleanupModal(), { signal })
+    }
+
+    disconnectedCallback() {
+      this.cleanupModal()
+      this.stopAllTimers()
+      this.io?.disconnect()
+      this.abortCtrl?.abort()
+    }
+
+    private prefersReducedMotion(): boolean {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    }
+
+    private startAllTimers() {
+      this.stopAllTimers()
+      if (this.prefersReducedMotion()) return
+
+      this.decks.forEach((_, deckIdx) => {
+        const timeoutId = window.setTimeout(() => {
+          this.tickCard(deckIdx)
+          this.timers[deckIdx] = window.setInterval(
+            () => this.tickCard(deckIdx),
+            AUTO_ADVANCE_MS,
+          )
+        }, AUTO_ADVANCE_MS + deckIdx * STAGGER_MS)
+        this.startTimeouts[deckIdx] = timeoutId
+      })
+    }
+
+    private restartCardTimer(deckIdx: number) {
+      if (this.startTimeouts[deckIdx] !== undefined) {
+        window.clearTimeout(this.startTimeouts[deckIdx])
+        this.startTimeouts[deckIdx] = undefined
+      }
+      if (this.timers[deckIdx] !== undefined) {
+        window.clearInterval(this.timers[deckIdx])
+        this.timers[deckIdx] = undefined
+      }
+      if (this.prefersReducedMotion()) return
+      this.timers[deckIdx] = window.setInterval(
+        () => this.tickCard(deckIdx),
+        AUTO_ADVANCE_MS,
+      )
+    }
+
+    private stopAllTimers() {
+      for (const t of this.startTimeouts) {
+        if (t !== undefined) window.clearTimeout(t)
+      }
+      for (const i of this.timers) {
+        if (i !== undefined) window.clearInterval(i)
+      }
+      this.startTimeouts = []
+      this.timers = []
+    }
+
+    private tickCard(deckIdx: number) {
+      if (
+        this.modalOpen ||
+        !this.inViewport ||
+        document.hidden ||
+        this.cardHovered[deckIdx] ||
+        this.prefersReducedMotion()
+      ) {
+        return
+      }
+      const deck = this.decks[deckIdx]
+      if (!deck || deck.slides.length <= 1) return
+      const next = ((this.cardIndices[deckIdx] ?? 0) + 1) % deck.slides.length
+      this.setCardSlide(deckIdx, next)
+    }
+
+    private setCardSlide(deckIdx: number, slideIdx: number) {
+      const deck = this.decks[deckIdx]
+      if (!deck) return
+      const clamped =
+        ((slideIdx % deck.slides.length) + deck.slides.length) % deck.slides.length
+      this.cardIndices[deckIdx] = clamped
+
+      const card = this.querySelector<HTMLElement>(
+        `[data-gen-card][data-deck-index="${deckIdx}"]`,
+      )
+      if (!card) return
+
+      card.querySelectorAll<HTMLElement>('[data-slide-index]').forEach(el => {
+        const active = Number(el.dataset.slideIndex) === clamped
+        el.classList.toggle('is-active', active)
+        el.setAttribute('aria-hidden', active ? 'false' : 'true')
+      })
+
+      card.querySelectorAll<HTMLButtonElement>('[data-dot-index]').forEach(dot => {
+        const active = Number(dot.dataset.dotIndex) === clamped
+        dot.classList.toggle('is-active', active)
+        dot.setAttribute('aria-pressed', active ? 'true' : 'false')
+      })
+
+      const labelEl = card.querySelector<HTMLElement>('[data-active-label]')
+      if (labelEl) {
+        labelEl.textContent = deck.slides[clamped].shortLabel
+      }
+    }
+
+    private openLightbox(deckIdx: number, slideIdx: number) {
+      const dialog = this.querySelector<HTMLDialogElement>('dialog.gen-lightbox')
+      if (!dialog) return
+
+      this.activeDeckIdx = deckIdx
+      this.activeSlideIdx = slideIdx
+      this.modalOpen = true
+      this.renderLightbox(true)
+
+      if (!dialog.open) {
+        dialog.showModal()
+      }
+    }
+
+    private stepLightbox(delta: number) {
+      const deck = this.decks[this.activeDeckIdx]
+      if (!deck) return
+      this.activeSlideIdx =
+        (this.activeSlideIdx + delta + deck.slides.length) % deck.slides.length
+      this.setCardSlide(this.activeDeckIdx, this.activeSlideIdx)
+      this.renderLightbox(false)
+    }
+
+    private teardownLightboxStage() {
+      const stage = this.querySelector<HTMLElement>('[data-lb-stage]')
+      if (!stage) return
+      stage.querySelectorAll('video').forEach(v => {
+        v.pause()
+        v.removeAttribute('src')
+        v.load()
+      })
+      stage.innerHTML = ''
+    }
+
+    private cleanupModal() {
+      const dialog = this.querySelector<HTMLDialogElement>('dialog.gen-lightbox')
+      this.teardownLightboxStage()
+      if (dialog?.open) dialog.close()
+      this.modalOpen = false
+    }
+
+    private renderLightbox(rebuildFilmstrip: boolean) {
+      const dialog = this.querySelector<HTMLDialogElement>('dialog.gen-lightbox')
+      const deck = this.decks[this.activeDeckIdx]
+      if (!dialog || !deck) return
+
+      const slide = deck.slides[this.activeSlideIdx]
+      if (!slide) return
+
+      // Update deck tabs
+      dialog.querySelectorAll<HTMLButtonElement>('[data-lb-deck]').forEach(tab => {
+        const active = Number(tab.dataset.lbDeck) === this.activeDeckIdx
+        tab.classList.toggle('is-active', active)
+        tab.setAttribute('aria-selected', active ? 'true' : 'false')
+      })
+
+      // Update counter & metadata
+      const counter = dialog.querySelector<HTMLElement>('[data-lb-counter]')
+      if (counter) {
+        counter.textContent = `${this.activeSlideIdx + 1} / ${deck.slides.length}`
+      }
+      const titleEl = dialog.querySelector<HTMLElement>('[data-lb-title]')
+      if (titleEl) titleEl.textContent = slide.title
+      const captionEl = dialog.querySelector<HTMLElement>('[data-lb-caption]')
+      if (captionEl) captionEl.textContent = slide.caption
+      const guideEl = dialog.querySelector<HTMLAnchorElement>('[data-lb-guide]')
+      if (guideEl) {
+        guideEl.href = deck.href
+        guideEl.textContent = deck.linkLabel
+      }
+
+      // Render main stage (image, MP4 video, or YouTube iframe)
+      this.teardownLightboxStage()
+      const stage = dialog.querySelector<HTMLElement>('[data-lb-stage]')
+      if (stage) {
+        if (slide.isVideo && slide.videoKind === 'mp4' && slide.videoSrc) {
+          const video = document.createElement('video')
+          video.className = 'lb-media-video'
+          video.src = slide.videoSrc
+          video.poster = slide.fullSrc
+          video.controls = true
+          video.playsInline = true
+          video.autoplay = true
+          stage.append(video)
+        } else if (slide.isVideo && slide.videoKind === 'youtube' && slide.embedUrl) {
+          const iframe = document.createElement('iframe')
+          iframe.className = 'lb-media-iframe'
+          iframe.src = slide.embedUrl
+          iframe.title = slide.title
+          iframe.allow = this.dataset.ytAllow || 'autoplay; encrypted-media; picture-in-picture'
+          iframe.allowFullscreen = true
+          iframe.referrerPolicy = (this.dataset.ytReferrer ||
+            'strict-origin-when-cross-origin') as ReferrerPolicy
+          stage.append(iframe)
+        } else {
+          const img = document.createElement('img')
+          img.className = 'lb-media-img'
+          img.src = slide.fullSrc
+          if (slide.thumbSrcset) img.srcset = slide.thumbSrcset
+          img.sizes = 'min(1080px, 92vw)'
+          img.alt = slide.title
+          img.decoding = 'async'
+          stage.append(img)
+        }
+      }
+
+      // Render or update bottom thumbnail filmstrip
+      const filmstrip = dialog.querySelector<HTMLElement>('[data-lb-filmstrip]')
+      if (filmstrip) {
+        if (rebuildFilmstrip || filmstrip.children.length !== deck.slides.length) {
+          filmstrip.innerHTML = ''
+          deck.slides.forEach((s, idx) => {
+            const btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = `lb-thumb${idx === this.activeSlideIdx ? ' is-active' : ''}`
+            btn.setAttribute('aria-label', `Slide ${idx + 1}: ${s.shortLabel}`)
+            btn.setAttribute('aria-pressed', idx === this.activeSlideIdx ? 'true' : 'false')
+
+            const img = document.createElement('img')
+            img.src = s.thumbSrc
+            img.alt = ''
+            img.loading = 'lazy'
+            img.decoding = 'async'
+            btn.append(img)
+
+            if (s.isVideo) {
+              const badge = document.createElement('span')
+              badge.className = 'lb-thumb-play'
+              badge.setAttribute('aria-hidden', 'true')
+              badge.textContent = '▶'
+              btn.append(badge)
+            }
+
+            btn.addEventListener('click', () => {
+              if (this.activeSlideIdx === idx) return
+              this.activeSlideIdx = idx
+              this.setCardSlide(this.activeDeckIdx, idx)
+              this.renderLightbox(false)
+            })
+            filmstrip.append(btn)
+          })
+        } else {
+          ;[...filmstrip.children].forEach((child, idx) => {
+            const active = idx === this.activeSlideIdx
+            child.classList.toggle('is-active', active)
+            child.setAttribute('aria-pressed', active ? 'true' : 'false')
+          })
+        }
+      }
+    }
+  }
+
+  if (!customElements.get('robot-generations-showcase')) {
+    customElements.define(
+      'robot-generations-showcase',
+      RobotGenerationsShowcaseElement,
+    )
+  }
+</script>
+
+<style>
+  .gen-showcase {
+    display: block;
+    min-width: 0;
+  }
+
+  .generations-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .gen-plate {
+    padding: 1px;
+    clip-path: var(--chamfer-sm-outer);
+    background: var(--chamfer-border-subtle);
+    transition: background 180ms ease;
+    min-width: 0;
+  }
+  .gen-plate:hover {
+    background: var(--chamfer-border);
+  }
+  .gen-plate-surface {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    clip-path: var(--chamfer-sm-inner);
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    overflow: hidden;
+  }
+
+  /* IN-CARD SLIDESHOW STAGE */
+  .gen-slideshow {
+    position: relative;
+    background: var(--surface-recessed);
+    border-bottom: 1px solid var(--hairline);
+    overflow: hidden;
+  }
+
+  .gen-stage-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: zoom-in;
+  }
+  .gen-stage-trigger:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  .gen-slides-stack {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: var(--surface-recessed);
+    overflow: hidden;
+  }
+
+  .gen-slide {
+    grid-area: 1 / 1;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 320ms ease;
+  }
+  .gen-slide.is-active {
+    opacity: 1;
+  }
+
+  .gen-main-img {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 280ms ease;
+  }
+  .gen-stage-trigger:hover .gen-slide.is-active .gen-main-img {
+    transform: scale(1.03);
+  }
+
+  .gen-play-badge {
+    grid-area: 1 / 1;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.875rem;
+    height: 2.875rem;
+    border-radius: var(--radius-control);
+    border: 1px solid rgb(255 255 255 / 0.55);
+    background: rgb(7 12 18 / 0.84);
+    color: #fff;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+  .gen-play-triangle {
+    width: 0;
+    height: 0;
+    border-block: 0.45rem solid transparent;
+    border-inline-start: 0.68rem solid currentColor;
+    margin-inline-start: 0.14rem;
+  }
+  .gen-stage-trigger:hover .gen-play-badge {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #041318;
+    transform: scale(1.06);
+  }
+
+  .gen-stage-top {
+    position: absolute;
+    top: 0.625rem;
+    left: 0.625rem;
+    right: 0.625rem;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  .gen-plate-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.55rem;
+    background: rgb(7 11 16 / 0.86);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 2px;
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color);
+  }
+
+  .gen-expand-pill {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 2px;
+    background: rgb(7 11 16 / 0.82);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    color: var(--text-color-secondary);
+    opacity: 0.78;
+    transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .gen-stage-trigger:hover .gen-expand-pill {
+    opacity: 1;
+    color: var(--primary);
+    border-color: var(--hairline-accent);
+  }
+
+  .lineage-key {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    flex-shrink: 0;
+  }
+  .lineage-key.is-v1 { background: var(--lineage-v1); }
+  .lineage-key.is-v2 { background: var(--lineage-v2); }
+  .lineage-key.is-v3 { background: var(--lineage-v3); }
+
+  .gen-stage-scrim {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 4.25rem;
+    z-index: 2;
+    background: linear-gradient(
+      to top,
+      rgb(4 8 13 / 0.9) 0%,
+      rgb(4 8 13 / 0.48) 56%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .gen-slide-caption {
+    position: absolute;
+    left: 0.75rem;
+    right: 6.75rem;
+    bottom: 0.625rem;
+    z-index: 3;
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 500;
+    color: rgb(236 243 250 / 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+
+  /* BOTTOM PAGINATION DOTS */
+  .gen-dots {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.35rem;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .gen-dot-btn {
+    display: grid;
+    place-items: center;
+    padding: 0.45rem 0.22rem;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .gen-dot-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    border-radius: 999px;
+  }
+  .gen-dot-pip {
+    display: block;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.42);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+    transition: width 200ms ease, background-color 160ms ease;
+  }
+  .gen-dot-btn:hover .gen-dot-pip {
+    background: rgb(255 255 255 / 0.82);
+  }
+  .gen-dot-btn.is-active .gen-dot-pip {
+    width: 1.15rem;
+    background: var(--primary);
+  }
+
+  /* CARD BODY */
+  .gen-body {
+    padding: 1.25rem 1.375rem 1.375rem;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+  }
+  .gen-body h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  .gen-title-link {
+    color: var(--text-color);
+    text-decoration: none;
+    transition: color 140ms ease;
+  }
+  .gen-title-link:hover {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .gen-body p {
+    margin: 0.55rem 0 1.125rem;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--text-color-secondary);
+    flex-grow: 1;
+  }
+  .gen-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--hairline);
+  }
+  .gen-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .gen-link:hover {
+    text-decoration: underline;
+  }
+  .gen-link span:last-child {
+    transition: transform 150ms ease;
+  }
+  .gen-link:hover span:last-child {
+    transform: translateX(3px);
+  }
+
+  .gen-media-count-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 500;
+    color: var(--text-color-muted);
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  }
+  .gen-media-count-btn:hover {
+    color: var(--primary);
+    border-color: var(--hairline-accent);
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface-inset));
+  }
+  .gen-media-count-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* ENLARGED SLIDESHOW & VIDEO LIGHTBOX MODAL */
+  .gen-lightbox {
+    width: min(1080px, 94vw);
+    max-width: 1080px;
+    max-height: 92vh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface-shell);
+    color: var(--text-color);
+    box-shadow: 0 28px 80px rgb(0 0 0 / 0.78);
+    overflow: hidden;
+  }
+  .gen-lightbox::backdrop {
+    background: rgb(3 7 12 / 0.86);
+    backdrop-filter: blur(5px);
+  }
+
+  .lb-shell {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 92vh;
+  }
+
+  .lb-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 0.875rem;
+    background: var(--surface-panel);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .lb-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .lb-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    color: var(--text-color-muted);
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+  }
+  .lb-tab:hover {
+    color: var(--text-color);
+    background: rgb(255 255 255 / 0.04);
+  }
+  .lb-tab.is-active {
+    color: var(--text-color);
+    background: var(--surface-inset);
+    border-color: var(--hairline-accent);
+  }
+  .lb-tab:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  .lb-header-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-left: auto;
+  }
+
+  .lb-counter {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs-mono);
+    color: var(--text-color-muted);
+  }
+
+  .lb-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-inset);
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
+  }
+  .lb-close:hover {
+    color: var(--primary);
+    border-color: var(--hairline-accent);
+  }
+  .lb-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  .lb-stage-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #04080c;
+    min-height: 260px;
+    max-height: min(60vh, 580px);
+    overflow: hidden;
+  }
+
+  .lb-stage {
+    width: 100%;
+    height: min(58vh, 560px);
+    display: grid;
+    place-items: center;
+  }
+
+  .lb-stage :global(.lb-media-img) {
+    display: block;
+    max-width: 100%;
+    max-height: min(58vh, 560px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .lb-stage :global(.lb-media-video),
+  .lb-stage :global(.lb-media-iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: min(58vh, 560px);
+    border: 0;
+    background: #000;
+  }
+
+  .lb-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    background: rgb(7 12 18 / 0.82);
+    color: var(--text-color);
+    font-size: 1.65rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .lb-prev { left: 0.75rem; }
+  .lb-next { right: 0.75rem; }
+  .lb-nav:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: rgb(7 12 18 / 0.95);
+  }
+  .lb-nav:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .lb-footer {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem 1rem;
+    background: var(--surface-panel);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .lb-caption-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .lb-caption-copy {
+    min-width: 0;
+    flex: 1 1 24rem;
+  }
+
+  .lb-slide-title {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-color);
+  }
+
+  .lb-slide-desc {
+    margin: 0.25rem 0 0;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--text-color-secondary);
+    max-width: 74ch;
+  }
+
+  .lb-guide-link {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--primary);
+    white-space: nowrap;
+    text-decoration: none;
+    align-self: center;
+  }
+  .lb-guide-link:hover {
+    text-decoration: underline;
+  }
+
+  .lb-filmstrip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.125rem;
+    scrollbar-width: thin;
+  }
+
+  .lb-filmstrip :global(.lb-thumb) {
+    position: relative;
+    flex: 0 0 4.75rem;
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    border-radius: 3px;
+    border: 1.5px solid var(--hairline);
+    background: var(--surface-recessed);
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.62;
+    transition: opacity 140ms ease, border-color 140ms ease, transform 140ms ease;
+  }
+  .lb-filmstrip :global(.lb-thumb:hover) {
+    opacity: 0.92;
+  }
+  .lb-filmstrip :global(.lb-thumb.is-active) {
+    opacity: 1;
+    border-color: var(--primary);
+  }
+  .lb-filmstrip :global(.lb-thumb:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .lb-filmstrip :global(.lb-thumb img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .lb-filmstrip :global(.lb-thumb-play) {
+    position: absolute;
+    right: 0.2rem;
+    bottom: 0.2rem;
+    display: grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 2px;
+    background: rgb(5 10 15 / 0.88);
+    border: 1px solid rgb(255 255 255 / 0.35);
+    color: #fff;
+    font-size: 0.55rem;
+    line-height: 1;
+  }
+
+  @media (max-width: 980px) {
+    .generations-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 980px) {
+    .gen-plate-surface {
+      display: grid;
+      grid-template-columns: 17.5rem minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .gen-slideshow {
+      border-bottom: 0;
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+    }
+    .gen-stage-trigger,
+    .gen-slides-stack {
+      height: 100%;
+    }
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    .gen-media-count-btn,
+    .lb-tab,
+    .lb-close {
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lb-stage {
+      height: min(44vh, 340px);
+    }
+    .lb-stage-wrap {
+      max-height: min(46vh, 350px);
+    }
+    .lb-nav {
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+    .lb-prev { left: 0.375rem; }
+    .lb-next { right: 0.375rem; }
+    .lb-slide-desc {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+</style>
