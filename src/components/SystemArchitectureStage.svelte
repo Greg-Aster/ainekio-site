@@ -10,8 +10,14 @@ import {
 } from '../lib/robot-faces'
 import { url } from '../utils/url-utils'
 
-type ScenarioId = 'voice-walk' | 'jam-reflex' | 'room-greet' | 'nightly-memory'
-type LayerTag = 'ON THE ROBOT' | 'HOME PC BRIDGE' | 'LOCAL AI'
+type ScenarioId =
+  | 'room-greet'
+  | 'jam-reflex'
+  | 'improvised-action'
+  | 'memory-recall'
+  | 'nightly-memory'
+type LayerTag = 'ON THE ROBOT' | 'HOME PC BRIDGE' | 'AINEKIO OS'
+type CapabilityStatus = 'demonstrated' | 'active-rd'
 type FaceCategory =
   | 'cognitive'
   | 'social'
@@ -30,7 +36,10 @@ interface LoopStep {
 interface ScenarioSpec {
   id: ScenarioId
   label: string
+  status: CapabilityStatus
+  statusText: string
   summary: string
+  physicalReaction: string
   href: string
   linkLabel: string
   steps: readonly LoopStep[]
@@ -61,153 +70,211 @@ const SKIN_TAB_LABELS: Record<RobotFaceStyleId, string> = {
 
 const SCENARIOS: readonly ScenarioSpec[] = [
   {
-    id: 'voice-walk',
-    label: 'Voice → Walk',
-    summary:
-      'You say “Come over here” across the room — the home PC plans while the robot handles its own 50 Hz balance.',
-    href: '/posts/voice-loop/',
-    linkLabel: 'voice & wake-word guide',
-    steps: [
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Hear the wake word & voice',
-        detail:
-          "The robot's mic streams your voice to the home PC without interrupting its balance.",
-        face: 'listening',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: 'Understand what you asked',
-        detail:
-          'Ainekio OS checks recent context and picks a spoken reply plus where to walk.',
-        face: 'thinking',
-      },
-      {
-        layer: 'HOME PC BRIDGE',
-        title: 'Check safety limits',
-        detail:
-          'The host bridge verifies the move is safe and sends it to the robot or the browser simulator.',
-        face: 'talk_happy',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Walk across the floor',
-        detail:
-          'The robot walks itself across carpet, confirms it arrived, and reports back.',
-        face: 'walk',
-      },
-    ],
-  },
-  {
-    id: 'jam-reflex',
-    label: 'Snagged Leg',
-    summary:
-      'A front leg catches on carpet — posture reflexes free minor snags while onboard safety cuts locked motors.',
-    href: '/posts/jam-protection-and-thermal-safety/',
-    linkLabel: 'jam protection & motor safety',
-    steps: [
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Spot the stuck leg',
-        detail:
-          'Position feedback shows a leg stopped reaching the angle it was told to hold.',
-        face: 'surprised',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Shift weight to free carpet drag',
-        detail:
-          'For minor carpet snags, on-chip 50 Hz NeuralPose v10 shifts weight onto three legs and lifts the caught paw cleanly.',
-        face: 'thinking',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Cut power if genuinely locked',
-        detail:
-          'If a limb stays jammed hard for 8–10 seconds, onboard protection shuts off that motor so it cannot overheat.',
-        face: 'angry',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: 'Tell the AI what happened',
-        detail:
-          'The robot reports the stalled leg so Ainekio OS pauses the errand and sees what blocked it.',
-        face: 'confused',
-      },
-    ],
-  },
-  {
     id: 'room-greet',
-    label: 'Room Greeting',
+    label: 'Enters the room',
+    status: 'demonstrated',
+    statusText: 'Demonstrated on physical V2',
     summary:
-      'Someone walks into view — camera vision runs on the home GPU so onboard motor control never stutters.',
+      'Someone walks into view — camera vision runs on your home GPU so onboard motor control never stutters.',
+    physicalReaction:
+      'Pitches head toward movement, shifts into a seated front-paw wave, and holds eye contact.',
     href: '/posts/vision-loop/',
     linkLabel: 'vision, face & voice guide',
     steps: [
       {
         layer: 'ON THE ROBOT',
-        title: 'Snap a camera frame',
+        title: 'Spot motion & snap a camera frame',
         detail:
-          'The robot looks toward movement and sends a live camera image over Wi-Fi.',
+          'The robot turns toward activity and streams a live chin-camera frame over Wi-Fi.',
         face: 'curious',
       },
       {
         layer: 'HOME PC BRIDGE',
-        title: 'See who and what is there',
+        title: 'Recognize people & open floor space',
         detail:
-          'The home PC inspects the fresh frame for people and floor space without blocking voice audio.',
+          'Your home PC inspects the frame for faces, obstacles, and floor depth without interrupting speech.',
         face: 'listening',
       },
       {
-        layer: 'LOCAL AI',
-        title: 'Recall context & pick a greeting',
+        layer: 'AINEKIO OS',
+        title: 'Check context & choose a greeting',
         detail:
-          'Ainekio OS checks recent conversations and pairs a spoken hello with a seated or standing wave.',
-        face: 'wave',
+          'Ainekio OS checks who is home and pairs a natural spoken hello with a gesture.',
+        face: 'talk_happy',
       },
       {
         layer: 'ON THE ROBOT',
-        title: 'Wave and smile back',
+        title: 'Wave and animate the visor',
         detail:
-          'The robot waves while animating its active procedural face skin to match.',
+          'V2 executes a smooth three-leg wave while rendering a warm procedural smile at 50 Hz.',
         face: 'happy',
       },
     ],
   },
   {
-    id: 'nightly-memory',
-    label: 'Overnight Rest',
+    id: 'jam-reflex',
+    label: 'Trapped leg',
+    status: 'demonstrated',
+    statusText: 'Demonstrated on physical V2',
     summary:
-      'The room goes quiet — the robot powers down its servos while Ainekio OS consolidates memory and trains overnight.',
+      'A front leg snags on thick carpet or binds against furniture during a walk.',
+    physicalReaction:
+      'Shifts weight onto three legs to lift minor snags, or cuts motor torque within seconds and asks for help.',
+    href: '/posts/jam-protection-and-thermal-safety/',
+    linkLabel: 'jam protection & motor safety',
+    steps: [
+      {
+        layer: 'ON THE ROBOT',
+        title: 'Feel the stalled joint directly',
+        detail:
+          '4th-wire analog feedback reveals a servo stopped reaching the angle it was commanded to hold.',
+        face: 'surprised',
+      },
+      {
+        layer: 'ON THE ROBOT',
+        title: 'Shift balance to free carpet drag',
+        detail:
+          'On-chip 50 Hz posture control leans onto three legs and lifts the caught paw clear.',
+        face: 'thinking',
+      },
+      {
+        layer: 'ON THE ROBOT',
+        title: 'Cut motor power if genuinely pinned',
+        detail:
+          'If the limb stays locked, onboard thermal protection shuts down that servo before gears or coils cook.',
+        face: 'angry',
+      },
+      {
+        layer: 'AINEKIO OS',
+        title: 'Pause the errand & ask for a hand',
+        detail:
+          'The robot reports which leg jammed so Ainekio OS stops walking and tells you it is stuck.',
+        face: 'confused',
+      },
+    ],
+  },
+  {
+    id: 'improvised-action',
+    label: 'Unfamiliar request',
+    status: 'demonstrated',
+    statusText: 'Demonstrated on physical V2 & Sim',
+    summary:
+      'You ask Ainekio to act out an unscripted scene or perform a gesture that was never hand-animated.',
+    physicalReaction:
+      'Improvises multi-beat head tilts, crouches, paw-kneading, and timed mouth sync alongside deadpan dialogue.',
+    href: '/posts/three-system-neural-architecture/',
+    linkLabel: 'improvised choreography & neural gait guide',
+    steps: [
+      {
+        layer: 'ON THE ROBOT',
+        title: 'Stream your spoken prompt',
+        detail:
+          'Open-mic duplex voice captures your request while blocking echo from the robot or browser speaker.',
+        face: 'listening',
+      },
+      {
+        layer: 'AINEKIO OS',
+        title: 'Compose dialogue & motion primitives',
+        detail:
+          'A compact choreography model sequences 12 safe body primitives to match the beats of its spoken reply.',
+        face: 'thinking',
+      },
+      {
+        layer: 'HOME PC BRIDGE',
+        title: 'Fence joint & balance limits',
+        detail:
+          'The gateway compiles smooth spline keyframes and verifies center-of-mass stability before dispatch.',
+        face: 'excited',
+      },
+      {
+        layer: 'ON THE ROBOT',
+        title: 'Perform speech & motion together',
+        detail:
+          'ESP32-P4 runs closed-loop balance at 50 Hz while syncing mouth movement and body beats.',
+        face: 'celebrate',
+      },
+    ],
+  },
+  {
+    id: 'memory-recall',
+    label: 'Recalls conversation',
+    status: 'demonstrated',
+    statusText: 'Demonstrated in Ainekio OS',
+    summary:
+      'Days later, you bring up an earlier project or joke — everything lives locally on your own drive.',
+    physicalReaction:
+      'Perks up into an attentive listening crouch, shifts gaze toward you, and answers with continuity.',
+    href: '/posts/ainekio-os/',
+    linkLabel: 'Ainekio OS & memory guide',
+    steps: [
+      {
+        layer: 'AINEKIO OS',
+        title: 'Search local episodic memory',
+        detail:
+          'Retrieves timestamped past conversations and room observations without sending a byte to the cloud.',
+        face: 'thinking',
+      },
+      {
+        layer: 'AINEKIO OS',
+        title: 'Keep real facts separate from AI notes',
+        detail:
+          'Verified transcripts and camera events stay strictly separated from the companion’s own reflections.',
+        face: 'curious',
+      },
+      {
+        layer: 'HOME PC BRIDGE',
+        title: 'Pair spoken tone with posture',
+        detail:
+          'Selects a matching conversational posture and visor expression in under two milliseconds.',
+        face: 'talk_happy',
+      },
+      {
+        layer: 'ON THE ROBOT',
+        title: 'Respond like the same companion',
+        detail:
+          'Delivers the reply with familiar personality, expressive eyes, and subtle head orientation.',
+        face: 'love',
+      },
+    ],
+  },
+  {
+    id: 'nightly-memory',
+    label: 'Overnight learning',
+    status: 'active-rd',
+    statusText: 'Active R&D · Nightly GPU cycle',
+    summary:
+      'When the house goes quiet at night, the body rests while the local GPU consolidates the day into updated weights.',
+    physicalReaction:
+      'Lowers smoothly onto its belly, powers down all 12 servos to cool off, and dims into a slow sleep pulse.',
     href: '/posts/bounded-autonomy/',
     linkLabel: 'autonomy & sleep-cycle guide',
     steps: [
       {
         layer: 'HOME PC BRIDGE',
-        title: 'Wind down to idle',
+        title: 'Detect a quiet room & wind down',
         detail:
-          'Once the room stays quiet for three minutes, the body lowers cleanly into rest mode.',
+          'After sustained quiet, the bridge eases the robot from standing idle into a flat resting posture.',
         face: 'bored',
       },
       {
         layer: 'ON THE ROBOT',
-        title: 'Lie down and cool off',
+        title: 'Relax servos & enter sleep visor',
         detail:
-          'The robot relaxes its motors and shifts its face screen into a slow sleep animation.',
+          'Motor PWM drops to zero heat and the visor shifts into a calm breathing sleep animation.',
         face: 'sleepy',
       },
       {
-        layer: 'LOCAL AI',
-        title: "Review the day's events",
+        layer: 'AINEKIO OS',
+        title: 'Distill the day across 10 sleep stages',
         detail:
-          "Ainekio OS reviews the day's conversations, camera moments, and actions across its 10-stage Sleep cycle.",
+          'Reviews conversations, failures, and room moments into clean episodic summaries and training pairs.',
         face: 'thinking',
       },
       {
-        layer: 'LOCAL AI',
-        title: 'Train updates for tomorrow',
+        layer: 'AINEKIO OS',
+        title: 'Free the GPU & train overnight adapters',
         detail:
-          'Overnight training refreshes personality, physical task, and coding weights before morning.',
+          'Unloads the daytime chat model so the same home GPU can train refreshed LoRA weights before morning.',
         face: 'rest',
       },
     ],
@@ -316,7 +383,7 @@ const CATEGORY_TABS: readonly {
   { id: 'all', label: 'All', count: ROBOT_FACE_CATALOG.length },
 ]
 
-let activeScenarioId: ScenarioId = 'voice-walk'
+let activeScenarioId: ScenarioId = 'room-greet'
 let activeStepIdx = 0
 let activeStyle: RobotFaceStyleId = 'visor'
 let hueDeg = -1
@@ -496,13 +563,23 @@ onDestroy(() => {
   <!-- LEFT: LIVE MIND <-> BODY SCENARIO WALKTHROUGH -->
   <div class="loop-pane">
     <div class="pane-header">
-      <span class="pane-tag">MIND ↔ BODY LOOP</span>
+      <div class="pane-header-left">
+        <span class="pane-tag">EXPERIENCE A SCENARIO</span>
+        <span
+          class="capability-badge"
+          class:is-demonstrated={currentScenario.status === 'demonstrated'}
+          class:is-rd={currentScenario.status === 'active-rd'}
+        >
+          <span class="cap-dot" aria-hidden="true"></span>
+          {currentScenario.statusText}
+        </span>
+      </div>
       <button type="button" class="step-next-btn" on:click={advanceStep}>
-        Next step →
+        Next beat →
       </button>
     </div>
 
-    <div class="scenario-tabs" role="tablist" aria-label="Example robot behaviors">
+    <div class="scenario-tabs" role="tablist" aria-label="Companion scenarios">
       {#each SCENARIOS as sc (sc.id)}
         <button
           type="button"
@@ -518,6 +595,9 @@ onDestroy(() => {
     </div>
 
     <p class="scenario-summary">{currentScenario.summary}</p>
+    <p class="physical-reaction">
+      <strong>Body reaction:</strong> {currentScenario.physicalReaction}
+    </p>
 
     <ol class="loop-steps">
       {#each currentScenario.steps as step, idx (step.title)}
@@ -759,19 +839,52 @@ onDestroy(() => {
     background: color-mix(in srgb, var(--primary) 18%, transparent);
   }
 
-  /* SCENARIO SELECTOR */
+  .pane-header-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.65rem;
+  }
+
+  .capability-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 3px;
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    background: rgb(52 211 153 / 0.12);
+    border: 1px solid rgb(52 211 153 / 0.35);
+    color: #6ee7b7;
+  }
+  .capability-badge.is-rd {
+    background: rgb(245 158 11 / 0.12);
+    border-color: rgb(245 158 11 / 0.38);
+    color: #fcd34d;
+  }
+  .cap-dot {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  /* SCENARIO SELECTOR (5 EXPERIENTIAL SCENARIOS) */
   .scenario-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.375rem;
     margin-bottom: 0.875rem;
   }
   .scenario-tab {
+    flex: 1 1 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    padding: 0.45rem 0.45rem;
+    padding: 0.45rem 0.65rem;
     border-radius: 2px;
     border: 1px solid var(--hairline);
     background: rgb(14 22 31 / 0.85);
@@ -796,10 +909,23 @@ onDestroy(() => {
   }
 
   .scenario-summary {
-    margin: 0 0 0.75rem;
-    font-size: var(--text-sm);
-    line-height: 1.48;
+    margin: 0 0 0.45rem;
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--text-color);
+  }
+
+  .physical-reaction {
+    margin: 0 0 0.875rem;
+    padding-left: 0.7rem;
+    border-left: 2px solid var(--lineage-os, var(--primary));
+    font-size: 0.9375rem;
+    line-height: 1.5;
     color: var(--text-color-secondary);
+  }
+  .physical-reaction strong {
+    color: var(--primary);
+    font-weight: 600;
   }
 
   /* 4-STEP REAL EXECUTION CHAIN */
@@ -817,26 +943,25 @@ onDestroy(() => {
     grid-template-columns: 1.4rem minmax(0, 1fr);
     gap: 0.55rem;
     width: 100%;
-    padding: 0.55rem 0.7rem;
+    padding: 0.58rem 0.65rem;
     text-align: left;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: rgb(12 19 27 / 0.45);
+    border-radius: 3px;
+    border: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.07);
+    background: transparent;
     color: inherit;
     opacity: 0.74;
     cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+    transition: background-color 140ms ease, opacity 140ms ease;
   }
   .loop-step:hover {
-    opacity: 0.94;
-    border-color: var(--hairline-strong);
-    background: rgb(18 28 39 / 0.72);
+    opacity: 0.95;
+    background: rgb(255 255 255 / 0.03);
   }
   .loop-step.is-active {
     opacity: 1;
-    border-color: var(--primary);
     box-shadow: inset 2px 0 0 var(--primary);
-    background: color-mix(in srgb, var(--primary) 10%, rgb(14 22 31));
+    background: color-mix(in srgb, var(--primary) 11%, rgb(14 22 31));
   }
   .step-idx {
     font-family: var(--font-mono-tech);

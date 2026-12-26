@@ -41,10 +41,10 @@ const generationDecks: GenerationDeck[] = [
   {
     id: 'v1',
     shortTab: 'Ainekio V1',
-    stamp: 'V1 · ~380 G · 8-SERVO',
+    stamp: 'V1 · ~380 G · PROTOTYPE',
     title: 'Ainekio V1',
     description:
-      'Sub-$100 eight-servo prototype built to test compact 3D-printed legs, OLED expressions, and early floor walking.',
+      'Where it started: a scrappy sub-$100 eight-servo prototype built to prove compact 3D-printed legs, animated OLED eyes, and early room interaction.',
     href: '/posts/ainekio-v1/',
     linkLabel: 'Explore V1',
     slides: [
@@ -67,10 +67,10 @@ const generationDecks: GenerationDeck[] = [
   {
     id: 'v2',
     shortTab: 'V2 "Kanzagroth"',
-    stamp: 'V2 · 650 G · ACTIVE BUILD',
+    stamp: 'V2 · 650 G · ACTIVE COMPANION',
     title: 'Ainekio V2 "Kanzagroth"',
     description:
-      'Active 12-servo floor walker with closed-loop motor feedback, onboard camera, duplex voice, and a 5-skin visor.',
+      'The working physical robot: a 12-servo carpet walker with closed-loop joint sensing, chin camera, live voice conversation, and a 5-skin procedural visor.',
     href: '/posts/ainekio-v2/',
     linkLabel: 'Explore V2',
     slides: [
@@ -99,10 +99,10 @@ const generationDecks: GenerationDeck[] = [
   {
     id: 'v3',
     shortTab: 'V3 "Killdozer"',
-    stamp: 'V3 · ~3 KG · SIM & CAD',
+    stamp: 'V3 · ~3 KG · IN SIMULATION',
     title: 'Ainekio V3 "Killdozer"',
     description:
-      'Heavy-duty 12-servo quadruped designed for an onboard Linux SBC and dual cameras—live in simulator while parts print.',
+      'Next on the bench: a larger ~3 kg quadruped engineered to carry an onboard Linux computer and dual cameras—live in the 3D simulator while parts print.',
     href: '/posts/ainekio-v3-preview/',
     linkLabel: 'Explore V3',
     slides: [
@@ -875,14 +875,26 @@ const lightboxPayload = decks.map(deck => ({
   }
 
   .gen-plate {
+    --gen-accent: var(--primary);
     padding: 1px;
     clip-path: var(--chamfer-sm-outer);
-    background: var(--chamfer-border-subtle);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gen-accent) 48%, rgb(255 255 255 / 0.12)) 0%,
+      rgb(255 255 255 / 0.06) 55%
+    );
     transition: background 180ms ease;
     min-width: 0;
   }
+  .gen-plate.is-v1 { --gen-accent: var(--lineage-v1); }
+  .gen-plate.is-v2 { --gen-accent: var(--lineage-v2); }
+  .gen-plate.is-v3 { --gen-accent: var(--lineage-v3); }
   .gen-plate:hover {
-    background: var(--chamfer-border);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gen-accent) 76%, rgb(255 255 255 / 0.2)) 0%,
+      color-mix(in srgb, var(--gen-accent) 20%, rgb(255 255 255 / 0.08)) 100%
+    );
   }
   .gen-plate-surface {
     position: relative;
@@ -1108,12 +1120,12 @@ const lightboxPayload = decks.map(deck => ({
   }
   .gen-dot-btn.is-active .gen-dot-pip {
     width: 1.15rem;
-    background: var(--primary);
+    background: var(--gen-accent, var(--primary));
   }
 
   /* CARD BODY */
   .gen-body {
-    padding: 1.25rem 1.375rem 1.375rem;
+    padding: 1.375rem 1.5rem 1.5rem;
     display: flex;
     flex-direction: column;
     flex-grow: 1;
@@ -1121,10 +1133,11 @@ const lightboxPayload = decks.map(deck => ({
   }
   .gen-body h3 {
     margin: 0;
-    font-size: var(--text-lg);
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
   }
   .gen-title-link {
     color: var(--text-color);
@@ -1132,13 +1145,13 @@ const lightboxPayload = decks.map(deck => ({
     transition: color 140ms ease;
   }
   .gen-title-link:hover {
-    color: var(--primary);
+    color: var(--gen-accent, var(--primary));
     text-decoration: none;
   }
   .gen-body p {
-    margin: 0.55rem 0 1.125rem;
-    font-size: var(--text-sm);
-    line-height: 1.55;
+    margin: 0.65rem 0 1.25rem;
+    font-size: var(--text-base);
+    line-height: 1.6;
     color: var(--text-color-secondary);
     flex-grow: 1;
   }
@@ -1148,16 +1161,15 @@ const lightboxPayload = decks.map(deck => ({
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--hairline);
+    padding-top: 0.25rem;
   }
   .gen-link {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: var(--text-sm);
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--primary);
+    color: var(--gen-accent, var(--primary));
     text-decoration: none;
   }
   .gen-link:hover {

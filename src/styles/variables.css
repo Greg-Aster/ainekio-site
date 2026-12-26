@@ -3,13 +3,13 @@
   --hue: 190;
   --radius-large: 1rem;
   --content-delay: 150ms;
-  --text-xs-mono: max(11px, 0.75rem);
-  --text-sm: 0.875rem;
+  --text-xs-mono: max(11.5px, 0.75rem);
+  --text-sm: 0.9375rem;
   --text-base: 1rem;
-  --text-lg: 1.125rem;
+  --text-lg: 1.15rem;
   --text-xl: 1.5rem;
-  --text-2xl: clamp(1.65rem, 2.7vw, 2.25rem);
-  --text-display: clamp(2.35rem, 4.7vw, 3.75rem);
+  --text-2xl: clamp(1.75rem, 2.9vw, 2.45rem);
+  --text-display: clamp(2.5rem, 5vw, 4.1rem);
   --tracking-eyebrow: 0.09em;
   --tracking-mono: 0.04em;
 }

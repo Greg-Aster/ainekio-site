@@ -46,6 +46,37 @@ const referencePriority: Record<string, number> = {
 
 const starterIds = new Set(['project-overview', 'what-ainekio-can-do'])
 
+const featuredIntroCards = [
+  {
+    slug: 'what-ainekio-can-do',
+    eyebrow: 'NEWCOMER START · 5 MIN READ',
+    title: 'What Ainekio Can Do Today',
+    summary:
+      'Plain-English tour of what the physical robot actually does right now—walking on carpet, unscripted voice & gestures, persistent memory, and honest limits.',
+  },
+  {
+    slug: 'project-overview',
+    eyebrow: 'ARCHITECTURE · V1 · V2 · V3',
+    title: 'System & Hardware Overview',
+    summary:
+      'How the 3D-printed quadruped bodies, browser physics simulator, Body Control bridge, and local Ainekio OS mind fit together.',
+  },
+  {
+    slug: 'ainekio-weapon-of-mass-destruction',
+    eyebrow: 'PHILOSOPHY · USER-OWNED AI',
+    title: 'An Autonomous Mind Disguised as a Desk Toy',
+    summary:
+      'Why building a local-first companion with Day-1 imprinting, overnight sleep drift, and zero cloud dependency matters.',
+  },
+].map(card => {
+  const match = allPosts.find(p => p.id === card.slug)
+  return {
+    ...card,
+    href: getPostUrlBySlug(card.slug),
+    image: match?.data.image ? url(match.data.image) : undefined,
+  }
+})
+
 const posts = [...allPosts].sort((a, b) => {
   const readA = getReading(a)
   const readB = getReading(b)
@@ -93,6 +124,28 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
       <h1 data-library-title data-default-heading={heading}>{heading}</h1>
       <p class="library-lead">Reference guides, Mind &amp; Theory essays, dated build logs, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
     </header>
+
+    <div class="library-featured" data-library-featured aria-label="Recommended introductory articles">
+      <div class="featured-header">
+        <span class="featured-eyebrow">NEW TO AINEKIO? START WITH THESE THREE</span>
+      </div>
+      <div class="featured-grid">
+        {featuredIntroCards.map(card => (
+          <a class="featured-card" href={card.href}>
+            {card.image && (
+              <div class="featured-thumb">
+                <img src={card.image} alt="" loading="eager" decoding="async" />
+              </div>
+            )}
+            <div class="featured-body">
+              <span class="featured-tag">{card.eyebrow}</span>
+              <h2 class="featured-title">{card.title}</h2>
+              <p class="featured-summary">{card.summary}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
 
     <form class="library-filters" method="get" data-library-filters aria-label="Filter articles">
       <input
@@ -217,6 +270,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     const resetBtn = root.querySelector<HTMLButtonElement>(
       '[data-library-reset]',
     )
+    const featured = root.querySelector<HTMLElement>('[data-library-featured]')
     const entries = [...root.querySelectorAll<HTMLElement>('[data-library-entry]')]
     const count = root.querySelector<HTMLElement>('[data-library-results]')!
     const title = root.querySelector<HTMLElement>('[data-library-title]')!
@@ -235,6 +289,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
       )
       const isFiltered = Boolean(topic || generation || kind || q.trim())
       if (resetBtn) resetBtn.hidden = !isFiltered
+      if (featured) featured.hidden = isFiltered
 
       const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
       let visible = 0
@@ -349,6 +404,114 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     font-size: var(--text-base);
     line-height: 1.55;
     color: var(--text-color-secondary);
+  }
+
+  .library-featured {
+    margin-bottom: 1.5rem;
+  }
+  .library-featured[hidden] {
+    display: none;
+  }
+  .featured-header {
+    margin-bottom: 0.625rem;
+  }
+  .featured-eyebrow {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--primary);
+  }
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .featured-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-panel);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--rim-top);
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 150ms ease, transform 150ms ease;
+  }
+  .featured-card:hover {
+    text-decoration: none;
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .featured-thumb {
+    background: var(--surface-recessed);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .featured-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 240ms ease;
+  }
+  .featured-card:hover .featured-thumb img {
+    transform: scale(1.03);
+  }
+  .featured-body {
+    padding: 1rem 1.125rem 1.125rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex-grow: 1;
+  }
+  .featured-tag {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--primary);
+  }
+  .featured-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 650;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: var(--text-color);
+  }
+  .featured-card:hover .featured-title {
+    color: var(--primary);
+  }
+  .featured-summary {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--text-color-secondary);
+  }
+
+  @media (max-width: 920px) {
+    .featured-grid {
+      grid-template-columns: 1fr;
+    }
+    .featured-card {
+      display: grid;
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+    }
+    .featured-thumb {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
+  @media (max-width: 540px) {
+    .featured-card {
+      grid-template-columns: 1fr;
+    }
+    .featured-thumb {
+      aspect-ratio: 16 / 9;
+    }
   }
   a { color: var(--primary); text-underline-offset: 0.22em; }
   a:hover { text-decoration: underline; }

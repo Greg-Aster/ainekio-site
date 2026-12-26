@@ -1,5 +1,10 @@
 ---
 import { getCollection, getEntry } from 'astro:content'
+import {
+  buildYouTubeEmbedUrl,
+  youtubeEmbedAllow,
+  youtubeEmbedReferrerPolicy,
+} from '@/utils/youtube-embed'
 import { getReading, topics, validateReadingPaths } from '../lib/reading'
 import { galleryItems } from '../lib/video-catalog'
 import { url } from '../utils/url-utils'
@@ -37,174 +42,365 @@ const referenceCount = posts.filter(
 ).length
 const theoryCount = posts.filter(p => getReading(p).kind === 'theory').length
 
-const architectureGuides = [
+const actionShowcases = [
   {
-    title: 'Ainekio OS & Persistent Memory',
-    summary:
-      'Local voice, camera vision, always-on reflexes, and overnight learning on one home machine.',
-    href: '/posts/ainekio-os/',
-    count: posts.filter(p => getReading(p).topic === 'metahuman').length,
+    id: 'walking',
+    pillar: 'WALKING · PHYSICAL LOCOMOTION',
+    title: 'First neural walk on carpet',
+    description:
+      'Physical 650 g Ainekio V2 walking forward across living-room carpet and reversing cleanly under an onboard closed-loop neural policy.',
+    previewMp4: url('/gallery/ainekio-v2-neural-walk-first-run.mp4'),
+    poster: url('/gallery/ainekio-v2-neural-walk-first-run-poster.webp'),
+    fullKind: 'mp4' as const,
+    fullSrc: url('/gallery/ainekio-v2-neural-walk-first-run.mp4'),
+    ctaLabel: 'Watch full clip',
   },
   {
-    title: 'Walking & Neural Locomotion',
-    summary:
-      'Closed-loop 4-bar kinematics, 50 Hz ESP32-P4 policies, and carpet walking.',
-    href: '/posts/three-system-neural-architecture/',
-    count: posts.filter(p => getReading(p).topic === 'legs').length,
+    id: 'conversation',
+    pillar: 'CONVERSATION · ENVIRONMENTAL AWARENESS',
+    title: 'Shake, greeting & live room response',
+    description:
+      'Spoken dialogue, chin-camera awareness, and physical reactions on the bench and floor—exposed wiring, servo chatter, and all.',
+    previewMp4: url('/gallery/v2-basic-motion-test.mp4'),
+    poster: url('/gallery/v2-shake-and-greet-test-poster.webp'),
+    fullKind: 'youtube' as const,
+    fullSrc: buildYouTubeEmbedUrl('D2ivlFV5B_I', {
+      host: 'nocookie',
+      autoplay: true,
+      rel: 0,
+      playsInline: true,
+      enableJsApi: false,
+    }),
+    ctaLabel: 'Play with audio',
   },
   {
-    title: 'Hardware, Power & Jam Safety',
-    summary:
-      '3D-printed shells, 2S 21700 power spine, 4th-wire stall detection, and thermal protection.',
-    href: '/posts/body-design-and-hardware/',
-    count: posts.filter(p => getReading(p).topic === 'body').length,
+    id: 'improvisation',
+    pillar: 'IMPROVISATION · AI-GENERATED BEHAVIOR',
+    title: 'Unscripted DMV roleplay & motion test',
+    description:
+      'Given an unscripted prompt on the spot, Ainekio improvises deadpan dialogue, facial expression shifts, walking, and paw-kneading gestures.',
+    previewMp4: url('/gallery/v2-jam-protection-test.mp4'),
+    poster: url('/gallery/v2-dmv-unscripted-motion-test-poster.webp'),
+    fullKind: 'youtube' as const,
+    fullSrc: buildYouTubeEmbedUrl('d9_lHIN6yDI', {
+      host: 'nocookie',
+      autoplay: true,
+      rel: 0,
+      playsInline: true,
+      enableJsApi: false,
+    }),
+    ctaLabel: 'Play with audio',
+  },
+]
+
+const buildSpecs = [
+  {
+    label: 'V2 HARDWARE BOM',
+    value: '~$85–$95',
+    detail:
+      'Standard desktop PLA/PETG prints, off-the-shelf servos, and 21700 cells.',
   },
   {
-    title: 'Controls, Cockpit & 3D Simulator',
+    label: 'ONBOARD BODY',
+    value: 'ESP32-P4 + 12 Servos',
+    detail:
+      '4th-wire analog joint feedback, 50 Hz balance, OV5647 camera & 1.9" visor.',
+  },
+  {
+    label: 'LOCAL AI HOST',
+    value: 'Your Own GPU',
+    detail:
+      'Runs 100% offline on a 16–24 GB home PC—zero cloud fees or telemetry.',
+  },
+  {
+    label: 'LICENSE & FILES',
+    value: 'Open Source',
+    detail:
+      'Printable STLs, firmware, browser simulator, and Ainekio OS repositories.',
+  },
+]
+
+const buildDestinations = [
+  {
+    tag: 'START HERE',
+    title: 'What Ainekio Can Do Today',
     summary:
-      'Browser MuJoCo proving grounds, Body Control gateway, and live telemetry.',
-    href: '/posts/gateway-and-simulator/',
-    count: posts.filter(p => getReading(p).topic === 'control').length,
+      'Plain-English capabilities, real floor behaviors, and honest current limitations.',
+    href: url('/posts/what-ainekio-can-do/'),
+    external: false,
+  },
+  {
+    tag: 'ARCHITECTURE',
+    title: 'System & Hardware Overview',
+    summary:
+      'How the 3D-printed bodies, Body Control bridge, simulator, and local AI connect.',
+    href: url('/posts/project-overview/'),
+    external: false,
+  },
+  {
+    tag: 'THE MIND',
+    title: 'Ainekio OS Architecture Guide',
+    summary:
+      'Local voice, room vision, episodic memory, 5 Hz reflexes, and nightly LoRA training.',
+    href: url('/posts/ainekio-os/'),
+    external: false,
+  },
+  {
+    tag: 'MECHANICAL & POWER',
+    title: 'Chassis, Four-Bar Legs & Electronics',
+    summary:
+      'Printed shells, Study A linkages, 2S 21700 power spine, and jam protection.',
+    href: url('/posts/body-design-and-hardware/'),
+    external: false,
+  },
+  {
+    tag: 'GITHUB · HARDWARE',
+    title: 'Ainekio-bot Repository ↗',
+    summary:
+      'ESP32-P4 firmware, printable CAD/STLs, wiring pinouts, and Body Control gateway.',
+    href: 'https://github.com/Greg-Aster/Ainekio-bot',
+    external: true,
+  },
+  {
+    tag: 'GITHUB · MIND & SIM',
+    title: 'ainekio-os & ainekio-engine ↗',
+    summary:
+      'Local cognitive runtime, procedural C/WASM face engine, and MuJoCo web simulator.',
+    href: 'https://github.com/Greg-Aster/ainekio-os',
+    external: true,
   },
 ]
 ---
 
 <div class="ainekio-home">
-  <!-- HERO: LATEST BUILD LOG BAR + HEADLINE + INTERACTIVE 3D STUDIO -->
+  <!-- 01 / MEET AINEKIO: FULL-BLEED UNFRAMED 3D CENTERPIECE -->
   <section class="home-hero" aria-labelledby="home-title">
-    {recent[0] && (
-      <a class="hero-register" href={url(recent[0].entry.url)}>
-        <span class="register-lead">
-          <span class="register-thumb" aria-hidden="true">
-            <img
-              src={url(recent[0].post.data.image!)}
-              alt=""
-              width="96"
-              height="60"
-              loading="eager"
-              decoding="async"
-            />
-          </span>
-          <span class="register-badge">
-            <span class="signal-pip" aria-hidden="true"></span>
-            <span>LATEST LOG</span>
-          </span>
-          <time class="register-date" datetime={recent[0].entry.date.toISOString()}>
-            {dateFormat.format(recent[0].entry.date)}
-          </time>
-        </span>
+    <div class="hero-stage-bleed">
+      <RobotModelViewer
+        client:load
+        eager={true}
+        heroEmbed={true}
+        initialModel="lineup"
+      />
+    </div>
 
-        <span class="register-title">{recent[0].entry.title}</span>
+    <div class="hero-scrim" aria-hidden="true"></div>
 
-        <span class="register-cta" aria-hidden="true">
-          <span>Read log</span>
-          <span class="register-arrow">→</span>
-        </span>
-      </a>
-    )}
+    <div class="hero-overlay-inner">
+      <header class="hero-copy">
+        <div class="hero-identity">
+          <span class="identity-pip" aria-hidden="true"></span>
+          <span>AINEKIO</span>
+        </div>
 
-    <header class="hero-header">
-      <div class="hero-copy">
         <h1 id="home-title">
-          3D-printed quadrupeds <span class="hero-title-muted">with a persistent mind.</span>
+          A robot companion <span class="hero-title-muted">with a persistent mind.</span>
         </h1>
+
         <p class="home-intro">
-          Open-source 3D-printed quadrupeds paired with Ainekio OS—a local AI runtime for voice, vision, and persistent memory offline.
+          A small, 3D-printed robot that sees its surroundings, remembers conversations, and develops a personality over time. Powered entirely by your own hardware.
         </p>
-      </div>
 
-      <div class="home-actions">
-        <a class="home-primary-link" href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">
-          <span>Launch 3D Simulator</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 17 17 7" />
-            <path d="M8 7h9v9" />
-          </svg>
-        </a>
-        <a class="home-secondary-link" href={url('/posts/project-overview/')}>Read the Overview →</a>
-      </div>
-    </header>
-
-    <div class="hero-stage">
-      <div class="hero-stage-surface">
-        <RobotModelViewer
-          client:load
-          eager={true}
-          heroEmbed={true}
-          initialModel="lineup"
-        />
-      </div>
+        <div class="home-actions">
+          <a
+            class="home-primary-link"
+            href="https://simulator.ainek.io/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Try the simulator</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7" />
+              <path d="M8 7h9v9" />
+            </svg>
+          </a>
+          <a class="home-secondary-link" href="#in-action">
+            <span>Watch the robot</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </header>
     </div>
   </section>
 
-  <!-- 01 / THE ROBOTS: UNIFIED HARDWARE, VIDEO & SIMULATOR SHOWCASE -->
-  <section id="generations" class="home-section" aria-labelledby="home-generations-title">
+  <!-- 02 / SEE IT IN ACTION: REAL-WORLD PHYSICAL FOOTAGE -->
+  <section id="in-action" class="home-section" aria-labelledby="home-action-title">
     <div class="section-rule-bar">
-      <span class="section-index">01 <span aria-hidden="true">/</span> ROBOTS, HARDWARE &amp; SIMULATOR</span>
+      <span class="section-index">01 <span aria-hidden="true">/</span> SEE IT IN ACTION</span>
       <div class="section-links">
         <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
-        <a class="section-link is-muted" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2</a>
-      </div>
-    </div>
-    <h2 id="home-generations-title" class="section-heading">Three robot generations</h2>
-
-    <RobotGenerationsShowcase />
-  </section>
-
-  <!-- 02 / AINEKIO OS & ARCHITECTURE: UNIFIED MIND + BODY LOOP -->
-  <section id="ainekio-os" class="home-section" aria-labelledby="home-os-title">
-    <div class="section-rule-bar">
-      <span class="section-index">02 <span aria-hidden="true">/</span> AINEKIO OS &amp; ARCHITECTURE</span>
-      <div class="section-links">
-        <a class="section-link" href={url('/mind/')}>Mind &amp; Theory ({theoryCount} essays) →</a>
-        <span class="section-link-sep" aria-hidden="true">·</span>
-        <a class="section-link is-muted" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides</a>
-        <span class="section-link-sep" aria-hidden="true">·</span>
-        <a class="section-link is-muted" href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="section-link is-muted" href={url('/posts/what-ainekio-can-do/')}>What Ainekio can do</a>
       </div>
     </div>
 
     <div class="section-lead">
-      <h2 id="home-os-title" class="section-heading">The persistent mind &amp; body loop</h2>
+      <h2 id="home-action-title" class="section-heading">Real hardware on the floor</h2>
       <p class="section-subtitle">
-        Ainekio OS runs offline on a home GPU—handling voice, room vision, persistent memory, and overnight learning—while each robot handles its own 50 Hz balance, motor safety, and procedural face.
+        Unedited workshop and living-room trials on physical Ainekio V2—exposed 4th-wire harnesses, carpet drag, live voice, and improvised behavior.
+      </p>
+    </div>
+
+    <div
+      class="action-showcase-grid"
+      data-action-showcase
+      data-yt-allow={youtubeEmbedAllow}
+      data-yt-referrer={youtubeEmbedReferrerPolicy}
+    >
+      {actionShowcases.map(item => (
+        <article class="action-feature">
+          <button
+            type="button"
+            class="action-stage-btn"
+            data-play-full
+            data-title={item.title}
+            data-desc={item.description}
+            data-kind={item.fullKind}
+            data-src={item.fullSrc}
+            data-poster={item.poster}
+            aria-label={`${item.ctaLabel}: ${item.title}`}
+          >
+            <video
+              class="action-preview-video"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster={item.poster}
+              src={item.previewMp4}
+            ></video>
+            <span class="action-stage-scrim" aria-hidden="true"></span>
+            <span class="action-play-pill">
+              <span class="action-play-tri" aria-hidden="true"></span>
+              <span>{item.ctaLabel}</span>
+            </span>
+          </button>
+
+          <div class="action-copy">
+            <span class="action-pillar">{item.pillar}</span>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <dialog class="action-video-dialog" aria-label="Full video player">
+      <div class="avd-shell">
+        <header class="avd-header">
+          <h3 class="avd-title" data-avd-title></h3>
+          <button type="button" class="avd-close" data-avd-close aria-label="Close video">
+            <span>Close</span>
+            <span aria-hidden="true">✕</span>
+          </button>
+        </header>
+        <div class="avd-stage" data-avd-stage></div>
+        <p class="avd-desc" data-avd-desc></p>
+      </div>
+    </dialog>
+  </section>
+
+  <!-- 03 / THREE GENERATIONS: EVOLUTION FROM V1 THROUGH V3 -->
+  <section id="generations" class="home-section" aria-labelledby="home-generations-title">
+    <div class="section-rule-bar">
+      <span class="section-index">02 <span aria-hidden="true">/</span> THREE GENERATIONS</span>
+      <div class="section-links">
+        <a class="section-link" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2 →</a>
+      </div>
+    </div>
+
+    <div class="section-lead">
+      <h2 id="home-generations-title" class="section-heading">From crude prototype to companion machine</h2>
+      <p class="section-subtitle">
+        Three distinct bodies sharing one local mind—evolving from an eight-servo breadboard walker to a closed-loop room companion and an onboard-Linux rover.
+      </p>
+    </div>
+
+    <RobotGenerationsShowcase />
+  </section>
+
+  <!-- 04 / THE MIND: EXPERIENTIAL SCENARIOS + LIVE PROCEDURAL FACE -->
+  <section id="ainekio-os" class="home-section" aria-labelledby="home-os-title">
+    <div class="section-rule-bar">
+      <span class="section-index">03 <span aria-hidden="true">/</span> THE MIND</span>
+      <div class="section-links">
+        <a class="section-link" href={url('/mind/')}>Mind &amp; Theory ({theoryCount} essays) →</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href={url('/posts/ainekio-os/')}>Ainekio OS architecture</a>
+      </div>
+    </div>
+
+    <div class="section-lead">
+      <h2 id="home-os-title" class="section-heading">Memory, personality &amp; local intelligence</h2>
+      <p class="section-subtitle">
+        Explore how Ainekio’s facial expression, physical posture, and local GPU runtime work together across everyday moments—and what is running on the floor today versus active R&amp;D.
       </p>
     </div>
 
     <SystemArchitectureStage client:visible />
+  </section>
 
-    <ul class="arch-index">
-      {architectureGuides.map(item => (
-        <li class="arch-row">
-          <a class="arch-link" href={url(item.href)}>
-            <div class="arch-copy">
-              <div class="arch-title-line">
-                <h3>{item.title}</h3>
-                {item.count !== undefined && (
-                  <span class="arch-count">{item.count} {item.count === 1 ? 'note' : 'notes'}</span>
-                )}
-              </div>
+  <!-- 05 / BUILD YOUR OWN: COST, COMPONENTS, FILES & DOCUMENTATION -->
+  <section id="build" class="home-section" aria-labelledby="home-build-title">
+    <div class="section-rule-bar">
+      <span class="section-index">04 <span aria-hidden="true">/</span> BUILD YOUR OWN</span>
+      <div class="section-links">
+        <a class="section-link" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides →</a>
+      </div>
+    </div>
+
+    <div class="section-lead">
+      <h2 id="home-build-title" class="section-heading">Open hardware, local weights, no cloud lock-in</h2>
+      <p class="section-subtitle">
+        Every shell, four-bar linkage, firmware loop, and training pipeline is documented so independent builders can print, wire, or simulate their own machine.
+      </p>
+    </div>
+
+    <div class="build-specs-strip">
+      {buildSpecs.map(spec => (
+        <div class="build-spec-item">
+          <span class="build-spec-label">{spec.label}</span>
+          <strong class="build-spec-val">{spec.value}</strong>
+          <p>{spec.detail}</p>
+        </div>
+      ))}
+    </div>
+
+    <ul class="build-directory">
+      {buildDestinations.map(item => (
+        <li class="build-dir-row">
+          <a
+            class="build-dir-link"
+            href={item.href}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+          >
+            <div class="build-dir-copy">
+              <span class="build-dir-tag">{item.tag}</span>
+              <h3>{item.title}</h3>
               <p>{item.summary}</p>
             </div>
-            <span class="arch-arrow" aria-hidden="true">→</span>
+            <span class="build-dir-arrow" aria-hidden="true">{item.external ? '↗' : '→'}</span>
           </a>
         </li>
       ))}
     </ul>
   </section>
 
-  <!-- 03 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
-  <section class="home-section" aria-labelledby="home-updates-title">
+  <!-- 06 / DEVELOPMENT JOURNAL & FOLLOW THE PROJECT -->
+  <section id="journal" class="home-section" aria-labelledby="home-updates-title">
     <div class="section-rule-bar">
-      <span class="section-index">03 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
+      <span class="section-index">05 <span aria-hidden="true">/</span> DEVELOPMENT JOURNAL</span>
       <div class="section-links">
-        <a class="section-link" href={url('/updates/')}>All updates →</a>
+        <a class="section-link" href={url('/updates/')}>Full journal →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href={url('/archive/')}>All articles ({posts.length})</a>
       </div>
     </div>
-    <h2 id="home-updates-title" class="section-heading">Latest milestones</h2>
+
+    <div class="section-lead">
+      <h2 id="home-updates-title" class="section-heading">Recent progress &amp; bench experiments</h2>
+    </div>
 
     <ol class="journal-list">
       {recent.map(({ entry, post }) => (
@@ -223,8 +419,130 @@ const architectureGuides = [
         </li>
       ))}
     </ol>
+
+    <div class="follow-strip" aria-label="Follow and explore the Ainekio project">
+      <div class="follow-copy">
+        <span class="follow-eyebrow">FOLLOW THE LAB</span>
+        <p>Active independent robotics R&amp;D — nothing for sale, everything open to inspect and test.</p>
+      </div>
+      <div class="follow-actions">
+        <a href="https://github.com/Greg-Aster/Ainekio-bot" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="https://www.youtube.com/@Ainekio" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+        <a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">3D Simulator ↗</a>
+        <a href={url('/about/')}>About &amp; Contact →</a>
+      </div>
+    </div>
   </section>
 </div>
+
+<script>
+  function initHomeActionShowcase() {
+    const grid = document.querySelector<HTMLElement>('[data-action-showcase]')
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.action-video-dialog')
+    if (!grid || !dialog || grid.dataset.bound === 'true') return
+    grid.dataset.bound = 'true'
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const previewVideos = [...grid.querySelectorAll<HTMLVideoElement>('video.action-preview-video')]
+
+    if (!prefersReduced && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        entries => {
+          for (const entry of entries) {
+            const vid = entry.target as HTMLVideoElement
+            if (entry.isIntersecting && !dialog.open) {
+              vid.play().catch(() => {})
+            } else if (!vid.paused) {
+              vid.pause()
+            }
+          }
+        },
+        { threshold: 0.35 },
+      )
+      for (const vid of previewVideos) io.observe(vid)
+    }
+
+    const stage = dialog.querySelector<HTMLElement>('[data-avd-stage]')!
+    const titleEl = dialog.querySelector<HTMLElement>('[data-avd-title]')!
+    const descEl = dialog.querySelector<HTMLElement>('[data-avd-desc]')!
+
+    const teardownModalMedia = () => {
+      stage.querySelectorAll('video').forEach(v => {
+        v.pause()
+        v.removeAttribute('src')
+        v.load()
+      })
+      stage.innerHTML = ''
+    }
+
+    grid.querySelectorAll<HTMLButtonElement>('[data-play-full]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        for (const vid of previewVideos) {
+          if (!vid.paused) vid.pause()
+        }
+        teardownModalMedia()
+
+        const { title, desc, kind, src, poster } = btn.dataset
+        titleEl.textContent = title || ''
+        descEl.textContent = desc || ''
+
+        if (kind === 'youtube' && src) {
+          const iframe = document.createElement('iframe')
+          iframe.className = 'avd-player'
+          iframe.src = src
+          iframe.title = title || 'Ainekio video'
+          iframe.allow = grid.dataset.ytAllow || 'autoplay; encrypted-media; picture-in-picture'
+          iframe.allowFullscreen = true
+          iframe.referrerPolicy = (grid.dataset.ytReferrer ||
+            'strict-origin-when-cross-origin') as ReferrerPolicy
+          stage.append(iframe)
+        } else if (src) {
+          const video = document.createElement('video')
+          video.className = 'avd-player'
+          video.src = src
+          if (poster) video.poster = poster
+          video.controls = true
+          video.playsInline = true
+          video.autoplay = true
+          stage.append(video)
+        }
+
+        if (!dialog.open) dialog.showModal()
+      })
+    })
+
+    dialog.querySelector<HTMLButtonElement>('[data-avd-close]')?.addEventListener('click', () => {
+      dialog.close()
+    })
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog) dialog.close()
+    })
+    dialog.addEventListener('close', () => {
+      teardownModalMedia()
+      if (!prefersReduced) {
+        for (const vid of previewVideos) {
+          const r = vid.getBoundingClientRect()
+          if (r.top < window.innerHeight && r.bottom > 0) {
+            vid.play().catch(() => {})
+          }
+        }
+      }
+    })
+
+    const cleanup = () => {
+      teardownModalMedia()
+      if (dialog.open) dialog.close()
+      for (const vid of previewVideos) {
+        if (!vid.paused) vid.pause()
+      }
+    }
+    document.addEventListener('astro:before-swap', cleanup, { once: true })
+    window.addEventListener('pagehide', cleanup, { once: true })
+  }
+
+  initHomeActionShowcase()
+  document.addEventListener('astro:page-load', initHomeActionShowcase)
+</script>
 
 <style>
   :global(body:has(.ainekio-home) #main-grid) { grid-template-columns: minmax(0, 1fr) !important; }
@@ -236,39 +554,43 @@ const architectureGuides = [
     padding-bottom: 2.5rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(4.5rem, 7.5vw, 6rem);
+    gap: clamp(4.75rem, 8vw, 6.75rem);
     color: var(--text-color);
   }
   .ainekio-home > * { min-width: 0; }
 
   h1 {
-    font-size: var(--text-display);
-    line-height: 1.03;
+    font-family: var(--font-display);
+    font-size: clamp(2.55rem, 5.1vw, 4.25rem);
+    line-height: 1.02;
     font-weight: 700;
-    margin: 0 0 0.75rem;
+    margin: 0;
     letter-spacing: -0.04em;
     color: var(--text-color);
   }
   .hero-title-muted {
-    color: var(--text-color-muted);
+    display: block;
+    color: #9fb2c7;
     font-weight: 500;
   }
   h2.section-heading {
+    font-family: var(--font-display);
     font-size: var(--text-2xl);
     font-weight: 650;
-    line-height: 1.12;
+    line-height: 1.1;
     letter-spacing: -0.03em;
     color: var(--text-color);
-    margin: 0 0 2rem;
+    margin: 0;
   }
   h3 {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    font-size: 1.225rem;
+    font-weight: 650;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
     color: var(--text-color);
   }
-  p { line-height: 1.6; }
+  p { line-height: 1.62; }
   a { color: var(--primary); text-underline-offset: 0.22em; }
   a:hover { text-decoration: underline; }
   a:focus-visible {
@@ -277,224 +599,150 @@ const architectureGuides = [
     border-radius: 2px;
   }
 
-  /* HERO + CRAFTED LATEST-LOG ANNOUNCEMENT BAR */
+  /* 01 / FULL-BLEED UNFRAMED HERO CENTERPIECE */
   .home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.125rem;
-    padding-top: 0;
-    min-width: 0;
-  }
-  .home-hero > * { min-width: 0; }
-
-  .hero-register {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem 0.875rem;
-    padding: 0.4375rem 0.625rem 0.4375rem 0.5rem;
-    border-radius: var(--radius-card);
-    border: 1px solid var(--hairline-strong);
-    background: linear-gradient(180deg, rgb(16 26 37 / 0.9), rgb(10 17 25 / 0.94));
-    box-shadow: var(--rim-top);
-    color: var(--text-color);
-    text-decoration: none;
-    min-width: 0;
-    transition: border-color 150ms ease, background-color 150ms ease;
-  }
-  .hero-register:hover {
-    text-decoration: none;
-    border-color: var(--hairline-accent);
-    background: linear-gradient(180deg, rgb(19 32 45 / 0.94), rgb(12 20 30 / 0.96));
-  }
-
-  .register-lead {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
-    flex-shrink: 0;
-  }
-
-  .register-thumb {
-    display: block;
-    width: 2.875rem;
-    height: 1.875rem;
-    border-radius: 3px;
-    border: 1px solid rgb(255 255 255 / 0.14);
-    background: var(--surface-recessed);
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-  .register-thumb img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 200ms ease;
-  }
-  .hero-register:hover .register-thumb img {
-    transform: scale(1.06);
-  }
-
-  .register-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.22rem 0.5rem;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--primary) 12%, var(--surface-recessed));
-    border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    color: var(--primary);
-    white-space: nowrap;
-  }
-
-  .signal-pip {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 1px;
-    background: var(--signal-live);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--signal-live) 65%, transparent);
-    flex-shrink: 0;
-  }
-
-  .register-date {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-mono);
-    color: var(--text-color-muted);
-    white-space: nowrap;
-  }
-
-  .register-title {
-    min-width: 0;
-    font-size: var(--text-sm);
-    font-weight: 550;
-    line-height: 1.38;
-    color: var(--text-color);
-  }
-
-  .register-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.28rem 0.65rem;
-    border-radius: var(--radius-control);
-    border: 1px solid var(--hairline-strong);
-    background: var(--surface-inset);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-mono);
-    color: var(--primary);
-    white-space: nowrap;
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-  }
-  .hero-register:hover .register-cta {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #031217;
-  }
-  .register-arrow {
-    transition: transform 150ms ease;
-  }
-  .hero-register:hover .register-arrow {
-    transform: translateX(2px);
-  }
-
-  .hero-header {
+    position: relative;
+    width: calc(100% + 2.5rem);
+    margin-inline: -1.25rem;
+    margin-top: -1rem;
+    min-height: clamp(560px, 80vh, 740px);
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.25rem 2.5rem;
-    padding: 0;
+    align-items: center;
+    background: #070d14;
+    overflow: hidden;
   }
+
+  .hero-stage-bleed {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        96deg,
+        rgb(6 11 17 / 0.95) 0%,
+        rgb(6 11 17 / 0.82) 29%,
+        rgb(6 11 17 / 0.18) 52%,
+        transparent 70%
+      ),
+      linear-gradient(
+        180deg,
+        rgb(6 11 17 / 0.36) 0%,
+        transparent 14%,
+        transparent 88%,
+        #0c1218 100%
+      );
+  }
+
+  .hero-overlay-inner {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    max-width: var(--page-width, 90rem);
+    margin: 0 auto;
+    padding: 3.25rem 2rem 3.5rem;
+    pointer-events: none;
+  }
+
   .hero-copy {
-    min-width: 0;
-    max-width: 46rem;
-    flex: 1 1 min(28rem, 100%);
+    max-width: 32.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    pointer-events: auto;
   }
+
+  .hero-identity {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--primary);
+  }
+  .identity-pip {
+    width: 0.45rem;
+    height: 0.45rem;
+    background: var(--primary);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 70%, transparent);
+  }
+
   .home-intro {
     margin: 0;
-    font-size: var(--text-base);
-    line-height: 1.58;
-    color: var(--text-color-secondary);
-    max-width: 56ch;
+    font-size: 1.0625rem;
+    line-height: 1.62;
+    color: #d6e2ef;
+    max-width: 46ch;
   }
 
   .home-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    max-width: 100%;
+    gap: 0.875rem;
+    padding-top: 0.35rem;
   }
   .home-primary-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.625rem 1.375rem;
-    min-height: 2.75rem;
+    padding: 0.72rem 1.45rem;
+    min-height: 2.875rem;
     clip-path: var(--chamfer-sm-outer);
     background: var(--primary);
-    color: #031217;
+    color: #031318;
     font-weight: 650;
-    font-size: 0.875rem;
+    font-size: 0.95rem;
     letter-spacing: -0.01em;
-    transition: filter 140ms ease;
+    transition: filter 140ms ease, transform 140ms ease;
   }
-  .home-primary-link:hover { text-decoration: none; filter: brightness(1.08); }
+  .home-primary-link:hover {
+    text-decoration: none;
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
   .home-secondary-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.625rem 1.125rem;
-    min-height: 2.75rem;
+    gap: 0.45rem;
+    padding: 0.72rem 1.25rem;
+    min-height: 2.875rem;
     border-radius: var(--radius-control);
-    border: 1px solid var(--hairline-strong);
-    background: var(--surface-inset);
-    box-shadow: var(--rim-top);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    background: rgb(8 15 23 / 0.72);
+    backdrop-filter: blur(8px);
     color: var(--text-color);
-    font-weight: 500;
-    font-size: var(--text-sm);
+    font-weight: 550;
+    font-size: 0.95rem;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
   .home-secondary-link:hover {
     text-decoration: none;
     color: var(--primary);
-    border-color: var(--hairline-accent);
-    background: color-mix(in srgb, var(--primary) 8%, var(--surface-inset));
+    border-color: var(--primary);
+    background: rgb(11 22 33 / 0.88);
   }
 
-  .hero-stage {
-    padding: 1px;
-    clip-path: var(--chamfer-outer);
-    background: var(--chamfer-border);
-  }
-  .hero-stage-surface {
-    clip-path: var(--chamfer-inner);
-    background: var(--surface-shell);
-    overflow: hidden;
-  }
-
-  /* SWISS ARCHITECTURAL SECTION RULE BAR */
+  /* SWISS ARCHITECTURAL SECTION HEADERS */
   .section-rule-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
-    padding-top: 1rem;
+    padding-top: 1.125rem;
     margin-bottom: 1rem;
-    border-top: 1px solid var(--hairline-strong);
+    border-top: 1px solid var(--hairline);
   }
   .section-index {
     font-family: var(--font-mono-tech);
@@ -511,94 +759,301 @@ const architectureGuides = [
     gap: 0.5rem;
   }
   .section-link {
-    font-size: var(--text-sm);
-    font-weight: 500;
+    font-size: 0.9375rem;
+    font-weight: 550;
     white-space: nowrap;
   }
   .section-link.is-muted { color: var(--text-color-muted); }
   .section-link.is-muted:hover { color: var(--primary); }
   .section-link-sep { color: rgb(255 255 255 / 0.22); }
 
-  /* 02 / AINEKIO OS & ARCHITECTURE: UNIFIED SECTION LEAD + GUIDE DIRECTORY */
   .section-lead {
-    margin-bottom: 1.75rem;
-  }
-  .section-lead .section-heading {
-    margin: 0 0 0.625rem;
+    margin-bottom: 2rem;
   }
   .section-subtitle {
-    margin: 0;
-    max-width: 66ch;
+    margin: 0.65rem 0 0;
+    max-width: 64ch;
     font-size: var(--text-base);
-    line-height: 1.58;
+    line-height: 1.62;
     color: var(--text-color-secondary);
   }
 
-  .arch-index {
+  /* 02 / SEE IT IN ACTION: LARGE BORDERLESS REAL-WORLD VIDEO PREVIEWS */
+  .action-showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.75rem;
+  }
+
+  .action-feature {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .action-stage-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border-radius: var(--radius-card);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: var(--surface-recessed);
+    overflow: hidden;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 160ms ease, transform 180ms ease;
+  }
+  .action-stage-btn:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .action-stage-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .action-preview-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 320ms ease;
+  }
+  .action-stage-btn:hover .action-preview-video {
+    transform: scale(1.025);
+  }
+
+  .action-stage-scrim {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 45%;
+    background: linear-gradient(to top, rgb(4 8 13 / 0.78), transparent);
+    pointer-events: none;
+  }
+
+  .action-play-pill {
+    position: absolute;
+    left: 0.875rem;
+    bottom: 0.875rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.8rem;
+    border-radius: var(--radius-control);
+    background: rgb(6 12 18 / 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgb(255 255 255 / 0.28);
+    color: #fff;
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .action-stage-btn:hover .action-play-pill {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #031318;
+  }
+  .action-play-tri {
+    width: 0;
+    height: 0;
+    border-block: 0.34rem solid transparent;
+    border-inline-start: 0.52rem solid currentColor;
+  }
+
+  .action-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .action-pillar {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--lineage-v2);
+  }
+  .action-copy h3 {
+    margin: 0;
+  }
+  .action-copy p {
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--text-color-secondary);
+  }
+
+  /* FULL VIDEO DIALOG */
+  .action-video-dialog {
+    width: min(1020px, 94vw);
+    max-width: 1020px;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface-shell);
+    color: var(--text-color);
+    box-shadow: 0 28px 80px rgb(0 0 0 / 0.8);
+    overflow: hidden;
+  }
+  .action-video-dialog::backdrop {
+    background: rgb(3 7 12 / 0.86);
+    backdrop-filter: blur(5px);
+  }
+  .avd-shell {
+    display: grid;
+  }
+  .avd-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface-panel);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .avd-title {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .avd-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-inset);
+    color: var(--text-color);
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .avd-close:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+  .avd-stage {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+  .avd-stage :global(.avd-player) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .avd-desc {
+    margin: 0;
+    padding: 0.875rem 1rem 1rem;
+    font-size: var(--text-base);
+    color: var(--text-color-secondary);
+    background: var(--surface-panel);
+  }
+
+  /* 05 / BUILD YOUR OWN: OPEN HARDWARE SPECS & DIRECTORY */
+  .build-specs-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem 2rem;
+    padding: 1.5rem 0;
+    margin-bottom: 1.5rem;
+    border-block: 1px solid var(--hairline);
+  }
+  .build-spec-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .build-spec-label {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color-muted);
+  }
+  .build-spec-val {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-color);
+  }
+  .build-spec-item p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.52;
+    color: var(--text-color-secondary);
+  }
+
+  .build-directory {
     list-style: none;
     padding: 0;
     margin: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 3rem;
-    border-top: 1px solid var(--hairline);
   }
-  .arch-row {
+  .build-dir-row {
     border-bottom: 1px solid var(--hairline);
     min-width: 0;
   }
-  .arch-link {
+  .build-dir-link {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+    align-items: center;
     gap: 1rem;
-    padding: 1.125rem 0.375rem;
+    padding: 1.25rem 0.25rem;
     color: inherit;
     text-decoration: none;
     transition: background-color 150ms ease;
   }
-  .arch-link:hover {
+  .build-dir-link:hover {
     text-decoration: none;
-    background: rgb(255 255 255 / 0.035);
+    background: rgb(255 255 255 / 0.025);
   }
-  .arch-copy { min-width: 0; }
-  .arch-title-line {
+  .build-dir-copy {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem 0.75rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
   }
-  .arch-title-line h3 {
+  .build-dir-tag {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--text-color-muted);
+  }
+  .build-dir-copy h3 {
     margin: 0;
-    font-size: var(--text-lg);
-    color: var(--text-color);
     transition: color 150ms ease;
   }
-  .arch-link:hover .arch-title-line h3 { color: var(--primary); }
-  .arch-count {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    color: var(--text-color-muted);
+  .build-dir-link:hover .build-dir-copy h3 {
+    color: var(--primary);
   }
-  .arch-copy p {
-    margin: 0.35rem 0 0;
-    font-size: var(--text-sm);
-    line-height: 1.5;
+  .build-dir-copy p {
+    margin: 0;
+    font-size: var(--text-base);
     color: var(--text-color-secondary);
   }
-  .arch-arrow {
+  .build-dir-arrow {
+    font-size: 1.15rem;
     color: var(--text-color-muted);
-    font-size: var(--text-base);
-    padding-top: 0.05rem;
     transition: color 150ms ease, transform 150ms ease;
   }
-  .arch-link:hover .arch-arrow {
+  .build-dir-link:hover .build-dir-arrow {
     color: var(--primary);
-    transform: translateX(4px);
+    transform: translateX(3px);
   }
 
-  /* 03 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
+  /* 06 / DEVELOPMENT JOURNAL & FOLLOW STRIP */
   .journal-list {
     list-style: none;
     padding: 0;
@@ -608,10 +1063,10 @@ const architectureGuides = [
   .journal-row {
     position: relative;
     display: grid;
-    grid-template-columns: 11.5rem 10.5rem minmax(0, 1fr);
+    grid-template-columns: 11.5rem 11.5rem minmax(0, 1fr);
     gap: 1.5rem;
     align-items: center;
-    padding: 1.5rem 0;
+    padding: 1.625rem 0;
     border-bottom: 1px solid var(--hairline);
     min-width: 0;
   }
@@ -636,7 +1091,7 @@ const architectureGuides = [
   .journal-thumb {
     display: block;
     overflow: hidden;
-    border-radius: 2px;
+    border-radius: 3px;
     background: var(--surface-recessed);
   }
   .journal-thumb img {
@@ -650,9 +1105,6 @@ const architectureGuides = [
   .journal-body { min-width: 0; }
   .journal-body h3 {
     margin: 0 0 0.5rem;
-    font-size: var(--text-lg);
-    line-height: 1.3;
-    letter-spacing: -0.02em;
   }
   .journal-row-link {
     color: var(--text-color);
@@ -674,18 +1126,64 @@ const architectureGuides = [
     outline-offset: -2px;
   }
   .journal-body p {
-    font-size: var(--text-sm);
-    line-height: 1.55;
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: 1.6;
     color: var(--text-color-secondary);
-    max-width: 64ch;
+    max-width: 66ch;
+  }
+
+  .follow-strip {
+    margin-top: 2.75rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+  }
+  .follow-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .follow-eyebrow {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 600;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--primary);
+  }
+  .follow-copy p {
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--text-color-secondary);
+  }
+  .follow-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.95rem;
   }
 
   section[id] { scroll-margin-top: 5.25rem; }
 
   @media (max-width: 980px) {
-    .arch-index { grid-template-columns: 1fr; }
+    .action-showcase-grid {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .build-specs-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .build-directory {
+      grid-template-columns: 1fr;
+    }
     .journal-row {
-      grid-template-columns: 10rem minmax(0, 1fr);
+      grid-template-columns: 10.5rem minmax(0, 1fr);
       gap: 1rem 1.25rem;
     }
     .journal-stamp {
@@ -696,46 +1194,44 @@ const architectureGuides = [
     }
   }
 
-  @media (max-width: 767px) {
-    .hero-register {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 0.45rem 0.625rem;
-      padding: 0.5rem 0.625rem;
+  @media (max-width: 959px) {
+    .home-hero {
+      width: calc(100% + 2rem);
+      margin-inline: -1rem;
+      flex-direction: column;
+      align-items: stretch;
+      min-height: 0;
+      margin-top: -0.5rem;
     }
-    .register-thumb {
+    .hero-scrim {
       display: none;
     }
-    .register-cta {
-      grid-row: 1;
-      grid-column: 2;
+    .hero-overlay-inner {
+      order: 1;
+      padding: 1.25rem 1rem 1.25rem;
+      background: linear-gradient(180deg, #0c1218 0%, #070d14 100%);
     }
-    .register-title {
-      grid-column: 1 / -1;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    .hero-copy {
+      max-width: 100%;
+    }
+    .hero-stage-bleed {
+      order: 2;
+      position: relative;
+      inset: auto;
+      width: 100%;
     }
   }
 
   @media (max-width: 767px), (pointer: coarse) {
     .home-primary-link,
     .home-secondary-link,
-    .hero-register {
+    .avd-close {
       min-height: 44px;
     }
   }
 
   @media (max-width: 640px) {
-    .ainekio-home { gap: 3rem; }
-    .home-hero {
-      gap: 1rem;
-      padding-top: 0;
-    }
-    .hero-header {
-      gap: 1rem;
-      padding: 0;
-    }
+    .ainekio-home { gap: 3.5rem; }
     .home-actions {
       width: 100%;
       display: grid;
@@ -746,17 +1242,15 @@ const architectureGuides = [
     .home-secondary-link {
       width: 100%;
     }
+    .build-specs-strip {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
     .journal-row {
       grid-template-columns: 1fr;
       gap: 0.875rem;
-      padding: 1.25rem 0;
+      padding: 1.35rem 0;
     }
-    .journal-thumb img { max-height: 12rem; }
-    .journal-body p {
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
+    .journal-thumb img { max-height: 12.5rem; }
   }
 </style>

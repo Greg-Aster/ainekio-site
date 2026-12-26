@@ -42,7 +42,10 @@ Keep header roles visually and structurally separated:
 ## 3. Graphic Design, Surfaces & Typography
 
 ### Typography Pairing
-- **Two typefaces maximum**: Pair one clean neutral UI/editorial sans (**Inter Variable**) for navigation, headings, and prose with one technical monospace (**JetBrains Mono Variable**) reserved strictly for the wordmark, section eyebrows, index numbers, spec readouts, and status tags.
+- **Three-role industrial monograph type system**:
+  1. **Display (`Space Grotesk Variable`)** for major headlines (`h1`, `h2`, `.font-display`)—engineered geometric proportions with tight negative tracking (`-0.03em` to `-0.04em`).
+  2. **Editorial & UI Sans (`Inter Variable`)** for navigation, card copy, and long-form prose—using `16px` (`1rem`) for primary descriptions and section introductions so prose never shrinks to cramped `14px` dashboard micro-copy.
+  3. **Technical Monospace (`JetBrains Mono Variable`)** reserved strictly for the wordmark, section eyebrows, index numbers, spec readouts, and high-contrast status tags (`≥ 11.5px` floor).
 - **Honest weights**: Never assign font weights that aren't loaded (avoid faux-bold snaps). Use `500` Medium for UI/nav controls, `600`–`700` for headings, and `400` for body prose.
 
 ### Two-Tier Hardware Container System
@@ -55,10 +58,11 @@ Keep header roles visually and structurally separated:
   - No duplicate above-the-fold CTA banners repeating an action already prominent in the hero and navbar.
 - **Alternating page rhythm**: Alternate framed obsidian shells with open grids directly on the dark canvas to eliminate box-inside-a-box fatigue.
 
-### Hero & Copy Discipline (Progressive Disclosure)
-- **No spec dumps in the hero**: A hero answers *"What is this?"* and *"Why does it matter?"* in one headline + one calm sentence (15–22 words). Hardware specs, BOM numbers, and repo lists belong in dedicated section cards and spec pages below.
-- **No inline link clutter**: Keep hero lead copy free of inline hyperlinks; reserve hero interaction for at most **2 actions** (1 primary CTA + 1 quiet secondary link).
-- **Avoid brand echo**: Don't prefix the homepage `<h1>` with the site name when the brand wordmark sits directly above it in the navbar.
+### Hero & Copy Discipline ("Meet Ainekio First")
+- **Lead with the companion, discover the engineering second**: Opening experiences introduce Ainekio as a living mechanical species and show real physical footage before diving into subsystem schematics. Move technical changelog banners into the Development Journal rather than placing them above the hero.
+- **Unframed 3D centerpiece**: On the homepage, integrate the interactive 3D robot environment directly behind the opening typography with a controlled dark gradient and an instant static image fallback + Physical/Digital view toggle, keeping detailed inspection controls progressive (revealed upon selecting a robot).
+- **No spec dumps in the hero**: A hero answers *"What is this?"* and *"What is it like to live with?"* in one identity mark, one headline, and two calm plain-English sentences. Hardware specs, BOM numbers, and repo lists belong in dedicated build sections and reference guides below.
+- **No inline link clutter**: Keep hero lead copy free of inline hyperlinks; reserve hero interaction for **2 primary actions** (`Try the simulator` + `Watch the robot`).
 
 ### Visual Rhythm & GPU Compatibility
 - **Optical cleanliness**: Avoid decorative Unicode symbols (`★`, emojis) inside navigation labels, avoid line-wrapping (`whitespace-nowrap`), and preserve generous negative space around the brand wordmark and nav cluster.
@@ -143,7 +147,7 @@ Visual, layout, and interaction standards grounded in the **Swiss / Internationa
 - **Drafting-table canvas atmosphere**: Ground the dark canvas with subtle architectural depth—an overhead studio radial falloff and a quiet `48 px` drafting dot register (`~3%` opacity)—rather than a dead flat black void. Keep texture whisper-quiet so hardware renders and typography dominate.
 - **Machined surface materiality**: Tier-1 primary shells use deep matte obsidian (`--surface-shell`) with `11 px` 45° chamfered corners (`--chamfer-outer`). Tier-2 hardware specimen plates use a unified `8 px` chamfer (`--chamfer-sm-outer`) or crisp `1 px` hairline frame with a subtle machined top-edge specular rim (`--rim-top`) instead of generic rounded SaaS dark boxes.
 - **Swiss typographic indexing**: Anchor major page sections with tabular monospace index stamps (`01 / LINEAGE`, `02 / ARCHITECTURE`) paired with architectural hairline rules and high-contrast display headings (`-0.03em` to `-0.04em` tracking, tight `1.03–1.15` leading).
-- **Physical-truth hardware lineage coding**: Keep `--primary` (visor cyan) strictly for interactive controls and active states. When identifying the three physical robot generations, use restrained surgical `6 px` hardware color keys grounded in the real builds—**V1 Cobalt (`--lineage-v1`)**, **V2 Crimson (`--lineage-v2`)**, and **V3 Safety Amber (`--lineage-v3`)**—never rainbow borders or neon glows.
+- **Four-channel lineage color system**: Keep `--primary` / `--lineage-os` (visor teal) reserved for interactive controls, active states, and Ainekio OS. Assign each robot generation its consistent physical-truth accent across badges, tabs, and lineage markers: **V1 Cobalt Blue (`--lineage-v1`)**, **V2 Crimson (`--lineage-v2`)**, **V3 Industrial Yellow (`--lineage-v3`)**, and **Ainekio OS Teal (`--lineage-os`)**—never rainbow borders or neon glows.
 - **Whole-site IA integrity**: Never declutter a hub by stranding a core system area behind a hidden dropdown. Whenever a dense widget is simplified or removed from the homepage, verify that its destination remains directly discoverable in the site's global IA (either via a sleek borderless index on the hub or promoted to first-class visual navigation on the owning hub page).
 
 ### The 7-Question Visual, Layout & UX Gate
