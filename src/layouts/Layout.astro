@@ -1,7 +1,6 @@
 ---
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
-import '@fontsource-variable/space-grotesk'
 
 import { profileConfig, siteConfig } from '@/config/config'
 import {
@@ -388,14 +387,9 @@ function scrollFunction() {
   const delta = scrollTop - lastScrollTop
 
   if (backToTopBtn) {
-    const hasOuterGutter = window.innerWidth >= 1560
-    const nearBottom =
-      window.innerHeight + scrollTop >= document.documentElement.scrollHeight - 360
-    const shouldShow =
-      scrollTop > 1100 && (hasOuterGutter || delta < -4 || nearBottom)
-    if (shouldShow) {
+    if (scrollTop > 300) {
       backToTopBtn.classList.remove('hide')
-    } else if (scrollTop <= 500 || (!hasOuterGutter && delta > 8 && !nearBottom)) {
+    } else {
       backToTopBtn.classList.add('hide')
     }
   }

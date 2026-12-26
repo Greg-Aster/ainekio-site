@@ -42,9 +42,6 @@ type AnimatableRobotId = 'v1' | 'v2' | 'v3'
 interface RobotMeta {
   id: RobotId
   shortLabel: string
-  statusBadge: string
-  physicalPhoto: string
-  physicalCaption: string
   title: string
   lineupLabel: string
   lineupSummary: string
@@ -57,9 +54,6 @@ interface RobotMeta {
   guideHref: string
   guideLabel: string
   lineupX: number
-  heroX: number
-  heroZ: number
-  heroRotY: number
 }
 
 interface MotionClip {
@@ -334,10 +328,6 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v1: {
     id: 'v1',
     shortLabel: 'V1',
-    statusBadge: '8-Servo Prototype',
-    physicalPhoto: '/gallery/ainekio-v1-physical-1200.webp',
-    physicalCaption:
-      'Actual 3D-printed Ainekio V1 (~380 g) on living-room carpet — sub-$100 8-servo prototype with OLED eyes.',
     title: 'Ainekio V1: 8-Servo Baseline',
     lineupLabel: 'V1 · 8-Servo Baseline (~380 g)',
     lineupSummary: 'Sub-$100 8-servo build · Prototype tested',
@@ -350,17 +340,10 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     guideHref: '/posts/ainekio-v1/',
     guideLabel: 'V1 Guide',
     lineupX: -0.305,
-    heroX: -0.285,
-    heroZ: 0.02,
-    heroRotY: 0.2,
   },
   v2: {
     id: 'v2',
     shortLabel: 'V2 Kanzagroth',
-    statusBadge: 'Active Physical Robot',
-    physicalPhoto: '/gallery/v2-kanzagroth-carpet-three-quarter-1600.webp',
-    physicalCaption:
-      'Actual 3D-printed Ainekio V2 "Kanzagroth" (650 g) on carpet — exposed 4th-wire feedback harness & live ST7789 visor.',
     title: 'Ainekio V2 "Kanzagroth": Active Floor Build',
     lineupLabel: 'V2 Kanzagroth · Active Floor Build (650 g)',
     lineupSummary: 'Active 12-servo testbed · Walking on carpet',
@@ -373,17 +356,10 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     guideHref: '/posts/ainekio-v2/',
     guideLabel: 'V2 Guide',
     lineupX: -0.058,
-    heroX: -0.055,
-    heroZ: 0.115,
-    heroRotY: -0.1,
   },
   v3: {
     id: 'v3',
     shortLabel: 'V3 Killdozer',
-    statusBadge: 'In Simulation & CAD',
-    physicalPhoto: '/gallery/simulator-ruined-city-rescue-1600.webp',
-    physicalCaption:
-      'Ainekio V3 "Killdozer" (~3 kg) live in the browser MuJoCo simulator — test STLs exported, full physical print queued.',
     title: 'Ainekio V3 "Killdozer": Heavy-Duty CAD & Sim Build',
     lineupLabel: 'V3 Killdozer · Simulated / CAD (~3 kg)',
     lineupSummary: 'Onboard Linux SBC · Live in simulator',
@@ -396,9 +372,6 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     guideHref: '/posts/ainekio-v3-preview/',
     guideLabel: 'V3 Guide',
     lineupX: 0.278,
-    heroX: 0.295,
-    heroZ: -0.065,
-    heroRotY: -0.22,
   },
 }
 
@@ -425,44 +398,6 @@ let isLoading = true
 let loadProgressText = 'Loading 3D viewer…'
 let loadError = ''
 
-// Hero centerpiece state: Physical vs Digital 3D toggle, progressive tools & projected floor labels
-let heroViewMode: 'digital' | 'physical' = 'digital'
-let heroPhysicalFocus: RobotId = 'v2'
-let heroInspectOpen = false
-let projectedLabels: Record<
-  RobotId,
-  { xPct: number; yPct: number; visible: boolean }
-> = {
-  v1: { xPct: 48, yPct: 86, visible: false },
-  v2: { xPct: 65, yPct: 90, visible: false },
-  v3: { xPct: 82, yPct: 84, visible: false },
-}
-
-function setHeroViewMode(next: 'digital' | 'physical') {
-  if (heroViewMode === next) return
-  heroViewMode = next
-  if (next === 'physical') {
-    cameraMenuOpen = false
-    if (activeMode !== 'lineup') {
-      heroPhysicalFocus = activeMode
-    }
-    if (rafId) {
-      cancelAnimationFrame(rafId)
-      rafId = 0
-    }
-  } else {
-    syncRenderLoop()
-    requestRenderFrame()
-  }
-}
-
-function selectPhysicalFocus(id: RobotId) {
-  heroPhysicalFocus = id
-  if (activeMode !== 'lineup') {
-    void handleSelectMode(id)
-  }
-}
-
 // Auto-Showcase Director state (single canonical owner for ambient choreography)
 let showcaseEnabled = true
 let showcasePausedForInteraction = false
@@ -485,10 +420,6 @@ const clipBagByRobot: Record<AnimatableRobotId, string[]> = {
 
 // Motion & Gait Drawer State
 let motionOpen = false
-$: activePhysicalMeta =
-  ROBOTS[activeMode === 'lineup' ? heroPhysicalFocus : activeMode]
-$: showHeroDetailedHud =
-  !heroEmbed || activeMode !== 'lineup' || heroInspectOpen || motionOpen
 let motionCategory: MotionCategory = 'featured'
 let motionQuery = ''
 let lineupTarget: LineupTarget = 'v2'
@@ -823,10 +754,9 @@ async function playShowcaseActionForCurrentMode(
   lastTickMs = performance.now()
 
   if (!userPausedOrbit && controls) {
-    const shouldAutoOrbit = !(heroEmbed && activeMode === 'lineup')
-    autoRotate = shouldAutoOrbit
-    controls.autoRotate = shouldAutoOrbit
-    controls.autoRotateSpeed = activeMode === 'lineup' ? 0.35 : 0.48
+    autoRotate = true
+    controls.autoRotate = true
+    controls.autoRotateSpeed = activeMode === 'lineup' ? 0.4 : 0.48
   }
 
   updateSceneMotionPose(0)
@@ -894,9 +824,9 @@ async function runShowcaseBeat(beatGen: number) {
 
   showcaseBeatCount += 1
 
-  // 2. Periodically switch between V1, V2, V3, and 1:1 Lineup (article embeds only; hero stays in user's chosen view)
+  // 2. Periodically switch between V1, V2, V3, and 1:1 Lineup (when allowed)
   showcaseModelBeatsLeft -= 1
-  if (!heroEmbed && canCycleModelsInShowcase && showcaseModelBeatsLeft <= 0) {
+  if (canCycleModelsInShowcase && showcaseModelBeatsLeft <= 0) {
     const nextModel = drawNextFromBag(modelBag, ALL_SHOWCASE_MODELS, activeMode)
     showcaseModelBeatsLeft = randomBetweenMs(3, 4)
     shellMode = 'full'
@@ -904,9 +834,9 @@ async function runShowcaseBeat(beatGen: number) {
     if (beatGen !== showcaseGeneration) return
   }
 
-  // 3. Choose cutaway / inspection state (keep hero background dark & clean unless visitor chooses cutaway/explode)
+  // 3. Choose cutaway / inspection state (Full Shell, X-Ray, Bare Core, or Explode)
   const nextInspection: ShowcaseInspectionState =
-    heroEmbed || showcaseBeatCount <= 2
+    showcaseBeatCount <= 2
       ? 'full'
       : drawNextFromBag(
           viewBagAnimatable,
@@ -932,12 +862,8 @@ async function runShowcaseBeat(beatGen: number) {
 
   setShellModeInternal(nextInspection)
 
-  // Occasional subtle camera angle glide on single-robot embeds (keep lineup in three-quarter so V3 never blocks V1/V2)
-  if (
-    !heroEmbed &&
-    activeMode !== 'lineup' &&
-    (activeMode === 'v3' || Math.random() < 0.28)
-  ) {
+  // Occasional subtle camera angle glide while keeping gentle orbit active
+  if (activeMode === 'v3' || Math.random() < 0.28) {
     const camChoices: readonly CameraPreset[] =
       nextInspection === 'core'
         ? ['three-quarter', 'side', 'top']
@@ -997,10 +923,7 @@ async function ensureEngine() {
       powerPreference: 'default',
     })
     renderer.setPixelRatio(
-      Math.min(
-        window.devicePixelRatio || 1,
-        heroEmbed ? (isTouchDevice ? 1.15 : 1.25) : isTouchDevice ? 1.25 : 1.5,
-      ),
+      Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5),
     )
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -1073,15 +996,13 @@ async function ensureEngine() {
     camera.position.set(0.28, 0.14, 0.36)
     renderer.setSize(w, h, false)
     const dpr = renderer.getPixelRatio()
-    stageBokeh = heroEmbed
-      ? null
-      : createStageBokehCompositor(
-          THREE,
-          renderer,
-          Math.round(w * dpr),
-          Math.round(h * dpr),
-          isTouchDevice,
-        )
+    stageBokeh = createStageBokehCompositor(
+      THREE,
+      renderer,
+      Math.round(w * dpr),
+      Math.round(h * dpr),
+      isTouchDevice,
+    )
 
     // Register capture-phase wheel guard BEFORE OrbitControls so unarmed mouse-wheel scrolls
     // pass straight to the page while OrbitControls.enableZoom stays true for touch & pinch.
@@ -1133,9 +1054,8 @@ async function ensureEngine() {
       if (idleResumeTimer) clearTimeout(idleResumeTimer)
       idleResumeTimer = setTimeout(() => {
         if (!userPausedOrbit && controls) {
-          const shouldAutoOrbit = !(heroEmbed && activeMode === 'lineup')
-          autoRotate = shouldAutoOrbit
-          controls.autoRotate = shouldAutoOrbit
+          autoRotate = true
+          controls.autoRotate = true
           requestRenderFrame()
         }
       }, 6000)
@@ -1768,28 +1688,22 @@ function computeCameraFraming(
 
   const size = box.getSize(new T.Vector3())
   const center = box.getCenter(new T.Vector3())
-  const aspect = Math.max(0.55, camera?.aspect || 1.6)
-  const heroWideShift =
-    heroEmbed && aspect >= 1.35
-      ? -Math.max(size.x, size.y, size.z) * (mode === 'lineup' ? 0.14 : 0.24)
-      : 0
   const target = new T.Vector3(
-    center.x + heroWideShift,
+    center.x,
     mode === 'lineup'
-      ? center.y * (heroEmbed ? 0.88 : 0.92)
+      ? center.y * 0.92
       : mode === 'v3'
         ? center.y * 0.94
         : center.y * 1.05,
     center.z,
   )
   const maxDim = Math.max(size.x, size.y, size.z)
+  const aspect = Math.max(0.55, camera?.aspect || 1.6)
   const refAspect = mode === 'lineup' ? 1.72 : 1.18
   const aspectScale = Math.max(1, refAspect / aspect)
   const baseMult =
     mode === 'lineup'
-      ? heroEmbed
-        ? 1.08
-        : 1.02
+      ? 1.02
       : mode === 'v1'
         ? 1.48
         : mode === 'v3'
@@ -1884,7 +1798,7 @@ function moveToPreset(
       fromTarget: controls.target.clone(),
       toTarget: framing.target,
       startMs: performance.now(),
-      durationMs: heroEmbed ? 680 : 420,
+      durationMs: 420,
     }
   }
   requestRenderFrame()
@@ -2032,13 +1946,8 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
         ['v3', v3Tpl],
       ] as const) {
         const inst = cloneWithIsolatedShellMaterials(tpl, id)
-        const rx = heroEmbed ? ROBOTS[id].heroX : ROBOTS[id].lineupX
-        const rz = heroEmbed ? ROBOTS[id].heroZ : 0
-        const ry = heroEmbed ? ROBOTS[id].heroRotY : 0
-        inst.position.set(rx, 0, rz)
-        inst.rotation.y = ry
-        inst.userData.restX = rx
-        inst.userData.restZ = rz
+        inst.position.set(ROBOTS[id].lineupX, 0, 0)
+        inst.userData.restX = ROBOTS[id].lineupX
         modelGroup.add(inst)
       }
     } else {
@@ -2054,9 +1963,7 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
 
       const inst = cloneWithIsolatedShellMaterials(tpl, mode)
       inst.position.set(0, 0, 0)
-      inst.rotation.y = 0
       inst.userData.restX = 0
-      inst.userData.restZ = 0
       modelGroup.add(inst)
     }
 
@@ -2065,11 +1972,10 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
       applyExplodeToScene(explodeCurrent)
     }
     if (controls) {
-      controls.autoRotateSpeed = mode === 'lineup' ? 0.38 : 0.62
+      controls.autoRotateSpeed = mode === 'lineup' ? 0.48 : 0.62
       if (!userPausedOrbit) {
-        const shouldAutoOrbit = !(heroEmbed && mode === 'lineup')
-        autoRotate = shouldAutoOrbit
-        controls.autoRotate = shouldAutoOrbit
+        autoRotate = true
+        controls.autoRotate = true
       }
     }
     moveToPreset(activePreset, false, heroReveal)
@@ -2090,9 +1996,6 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
 async function handleSelectMode(mode: ViewerMode) {
   noteUserInteraction()
   hoveredLineupRobot = null
-  if (mode !== 'lineup') {
-    heroPhysicalFocus = mode
-  }
   if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.01) {
     explodeTween = null
     explodeTarget = 0
@@ -2112,7 +2015,6 @@ function applyExplodeToScene(amount: number) {
 
     const id = child.userData.robotId as RobotId | undefined
     const restX = Number(child.userData.restX ?? 0)
-    const restZ = Number(child.userData.restZ ?? 0)
     const liftY = id === 'v3' ? 0.095 : 0.052
     const spreadX = !isLineup
       ? 0
@@ -2121,7 +2023,7 @@ function applyExplodeToScene(amount: number) {
         : id === 'v3'
           ? 0.18
           : -0.02
-    child.position.set(restX + spreadX * clamped, liftY * clamped, restZ)
+    child.position.set(restX + spreadX * clamped, liftY * clamped, 0)
   }
   requestRenderFrame()
 }
@@ -2348,46 +2250,12 @@ function toggleTouchInteractive() {
   syncControlsMode()
 }
 
-function updateProjectedHeroLabels() {
-  if (
-    !heroEmbed ||
-    activeMode !== 'lineup' ||
-    !camera ||
-    !modelGroup ||
-    !THREE
-  ) {
-    return
-  }
-  const v = new THREE.Vector3()
-  const next: Record<
-    RobotId,
-    { xPct: number; yPct: number; visible: boolean }
-  > = {
-    v1: { ...projectedLabels.v1, visible: false },
-    v2: { ...projectedLabels.v2, visible: false },
-    v3: { ...projectedLabels.v3, visible: false },
-  }
-  for (const child of modelGroup.children) {
-    const id = child.userData.robotId as RobotId | undefined
-    if (!id) continue
-    const zPad = id === 'v2' ? 0.11 : id === 'v1' ? 0.08 : 0.14
-    v.set(child.position.x, -0.014, child.position.z + zPad)
-    v.project(camera)
-    if (v.z > 1 || v.z < -1) continue
-    const xPct = Math.max(38, Math.min(88, (v.x * 0.5 + 0.5) * 100))
-    const yPct = Math.max(24, Math.min(87, (-v.y * 0.5 + 0.5) * 100))
-    next[id] = { xPct, yPct, visible: true }
-  }
-  projectedLabels = next
-}
-
 function renderTick(now: number) {
   rafId = 0
   if (
     !engineReady ||
     !isInViewport ||
     document.hidden ||
-    (heroEmbed && heroViewMode === 'physical') ||
     !renderer ||
     !scene ||
     !camera ||
@@ -2495,10 +2363,7 @@ function renderTick(now: number) {
         controls.target.copy(camTween.toTarget)
         camTween = null
       } else {
-        const ease =
-          tRaw < 0.5
-            ? 4 * tRaw * tRaw * tRaw
-            : 1 - Math.pow(-2 * tRaw + 2, 3) / 2
+        const ease = 1 - Math.pow(1 - tRaw, 3)
         camera.position.lerpVectors(camTween.fromPos, camTween.toPos, ease)
         controls.target.lerpVectors(
           camTween.fromTarget,
@@ -2557,12 +2422,12 @@ function renderTick(now: number) {
       camera.layers.set(0)
       renderer.render(scene, camera)
     }
-    updateProjectedHeroLabels()
     lastRenderMs = now
     needsRender = false
 
     const stillAnimating = Boolean(
       autoRotate ||
+        !prefersReducedMotion ||
         isPlayingMotion ||
         explodeTween ||
         Math.abs(explodeTarget - explodeCurrent) > 0.0005 ||
@@ -2582,11 +2447,7 @@ function renderTick(now: number) {
 
 function syncRenderLoop() {
   if (!engineReady) return
-  if (
-    isInViewport &&
-    !document.hidden &&
-    !(heroEmbed && heroViewMode === 'physical')
-  ) {
+  if (isInViewport && !document.hidden) {
     if (!rafId && !inRenderTick) {
       lastTickMs = performance.now()
       rafId = requestAnimationFrame(renderTick)
@@ -2796,8 +2657,7 @@ onDestroy(() => {
   aria-label="Interactive 3D Ainekio robot viewer"
   data-robot-viewer
 >
-  <!-- Top Control Bar (omitted in full-bleed heroEmbed centerpiece) -->
-  {#if !heroEmbed}
+  <!-- Top Control Bar -->
   <div class="rv-topbar">
     <div class="rv-title-block">
       <span class="rv-eyebrow">
@@ -2900,7 +2760,6 @@ onDestroy(() => {
       </button>
     </div>
   </div>
-  {/if}
 
   <!-- Split Workspace: 3D WebGL Viewport + Expandable Motion & Gait Side Menu -->
   <div class="rv-workspace" class:is-drawer-open={motionOpen}>
@@ -2908,246 +2767,25 @@ onDestroy(() => {
       <div
         bind:this={stageEl}
         class="rv-stage"
-        class:is-physical-mode={heroEmbed && heroViewMode === 'physical'}
-        class:is-scroll-passthrough={!isInteractiveCanvas || (heroEmbed && heroViewMode === 'physical')}
+        class:is-scroll-passthrough={!isInteractiveCanvas}
         class:is-touch-interactive={touchInteractive}
         on:pointerdown={handleStagePointerDown}
         on:pointerleave={handleStagePointerLeave}
       >
-        {#if heroEmbed}
-          <!-- Instant Static Preload & Physical Hardware Layer -->
-          <div
-            class="rv-physical-backdrop"
-            class:is-visible={isLoading || heroViewMode === 'physical'}
-            class:is-photo-active={heroViewMode === 'physical'}
-            aria-hidden={heroViewMode !== 'physical'}
-          >
-            <img
-              class="rv-physical-img"
-              src={url(activePhysicalMeta.physicalPhoto)}
-              alt={heroViewMode === 'physical' ? activePhysicalMeta.physicalCaption : ''}
-              width="1600"
-              height="900"
-              loading="eager"
-              fetchpriority="high"
-              decoding="async"
-            />
-          </div>
-        {/if}
-
         <canvas
           bind:this={canvasEl}
           class="rv-canvas"
-          class:is-hidden-for-photo={heroEmbed && (isLoading || heroViewMode === 'physical')}
           class:is-pan-mode={dragMode === 'pan'}
           class:is-pickable={activeMode === 'lineup' && hoveredLineupRobot !== null && !isOrbitActive}
-          class:is-scroll-passthrough={!isInteractiveCanvas || (heroEmbed && heroViewMode === 'physical')}
+          class:is-scroll-passthrough={!isInteractiveCanvas}
           class:is-touch-interactive={touchInteractive}
           on:pointerdown={handleCanvasPointerDown}
           on:pointermove={handleCanvasPointerMove}
           on:pointerup={handleCanvasPointerUp}
         ></canvas>
 
-        {#if heroEmbed}
-          <!-- Top-Right Hero Studio Bar: Signature Physical/Digital Toggle + Progressive Controls -->
-          <div class="rv-hero-top-controls">
-            <div class="rv-mode-toggle" role="group" aria-label="Switch between live 3D model and physical hardware photo">
-              <button
-                type="button"
-                class="rv-mode-btn"
-                class:is-active={heroViewMode === 'digital'}
-                aria-pressed={heroViewMode === 'digital'}
-                on:click={() => setHeroViewMode('digital')}
-              >
-                Digital 3D
-              </button>
-              <button
-                type="button"
-                class="rv-mode-btn"
-                class:is-active={heroViewMode === 'physical'}
-                aria-pressed={heroViewMode === 'physical'}
-                on:click={() => setHeroViewMode('physical')}
-              >
-                Physical
-              </button>
-            </div>
-
-            {#if heroViewMode === 'digital' && !isLoading && !loadError}
-              {#if activeMode !== 'lineup'}
-                <button
-                  type="button"
-                  class="rv-hero-pill"
-                  on:click={() => void handleSelectMode('lineup')}
-                >
-                  ← All 3
-                </button>
-              {:else}
-                <button
-                  type="button"
-                  class="rv-hero-pill rv-hero-inspect-btn"
-                  class:is-open={heroInspectOpen}
-                  aria-expanded={heroInspectOpen}
-                  on:click={() => (heroInspectOpen = !heroInspectOpen)}
-                >
-                  <span>Inspect</span>
-                  <span class="rv-chevron" aria-hidden="true">{heroInspectOpen ? '▴' : '▾'}</span>
-                </button>
-              {/if}
-
-              {#if showHeroDetailedHud}
-                <button
-                  type="button"
-                  class="rv-hero-pill"
-                  class:is-open={motionOpen}
-                  class:is-playing={isPlayingMotion}
-                  aria-expanded={motionOpen}
-                  aria-label="Toggle motions library"
-                  on:click={() => void toggleMotionDrawer()}
-                >
-                  <span class="rv-motion-dot" aria-hidden="true"></span>
-                  <span>Motions</span>
-                  <span class="rv-chevron" aria-hidden="true">{motionOpen ? '▾' : '▸'}</span>
-                </button>
-
-                <div bind:this={cameraMenuWrapEl} class="rv-camera-menu-wrap is-inline">
-                  <button
-                    bind:this={cameraMenuBtnEl}
-                    type="button"
-                    class="rv-camera-trigger"
-                    class:is-open={cameraMenuOpen}
-                    aria-expanded={cameraMenuOpen}
-                    aria-haspopup="true"
-                    aria-label="Camera views and orbit controls"
-                    on:click={toggleCameraMenu}
-                  >
-                    <span>Camera</span>
-                    <span class="rv-chevron" aria-hidden="true">{cameraMenuOpen ? '▴' : '▾'}</span>
-                  </button>
-
-                  {#if cameraMenuOpen}
-                    <div class="rv-camera-popover" role="group" aria-label="Camera views and viewport controls">
-                      <div class="rv-cp-section">
-                        <span class="rv-cp-label">Camera angle</span>
-                        <div class="rv-cp-presets" role="group" aria-label="Camera views">
-                          <button type="button" class="rv-cp-chip" class:is-active={activePreset === 'three-quarter'} on:click={() => handlePresetClick('three-quarter')}>3/4</button>
-                          <button type="button" class="rv-cp-chip" class:is-active={activePreset === 'front'} on:click={() => handlePresetClick('front')}>Front</button>
-                          <button type="button" class="rv-cp-chip" class:is-active={activePreset === 'side'} on:click={() => handlePresetClick('side')}>Side</button>
-                          <button type="button" class="rv-cp-chip" class:is-active={activePreset === 'rear'} on:click={() => handlePresetClick('rear')}>Rear</button>
-                          <button type="button" class="rv-cp-chip" class:is-active={activePreset === 'top'} on:click={() => handlePresetClick('top')}>Top</button>
-                        </div>
-                      </div>
-
-                      <div class="rv-cp-section">
-                        <span class="rv-cp-label">Orbit &amp; zoom</span>
-                        <div class="rv-cp-toggles">
-                          <button type="button" class="rv-cp-btn" class:is-active={dragMode === 'pan'} aria-pressed={dragMode === 'pan'} on:click={toggleDragMode}>Move / Pan</button>
-                          <button type="button" class="rv-cp-btn" class:is-active={autoRotate} aria-pressed={autoRotate} on:click={toggleAutoRotate}>{autoRotate ? 'Pause Orbit' : 'Resume Orbit'}</button>
-                          <button type="button" class="rv-cp-btn" class:is-active={isShowcaseRunning} aria-pressed={showcaseEnabled} on:click={toggleShowcase}>{showcaseEnabled ? 'Showcase On' : 'Showcase Off'}</button>
-                          <div class="rv-cp-zoom">
-                            <button type="button" class="rv-cp-btn" aria-label="Zoom in" on:click={() => zoomBy(0.8)}>Zoom +</button>
-                            <button type="button" class="rv-cp-btn" aria-label="Zoom out" on:click={() => zoomBy(1.25)}>Zoom −</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  {/if}
-                </div>
-              {/if}
-            {/if}
-          </div>
-
-          <!-- Projected 3D Floor Labels Beneath Each Robot in Lineup Mode -->
-          {#if heroViewMode === 'digital' && activeMode === 'lineup' && !isLoading && !loadError}
-            <div class="rv-projected-labels" aria-label="Select a robot generation to inspect">
-              {#each ['v1', 'v2', 'v3'] as rid (rid)}
-                {@const rId = rid as RobotId}
-                {@const meta = ROBOTS[rId]}
-                {@const p = projectedLabels[rId]}
-                {#if p.visible}
-                  <button
-                    type="button"
-                    class={`rv-floor-label is-${rId}`}
-                    class:is-featured={rId === 'v2'}
-                    class:is-hovered={hoveredLineupRobot === rId}
-                    style={`left:${p.xPct.toFixed(1)}%; top:${p.yPct.toFixed(1)}%;`}
-                    on:click={() => void selectRobotFromCanvasPick(rId)}
-                  >
-                    <span class={`rv-lineage-dot is-${rId}`} aria-hidden="true"></span>
-                    <span class="rv-floor-name">{meta.shortLabel}</span>
-                    <span class="rv-floor-status">{meta.statusBadge}</span>
-                  </button>
-                {/if}
-              {/each}
-            </div>
-          {/if}
-
-          <!-- Docked Generation Switcher & Status Pill (when a single robot is selected, in Physical mode, or on mobile) -->
-          <div
-            class="rv-hero-bottom-dock"
-            class:is-always-visible={heroViewMode === 'physical' || activeMode !== 'lineup'}
-          >
-            {#if heroViewMode === 'physical'}
-              <p class="rv-physical-caption">{activePhysicalMeta.physicalCaption}</p>
-              <div class="rv-hero-gen-pills" role="group" aria-label="Choose robot generation photo">
-                {#each ['v1', 'v2', 'v3'] as rid (rid)}
-                  {@const rId = rid as RobotId}
-                  <button
-                    type="button"
-                    class={`rv-gen-pill is-${rId}`}
-                    class:is-active={(activeMode === 'lineup' ? heroPhysicalFocus : activeMode) === rId}
-                    on:click={() => selectPhysicalFocus(rId)}
-                  >
-                    <span class={`rv-lineage-dot is-${rId}`} aria-hidden="true"></span>
-                    <span>{ROBOTS[rId].shortLabel}</span>
-                  </button>
-                {/each}
-              </div>
-            {:else if activeMode !== 'lineup' && currentMeta}
-              <div class="rv-selected-card">
-                <div class="rv-selected-info">
-                  <span class={`rv-lineage-dot is-${currentMeta.id}`} aria-hidden="true"></span>
-                  <strong>{currentMeta.shortLabel}</strong>
-                  <span class="rv-selected-sep" aria-hidden="true">·</span>
-                  <span>{currentMeta.statusBadge}</span>
-                  <span class="rv-selected-sep" aria-hidden="true">·</span>
-                  <a href={url(currentMeta.guideHref)}>{currentMeta.guideLabel} →</a>
-                </div>
-                <div class="rv-hero-gen-pills" role="group" aria-label="Switch robot generation">
-                  {#each ['v1', 'v2', 'v3'] as rid (rid)}
-                    {@const rId = rid as RobotId}
-                    <button
-                      type="button"
-                      class={`rv-gen-pill is-${rId}`}
-                      class:is-active={activeMode === rId}
-                      on:click={() => void selectRobotFromCanvasPick(rId)}
-                    >
-                      <span class={`rv-lineage-dot is-${rId}`} aria-hidden="true"></span>
-                      <span>{rId.toUpperCase()}</span>
-                    </button>
-                  {/each}
-                </div>
-              </div>
-            {:else}
-              <!-- Mobile compact 3-robot selector strip -->
-              <div class="rv-mobile-lineup-strip" role="group" aria-label="Select a robot generation">
-                {#each ['v1', 'v2', 'v3'] as rid (rid)}
-                  {@const rId = rid as RobotId}
-                  <button
-                    type="button"
-                    class={`rv-gen-pill is-${rId}`}
-                    on:click={() => void selectRobotFromCanvasPick(rId)}
-                  >
-                    <span class={`rv-lineage-dot is-${rId}`} aria-hidden="true"></span>
-                    <span>{rId === 'v2' ? 'V2 · Physical' : rId === 'v1' ? 'V1 · Proto' : 'V3 · Sim'}</span>
-                  </button>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        {/if}
-
-        {#if isInteractiveCanvas && showHeroDetailedHud && !(heroEmbed && heroViewMode === 'physical')}
-          <!-- Cutaway & Explode HUD: Full Shell · X-Ray · Bare Core · Explode -->
+        {#if isInteractiveCanvas}
+          <!-- Top-Left Icon HUD: Full Shell · X-Ray · Bare Core · Explode -->
           <div class="rv-hud-cluster rv-hud-top-left" role="group" aria-label="Shell cutaway and exploded view">
           <button
             type="button"
@@ -3237,7 +2875,135 @@ onDestroy(() => {
           {/if}
         </div>
 
-        {#if !heroEmbed}
+        {#if heroEmbed}
+          {#if !isLoading && !loadError}
+            <div bind:this={cameraMenuWrapEl} class="rv-camera-menu-wrap">
+              <button
+                bind:this={cameraMenuBtnEl}
+                type="button"
+                class="rv-camera-trigger"
+                class:is-open={cameraMenuOpen}
+                aria-expanded={cameraMenuOpen}
+                aria-haspopup="true"
+                aria-label="Camera views and orbit controls"
+                on:click={toggleCameraMenu}
+              >
+                <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3 20 7.5v9L12 21 4 16.5v-9Z" />
+                  <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5" />
+                </svg>
+                <span>Camera</span>
+                <span class="rv-chevron" aria-hidden="true">{cameraMenuOpen ? '▴' : '▾'}</span>
+              </button>
+
+              {#if cameraMenuOpen}
+                <div class="rv-camera-popover" role="group" aria-label="Camera views and viewport controls">
+                  <div class="rv-cp-section">
+                    <span class="rv-cp-label">Camera angle</span>
+                    <div class="rv-cp-presets" role="group" aria-label="Camera views">
+                      <button
+                        type="button"
+                        class="rv-cp-chip"
+                        class:is-active={activePreset === 'three-quarter'}
+                        aria-label="Three-quarter perspective view"
+                        on:click={() => handlePresetClick('three-quarter')}
+                      >
+                        3/4
+                      </button>
+                      <button
+                        type="button"
+                        class="rv-cp-chip"
+                        class:is-active={activePreset === 'front'}
+                        aria-label="Front view"
+                        on:click={() => handlePresetClick('front')}
+                      >
+                        Front
+                      </button>
+                      <button
+                        type="button"
+                        class="rv-cp-chip"
+                        class:is-active={activePreset === 'side'}
+                        aria-label="Side profile view"
+                        on:click={() => handlePresetClick('side')}
+                      >
+                        Side
+                      </button>
+                      <button
+                        type="button"
+                        class="rv-cp-chip"
+                        class:is-active={activePreset === 'rear'}
+                        aria-label="Rear view"
+                        on:click={() => handlePresetClick('rear')}
+                      >
+                        Rear
+                      </button>
+                      <button
+                        type="button"
+                        class="rv-cp-chip"
+                        class:is-active={activePreset === 'top'}
+                        aria-label="Top-down view"
+                        on:click={() => handlePresetClick('top')}
+                      >
+                        Top
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="rv-cp-section">
+                    <span class="rv-cp-label">Orbit &amp; zoom</span>
+                    <div class="rv-cp-toggles">
+                      <button
+                        type="button"
+                        class="rv-cp-btn"
+                        class:is-active={dragMode === 'pan'}
+                        aria-pressed={dragMode === 'pan'}
+                        on:click={toggleDragMode}
+                      >
+                        Move / Pan
+                      </button>
+                      <button
+                        type="button"
+                        class="rv-cp-btn"
+                        class:is-active={autoRotate}
+                        aria-pressed={autoRotate}
+                        on:click={toggleAutoRotate}
+                      >
+                        {autoRotate ? 'Pause Orbit' : 'Resume Orbit'}
+                      </button>
+                      <button
+                        type="button"
+                        class="rv-cp-btn"
+                        class:is-active={isShowcaseRunning}
+                        aria-pressed={showcaseEnabled}
+                        on:click={toggleShowcase}
+                      >
+                        {showcaseEnabled ? 'Showcase On' : 'Showcase Off'}
+                      </button>
+                      <div class="rv-cp-zoom">
+                        <button
+                          type="button"
+                          class="rv-cp-btn"
+                          aria-label="Zoom in"
+                          on:click={() => zoomBy(0.8)}
+                        >
+                          Zoom +
+                        </button>
+                        <button
+                          type="button"
+                          class="rv-cp-btn"
+                          aria-label="Zoom out"
+                          on:click={() => zoomBy(1.25)}
+                        >
+                          Zoom −
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {/if}
+            </div>
+          {/if}
+        {:else}
           <!-- Top-Right Scene Controls: Move/Pan · Orbit · Auto-Showcase · Zoom · Touch Lock -->
           <div class="rv-hud-cluster rv-hud-top-right" role="group" aria-label="Viewport controls">
             <button
@@ -3401,7 +3167,7 @@ onDestroy(() => {
         {/if}
 
         <!-- Touch Scroll-Safe Toggle: lets mobile visitors scroll freely until they opt in -->
-        {#if isTouchDevice && !isLoading && !loadError && !(heroEmbed && heroViewMode === 'physical')}
+        {#if isTouchDevice && !isLoading && !loadError}
           <button
             type="button"
             class="rv-touch-toggle"
@@ -3420,22 +3186,17 @@ onDestroy(() => {
                 <path d="M18 11a1.5 1.5 0 0 1 3 0v4.5a5.5 5.5 0 0 1-5.5 5.5h-2.8a5.5 5.5 0 0 1-4.4-2.2L5.6 15a1.6 1.6 0 0 1 2.4-2.1L10 14.5V6.5a1.5 1.5 0 0 1 2-1.4" />
               {/if}
             </svg>
-            <span>{touchInteractive ? 'Done' : heroEmbed ? '3D Orbit' : 'Interact with 3D'}</span>
+            <span>{touchInteractive ? 'Done · Scroll' : 'Interact with 3D'}</span>
           </button>
         {/if}
 
         <!-- Loading / Error Overlay -->
-        {#if isLoading && heroEmbed && heroViewMode === 'digital'}
-          <div class="rv-hero-loading-pill" role="status" aria-live="polite">
-            <span class="rv-spinner" aria-hidden="true"></span>
-            <span>Loading live 3D studio…</span>
-          </div>
-        {:else if isLoading && !heroEmbed}
+        {#if isLoading}
           <div class="rv-overlay" role="status" aria-live="polite">
             <span class="rv-spinner" aria-hidden="true"></span>
             <span>{loadProgressText}</span>
           </div>
-        {:else if loadError && !(heroEmbed && heroViewMode === 'physical')}
+        {:else if loadError}
           <div class="rv-overlay is-error" role="alert">
             <span>{loadError}</span>
           </div>
@@ -3782,17 +3543,9 @@ onDestroy(() => {
 
   .robot-viewer.is-hero-embed {
     margin: 0;
-    width: 100%;
-    height: 100%;
     border-radius: 0;
     border: 0;
-    background: #070d14;
     box-shadow: none;
-  }
-
-  .robot-viewer.is-hero-embed .rv-workspace,
-  .robot-viewer.is-hero-embed .rv-viewport-wrap {
-    height: 100%;
   }
 
   .rv-topbar {
@@ -3983,316 +3736,7 @@ onDestroy(() => {
 
   .robot-viewer.is-hero-embed .rv-stage,
   .robot-viewer.is-hero-embed .rv-motion-drawer {
-    height: 100%;
-    min-height: clamp(540px, 76vh, 740px);
-  }
-
-  .rv-canvas.is-hidden-for-photo {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* Instant Static Preload & Physical Robot Toggle Layer */
-  .rv-physical-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 340ms ease;
-    background: #070d14;
-  }
-  .rv-physical-backdrop.is-visible {
-    opacity: 1;
-  }
-  .rv-physical-img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 64% 52%;
-    filter: contrast(1.04) saturate(1.04);
-  }
-  @media (min-width: 960px) {
-    .rv-physical-img {
-      padding-left: 26%;
-      object-position: center 52%;
-      mask-image: linear-gradient(90deg, transparent 18%, #000 42%);
-      -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 42%);
-    }
-  }
-
-  /* Top-Right Hero Studio Bar */
-  .rv-hero-top-controls {
-    position: absolute;
-    top: 1.1rem;
-    right: max(1.25rem, calc((100vw - var(--page-width, 90rem)) / 2 + 1.25rem));
-    z-index: 7;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.45rem;
-  }
-
-  .rv-mode-toggle {
-    display: inline-flex;
-    padding: 0.18rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 17 / 0.82);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgb(255 255 255 / 0.16);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-  }
-
-  .rv-mode-btn {
-    padding: 0.34rem 0.72rem;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
-    font-weight: 600;
-    color: var(--text-color-secondary, #cbd5e1);
-    cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease;
-    white-space: nowrap;
-  }
-  .rv-mode-btn:hover {
-    color: #fff;
-  }
-  .rv-mode-btn.is-active {
-    background: var(--primary, #22d3ee);
-    color: #031318;
-  }
-
-  .rv-hero-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    height: 2.1rem;
-    padding: 0 0.7rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 17 / 0.8);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgb(255 255 255 / 0.15);
-    color: var(--text-color, #f1f5f9);
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
-    white-space: nowrap;
-  }
-  .rv-hero-pill:hover,
-  .rv-hero-pill.is-open {
-    border-color: var(--primary, #22d3ee);
-    color: #fff;
-    background: color-mix(in srgb, var(--primary, #22d3ee) 14%, rgb(6 11 17 / 0.92));
-  }
-  .rv-hero-pill.is-playing {
-    border-color: rgb(52 211 153 / 0.55);
-  }
-
-  .rv-camera-menu-wrap.is-inline {
-    position: relative;
-    top: auto;
-    right: auto;
-  }
-  .rv-camera-menu-wrap.is-inline .rv-camera-trigger {
-    height: 2.1rem;
-    backdrop-filter: blur(10px);
-    background: rgb(6 11 17 / 0.8);
-  }
-
-  /* Projected On-Stage Floor Labels Beneath V1, V2, V3 */
-  .rv-projected-labels {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    pointer-events: none;
-  }
-
-  .rv-floor-label {
-    position: absolute;
-    transform: translate(-50%, -20%);
-    pointer-events: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.42rem;
-    padding: 0.3rem 0.65rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 17 / 0.76);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    color: var(--text-color, #f1f5f9);
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
-    cursor: pointer;
-    white-space: nowrap;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.42);
-    transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
-  }
-  .rv-floor-label.is-featured {
-    border-color: color-mix(in srgb, var(--lineage-v2, #f43f5e) 52%, rgb(255 255 255 / 0.16));
-    background: rgb(11 14 21 / 0.86);
-  }
-  .rv-floor-label:hover,
-  .rv-floor-label.is-hovered {
-    transform: translate(-50%, -28%);
-    border-color: var(--primary, #22d3ee);
-    background: rgb(10 18 27 / 0.94);
-  }
-  .rv-floor-name {
-    font-weight: 700;
-    color: #fff;
-  }
-  .rv-floor-status {
-    color: var(--text-color-muted, #a1b0c4);
-    font-weight: 500;
-  }
-
-  .rv-lineage-dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-  .rv-lineage-dot.is-v1 { background: var(--lineage-v1, #3b82f6); }
-  .rv-lineage-dot.is-v2 { background: var(--lineage-v2, #f43f5e); }
-  .rv-lineage-dot.is-v3 { background: var(--lineage-v3, #f59e0b); }
-
-  /* Bottom Hero Dock (Physical caption, Selected Robot card, or Mobile strip) */
-  .rv-hero-bottom-dock {
-    position: absolute;
-    right: max(1.25rem, calc((100vw - var(--page-width, 90rem)) / 2 + 1.25rem));
-    bottom: 1.25rem;
-    z-index: 6;
-    display: none;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.6rem;
-    max-width: min(38rem, calc(100% - 2.5rem));
-  }
-  .rv-hero-bottom-dock.is-always-visible {
-    display: flex;
-  }
-
-  .rv-physical-caption {
-    margin: 0;
-    padding: 0.42rem 0.75rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 17 / 0.84);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    font-size: 0.82rem;
-    line-height: 1.4;
-    color: var(--text-color, #f1f5f9);
-  }
-
-  .rv-selected-card {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem 0.9rem;
-    padding: 0.42rem 0.65rem 0.42rem 0.8rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 17 / 0.84);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgb(255 255 255 / 0.16);
-  }
-  .rv-selected-info {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.42rem;
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
-    color: var(--text-color-secondary, #cbd5e1);
-  }
-  .rv-selected-info strong {
-    color: #fff;
-  }
-  .rv-selected-info a {
-    color: var(--primary, #22d3ee);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .rv-selected-info a:hover {
-    text-decoration: underline;
-  }
-  .rv-selected-sep {
-    opacity: 0.35;
-  }
-
-  .rv-hero-gen-pills,
-  .rv-mobile-lineup-strip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
-  .rv-gen-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.36rem;
-    padding: 0.3rem 0.6rem;
-    border-radius: 3px;
-    background: rgb(6 11 17 / 0.82);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    color: var(--text-color-secondary, #cbd5e1);
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
-  }
-  .rv-gen-pill:hover {
-    color: #fff;
-    border-color: rgb(255 255 255 / 0.32);
-  }
-  .rv-gen-pill.is-v1.is-active {
-    color: #fff;
-    border-color: var(--lineage-v1, #3b82f6);
-    background: rgb(59 130 246 / 0.2);
-  }
-  .rv-gen-pill.is-v2.is-active {
-    color: #fff;
-    border-color: var(--lineage-v2, #f43f5e);
-    background: rgb(244 63 94 / 0.2);
-  }
-  .rv-gen-pill.is-v3.is-active {
-    color: #fff;
-    border-color: var(--lineage-v3, #f59e0b);
-    background: rgb(245 158 11 / 0.2);
-  }
-
-  /* Keep hero cutaway toolbar clear of left-hand hero typography */
-  .robot-viewer.is-hero-embed .rv-hud-top-left {
-    top: auto;
-    bottom: 1.25rem;
-    left: max(42%, 34rem);
-  }
-
-  .rv-hero-loading-pill {
-    position: absolute;
-    right: 1.25rem;
-    bottom: 1.25rem;
-    z-index: 6;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0.75rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 17 / 0.85);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
-    color: var(--text-color-secondary, #cbd5e1);
-    pointer-events: none;
+    height: clamp(395px, 49vh, 485px);
   }
 
   .robot-viewer.is-compact .rv-stage {
@@ -5026,43 +4470,7 @@ onDestroy(() => {
     }
   }
 
-  @media (max-width: 959px) {
-    .robot-viewer.is-hero-embed .rv-stage {
-      min-height: 360px;
-      height: clamp(360px, 48vh, 450px);
-    }
-    .rv-projected-labels {
-      display: none;
-    }
-    .rv-hero-bottom-dock {
-      display: flex;
-      left: 0.75rem;
-      right: 0.75rem;
-      bottom: 0.75rem;
-      max-width: none;
-      justify-content: center;
-    }
-    .robot-viewer.is-hero-embed .rv-hud-top-left {
-      top: 0.65rem;
-      left: 0.65rem;
-      bottom: auto;
-    }
-    .rv-hero-top-controls {
-      top: 0.65rem;
-      right: 0.65rem;
-    }
-    .robot-viewer.is-hero-embed .rv-touch-toggle {
-      top: 0.65rem;
-      left: 0.65rem;
-      bottom: auto;
-    }
-  }
-
   @media (max-width: 767px), (pointer: coarse) {
-    .rv-mode-btn,
-    .rv-hero-pill,
-    .rv-floor-label,
-    .rv-gen-pill,
     .rv-segmented button,
     .rv-motion-toggle,
     .rv-camera-trigger,
@@ -5088,15 +4496,10 @@ onDestroy(() => {
   }
 
   @media (max-width: 680px) {
-    .rv-hero-inspect-btn {
-      display: none;
-    }
     .robot-viewer.is-hero-embed .rv-stage {
-      min-height: 340px;
-      height: clamp(340px, 45vh, 410px);
+      height: clamp(290px, 39vh, 350px);
     }
     .robot-viewer.is-hero-embed .rv-motion-drawer {
-      min-height: 0;
       height: auto;
       max-height: 350px;
     }

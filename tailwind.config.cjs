@@ -9,7 +9,6 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ["Inter Variable", "Inter", ...defaultTheme.fontFamily.sans],
-        display: ["Space Grotesk Variable", "Space Grotesk", "Inter Variable", ...defaultTheme.fontFamily.sans],
         "jetbrains-mono": ["JetBrains Mono Variable", "JetBrains Mono", "monospace"],
       },
     },

@@ -112,16 +112,10 @@
         --hairline-strong: rgb(255 255 255 / 0.17);
         --hairline-accent: color-mix(in srgb, var(--primary) 42%, rgb(255 255 255 / 0.14));
         --rim-top: inset 0 1px 0 rgb(255 255 255 / 0.11);
-        --lineage-v1: #3b82f6; /* V1 — Cobalt Blue */
-        --lineage-v1-soft: rgb(59 130 246 / 0.14);
-        --lineage-v2: #f43f5e; /* V2 — Kanzagroth Crimson */
-        --lineage-v2-soft: rgb(244 63 94 / 0.14);
-        --lineage-v3: #f59e0b; /* V3 — Killdozer Industrial Yellow */
-        --lineage-v3-soft: rgb(245 158 11 / 0.14);
-        --lineage-os: var(--primary); /* Ainekio OS — Teal */
-        --lineage-os-soft: color-mix(in srgb, var(--primary) 14%, transparent);
+        --lineage-v1: #3b82f6; /* V1 cobalt anodized lower legs */
+        --lineage-v2: #e11d48; /* V2 Kanzagroth crimson scout shell */
+        --lineage-v3: #f59e0b; /* V3 Killdozer industrial safety amber */
         --signal-live: #34d399;
-        --font-display: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
         --font-mono-tech: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
         /* 🎯 LAYOUT - Unified container width matching navbar and all page shells */
@@ -145,7 +139,7 @@
         --input-bg: oklch(0.18 0.01 var(--hue));
         --input-border-color: oklch(0.4 0.01 var(--hue));
         --text-on-primary: oklch(0.98 0.01 var(--hue));
-        --text-color-muted: #a1b0c4;
+        --text-color-muted: #94a3b8;
     }
 
     /* ===================================================================
@@ -233,12 +227,6 @@
     body {
         font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
         font-optical-sizing: auto;
-    }
-
-    h1,
-    h2,
-    .font-display {
-        font-family: var(--font-display);
     }
 
     html.dark,

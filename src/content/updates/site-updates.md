@@ -10,13 +10,13 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Physical V2 now holds its own 50 Hz balance directly on-chip without constant Wi-Fi streaming, improvises multi-beat body gestures timed to its spoken replies, and runs free-form @freestyle prompts directly inside the browser simulator."
+  status: "Moved 50 Hz NeuralPose v10 directly onto ESP32-P4 Core 1 via RISC-V PIE SIMD, shipped 12-primitive freestyle-dsl-v1 (Qwen3.5-0.8B & pure-CPU Granite-350M Q4_K_M), ordered multi-beat TTS coarticulation, and standalone simulator @freestyle routing."
   location: "ESP32-P4 Firmware · Body Control · Ainekio OS"
   updated: 2026-12-25
-  mileage: "On-chip NeuralPose v10 · 12-primitive Freestyle choreography · Speech-motion coarticulation · Simulator @freestyle"
-  section: "Onboard 50 Hz closed-loop balance on ESP32-P4 Core 1 (~1.05 ms/tick RISC-V SIMD), compact local choreography compilation, and speech-synced visor mouths."
+  mileage: "On-chip NeuralPose v10 · freestyle-dsl-v1 Q4_K_M · Multi-beat TTS coarticulation · Standalone @freestyle"
+  section: "Single-frame C1 Hermite pose_program execution on ESP32-P4 Core 1 (~1.05 ms/tick PIE SIMD), sub-1B Freestyle DSL compilation, ordered speech-motion coarticulation, and per-robot AI fencing."
   nextStop: "Extended physical V2 floor runs, 10-stage overnight Sleep cycles, and V3 Killdozer print bring-up."
-  note: "Ainekio V2 no longer relies on 50 Hz Wi-Fi pose streaming from the host PC: NeuralPose v10 (838.5 KiB int8, ~1.05 ms/tick RISC-V PIE SIMD) now runs directly on ESP32-P4 Core 1 from a single keyframe packet. Alongside it, a compact 12-primitive Freestyle model sequences improvised gestures timed to multi-sentence speech, and visitors can trigger @freestyle choreography straight inside simulator.ainek.io."
+  note: "Moved 50 Hz NeuralPose v10 (838.5 KiB int8, ~1.05 ms/tick RISC-V PIE SIMD) directly onto ESP32-P4 Core 1 so Body Control sends one C1 Hermite pose_program frame per gesture with zero 50 Hz Wi-Fi streaming. Trained 12-primitive freestyle-dsl-v1 across 8,000 500 Hz MuJoCo + I²t episodes (Qwen3.5-0.8B Q4_K_M and pure-CPU Granite-4.0-H-350M edge profiles), added ordered multi-beat speech-motion coarticulation with external-speech P4 LCD sync, and shipped standalone simulator @freestyle routing plus per-robot AI fencing."
   areas:
     - label: "On-Chip NeuralPose v10"
       status: "838.5 KiB int8 · ~1.05 ms/tick PIE SIMD"
@@ -28,29 +28,29 @@ current:
       status: "Ordered beats · requestId echo leases"
       detail: "Aligns gestures across TTS synthesis and multi-chunk playback while syncing ESP32-P4 LCD talking mouths during external browser or host speech."
 entries:
-  - title: "Three-Path 50 Hz Neural Motion: On-Chip Balance & Improvised Choreography"
+  - title: "On-chip NeuralPose v10, freestyle-dsl-v1 choreography, ordered TTS coarticulation, and standalone simulator @freestyle"
     date: 2026-12-25
-    location: "ESP32-P4 Firmware, Body Control & Ainekio OS"
-    mileage: "On-chip 50 Hz balance · 12-primitive Freestyle · Speech-synced gestures · Simulator @freestyle"
-    summary: "The robot now keeps its own 50 Hz balance directly onboard without continuous Wi-Fi pose streaming, times improvised gestures to the beats of its spoken sentences, and lets you test @freestyle prompts live in the browser simulator. Under the hood: int8 NeuralPose v10 (~1.05 ms/tick RISC-V SIMD) on ESP32-P4 Core 1 plus a 12-primitive Freestyle DSL."
+    location: "ESP32-P4 PIE SIMD, Body Control & Ainekio OS"
+    mileage: "On-chip NeuralPose v10 · freestyle-dsl-v1 (0.8B / Granite-350M Q4_K_M) · Multi-beat coarticulation · @freestyle"
+    summary: "Moved 50 Hz NeuralPose v10 (~1.05 ms/tick RISC-V PIE SIMD) onto ESP32-P4 Core 1 with single-frame C1 Hermite pose_program dispatch, trained 12-primitive freestyle-dsl-v1 (Qwen3.5-0.8B and pure-CPU Granite-4.0-H-350M Q4_K_M), added ordered multi-beat TTS coarticulation and external-speech LCD sync, and shipped standalone simulator @freestyle routing with per-robot AI fencing."
     url: "/posts/three-system-neural-architecture/"
-  - title: "A five-skin procedural face engine, live phosphor themes, and right-sized vision compute"
+  - title: "A five-skin procedural face engine, live phosphor themes, and smallest-fit vision compute"
     date: 2026-12-20
     location: "ESP32-P4 Face Firmware, Body Control & Ainekio OS"
-    mileage: "5 procedural skins · Saved phosphor tints · 83 KB WASM · Smart GPU/CPU placement"
-    summary: "Ainekio can now switch on the fly between five distinct procedural face styles—Visor, Cyclops, Retro OLED, Mecha Slit, and Aperture—with saved color tints that render pixel-identically on the physical robot, simulator, and web console via an 83 KB WebAssembly build."
+    mileage: "5 procedural skins · HSV/monochrome NVS themes · 83 KB WASM · Smallest-fit GPU/CPU"
+    summary: "Expanded the zero-heap C face engine to five swappable skins (Visor, Cyclops, Retro OLED, Mecha Slit, and Aperture) with flash-saved hue and monochrome phosphor themes, compiled it to 83 KB WebAssembly across web tools, and added smallest-fit GPU/CPU placement for vision, depth, Freestyle, and voice."
     url: "/posts/2026-12-20-five-skin-procedural-face-engine-and-smallest-fit-vision-compute/"
-  - title: "Natural listening posture, echo-free open-mic voice, and honest camera awareness"
+  - title: "Fast conversational posture, browser echo guards, honest camera state, and a modular core"
     date: 2026-12-20
     location: "Ainekio OS, Body Control & NeuralPose"
-    mileage: "Sub-2 ms posture · Open-mic echo guard · Fresh-frame camera checks"
-    summary: "Instead of mechanical head-bobbing while talking, the robot now shifts smoothly into sit-aware listening and gaze postures, ignores its own voice coming out of nearby speakers, and refuses to guess from stale photos when a camera is offline."
+    mileage: "Sub-2 ms posture · 650 ms echo guard · Fresh-photo checks · Layered core"
+    summary: "Replaced automatic speech-shiver bobbing with sub-2 ms sit-aware posture and gaze intents, blocked browser-speaker echo on open robot microphones, rejected stale cached photos from offline cameras, and split eight oversized files into layered modules."
     url: "/posts/2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core/"
-  - title: "One local brain by day, self-training on the same home GPU at night"
+  - title: "One 24 GB MoE brain, a self-coding LoRA, and moving toward nightly self-sufficiency"
     date: 2026-12-15
     location: "Ainekio OS & Local Training Stack"
-    mileage: "Single 24 GB MoE brain · Coding LoRA · 10-stage nightly sleep training"
-    summary: "Simplified Ainekio OS down to one resident Mixture-of-Experts model handling daytime conversation, vision, and tool use in 24 GB of local VRAM, freeing the same GPU overnight to review the day and train updated personality and coding weights."
+    mileage: "Qwen 4 MoE · 9B & 0.8B GPU models retired · Self-coding LoRA · Nightly self-training"
+    summary: "Retired the 9B and 0.8B GPU models for one resident Qwen 4 Mixture-of-Experts brain in 24 GB of local VRAM (keeping free-form Freestyle choreography on CPU 0.8B Q8_0), trained a coding LoRA on months of engineering work, and set up 10-stage nightly cycles on one machine."
     url: "/posts/2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency/"
   - title: "Beyond the patch loop: shifting from making a robot work to refining consciousness"
     date: 2026-12-14
