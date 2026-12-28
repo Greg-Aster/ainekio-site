@@ -1,0 +1,70 @@
+---
+title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
+published: 2026-12-28T09:00:00-08:00
+description: "Why we built Kiolec—a compact, lossless melodic robot language synthesized directly on the ESP32-P4—so Ainekio can speak inner thoughts in Kiolec and outward conversation in English."
+image: "/posts/2026-12-28-kiolec/kiolec-hero.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio, Kiolec, Voice Loop, Ainekio OS, ESP32-P4]
+category: "Perception and Voice"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: perception
+  generation: both
+  kind: journal
+  next: 2026-12-28-moving-forward
+  related: ["voice-loop", "ainekio-os", "2026-12-27-neuralpose-v11"]
+---
+
+import KiolecPlayer from "@components/KiolecPlayer.astro";
+
+Spoken English is great when Ainekio is talking *to* you, and terrible when you want to hear the robot thinking to itself.
+
+Running full neural text-to-speech on every passing inner thought burns gigabytes of memory, streams tens of kilobytes of audio per second over Wi-Fi, and turns the room into a two-sided English monologue where you cannot tell whether the robot is addressing you or muttering to itself. Worse, traditional speech is slow—a human sentence takes forever compared to how fast a local model moves on to its next action.
+
+So we built **Kiolec**: a low-order melodic robot language designed to transfer a lot of information across tiny packets, get thoughts out much faster than traditional speech, and synthesize directly on the `ESP32-P4` with zero external speech server. It is also genuinely cute.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-kiolec/kiolec-hero.webp" alt="Editorial workshop illustration of the four-legged crimson-and-charcoal Ainekio V2 Kanzagroth quadruped crouched attentively on a dark engineering bench, tilting its cyan visor eyes in thought beside delicate glowing cyan-and-amber pentatonic waveform bars and compact 6-bit matrix cells." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>Two distinct voices by ear:</strong> Quiet, high-density Kiolec murmurs for internal thought alongside full spoken language for outward conversation.</figcaption>
+</figure>
+
+## 1. Test Kiolec in your browser
+
+Type any thought below—or tap one of the sample prompts—to run the exact `KLC1` encoder and `16 kHz` single-precision formant synthesizer used in **[Ainekio OS](/posts/ainekio-os/)** and on the robot. Switch between **Inner dialogue** and **Outward Kiolec**, change the mood affect, or swap a period for a question mark to hear how the phrase cadence shifts.
+
+<KiolecPlayer />
+
+## 2. Inner dialogue in Kiolec, conversation in English
+
+Having a dedicated robot language lets us set up a much cleaner default voice split in Ainekio OS ([voice loop guide](/posts/voice-loop/)):
+
+- **Inner dialogue defaults to Kiolec:** Internal reflections, curiosity checks, and passing thoughts use Kiolec's softened inner-murmur profile (`0.72×` base tempo, shifted gently lower and warmer so it never sounds shrill). A separate **Speak Inner Dialogue Aloud** toggle in Voice Settings keeps inner thoughts muted by default on open room microphones until you want to listen in.
+- **Conversational speech stays in your configured language:** Whenever Ainekio actually talks to you, it speaks in whatever outward voice and human language you have configured—English (via Kokoro or Piper) for now.
+
+The moment inner speech is unmuted, you don't have to check a screen or guess who the robot is talking to. A quick, cute melodic murmur means Ainekio is thinking through something on its own; plain English means it is talking to you.
+
+## 3. Packing 1.3 seconds of speech into 27 bytes
+
+Traditional robot audio streams raw waveform chunks over Wi-Fi (`32,000 bytes/s` for uncompressed `16 kHz` 16-bit mono PCM) after waiting for a heavy host TTS process to finish rendering. On a small single-board computer like the Radxa Q6A, keeping Kokoro resident can peak around `1.5 GiB` of RAM.
+
+Kiolec flips that around. Instead of shipping audio over the network, Ainekio OS packs the text and expressive prosody into a single **`KLC1` wire packet**—usually `25 to 120 bytes` total—and lets the `ESP32-P4` synthesize the sound right at the speaker amplifier:
+
+| Metric (`"I think I heard something."`) | Raw `16 kHz` 16-bit PCM | On-Chip `Kiolec` (`KLC1`) |
+| --- | --- | --- |
+| **Network payload** | `41,600 bytes` | **`27 bytes`** (`1,541×` smaller) |
+| **Playback duration (`0.72×` inner voice)** | ~2.1–2.5 s typical English TTS | **`1.30 seconds`** (`8` melodic syllables) |
+| **Host TTS daemon memory** | `~1.5 GiB` peak RSS (Kokoro CPU) | **`0 bytes`** (encoded in-process in `< 0.2 ms`) |
+| **`ESP32-P4` firmware footprint** | Multi-kilobyte PCM ring queues | **`+3,200 bytes` static `.bss` · `0 B` heap** |
+| **Text recoverability** | Audio only (requires STT to read back) | **100% lossless UTF-8 round-trip** |
+
+Every `KLC1` packet starts with a `10-byte` header carrying root pitch, tempo, formant warmth, and optional live affect from [`SubconsciousCore`](/posts/2026-12-14-from-code-churn-to-consciousness-refinement/)—so shifts in valence, arousal, social warmth, or cognitive load naturally nudge how Ainekio sounds without extra prompt rules.
+
+After the header come bit-packed **6-bit reversible cells** covering single letters, high-frequency English pairs (`th`, `er`, `in`, `on`, `ou`, `ea`, `st`, `nd`), common chunks (`the`, `ing`), numbers, and punctuation, with clean escape cells for uppercase and full UTF-8. Because the table is strictly bijective, any receiver—robot, browser simulator, or log tool—can decode the exact original text byte-for-byte from the voice packet while the `ESP32-P4` coalesces those cells into pentatonic formant syllables on its hardware floating-point unit.
+
+All seven C11, Python, TypeScript, and simulator audio parity suites pass across both repositories. Flashing the physical V2 board to tune speaker volume in the room is next on the bench—right alongside [consolidating V2's breakout stack onto a custom carrier PCB](/posts/2026-12-28-moving-forward/).

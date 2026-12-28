@@ -1,13 +1,17 @@
 /**
  * Generate authoritative 3D Studio motion libraries (`ainekio-v{1,2,3}-motions.json`)
- * directly from the live 500 Hz MuJoCo WASM + ESP32-P4 Firmware WASM + Neural Gait &
- * Neural Pose policies in `/home/greggles/Ainekio/apps/simulator`.
+ * directly from:
+ *   1. 500 Hz MuJoCo WASM + ESP32-P4 Firmware WASM + MicroDuck v22 / V1 / V3 neural gaits
+ *   2. 500 Hz HeadlessMuJoCoOracle + NeuralPose v11 (`neural-pose-v11-expressive` + `freestyle-dsl-v1`
+ *      preset routines, emotes, and poses) via `scripts/record-v11-dsl-clips.py`
  *
  * Usage:
- *   cd /home/greggles/Merkin/apps/ainekio && npx tsx scripts/generate-studio-motions.ts
+ *   pnpm prepare:motions
  */
 
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as THREE from 'three'
@@ -15,12 +19,14 @@ import * as THREE from 'three'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+const AINEKIO_PYTHON =
+  '/home/greggles/Ainekio/build/microduck-training-env/bin/python'
+const V11_RECORDER_PY = path.resolve(__dirname, 'record-v11-dsl-clips.py')
 const SIM_PUBLIC_DIR = '/home/greggles/Ainekio/apps/simulator/public'
 const SIM_WORKER_PATH =
   '/home/greggles/Ainekio/apps/simulator/src/sim/mujocoWorker.ts'
 const OUT_MODELS_DIR = path.resolve(__dirname, '../public/models')
 
-// Read exact V2 RobotRoot rest translation from the studio GLB so ty aligns 1:1 with virtualRobotRig.ts
 function readGlbRootY(glbFile: string, nodeName: string): number {
   const buf = fs.readFileSync(glbFile)
   const jsonLen = buf.readUInt32LE(12)
@@ -50,22 +56,41 @@ interface WorkerState {
   rootPosMj: [number, number, number]
   rootQuatMjWxyz: [number, number, number, number]
   jointsDeg: number[]
-  face: { name: string }
+  face?: { name: string }
   neural?: {
     activeRole: string
     activeMotionId?: string
   }
 }
 
+export type ClipCategory = 'actions' | 'gaits' | 'emotes' | 'poses'
+
 interface MotionClipOut {
   id: string
   label: string
-  category: 'gaits' | 'poses' | 'emotes'
+  category: ClipCategory
   featured: boolean
   loop: boolean
+  policy?: string
+  command?: string
+  prompt?: string
+  faces?: Array<[number, string]>
   duration: number
   frames: number
   data: string
+}
+
+interface RecordedV11Clip {
+  id: string
+  label: string
+  category: ClipCategory
+  featured: boolean
+  loop: boolean
+  policy: string
+  command: string
+  prompt?: string
+  faces?: Array<[number, string]>
+  states: WorkerState[]
 }
 
 // Minimal Web Worker global shim driving mujocoWorker.ts synchronously at 50 Hz
@@ -158,7 +183,8 @@ async function waitUntil(pred: () => boolean, timeoutMs = 15000) {
   const t0 = Date.now()
   while (!pred()) {
     if (workerError) throw new Error(`Worker error: ${workerError}`)
-    if (Date.now() - t0 > timeoutMs) throw new Error('Timed out waiting for worker')
+    if (Date.now() - t0 > timeoutMs)
+      throw new Error('Timed out waiting for worker')
     await new Promise(r => setTimeout(r, 15))
   }
 }
@@ -175,7 +201,6 @@ function packFramesToClip(
   states50Hz: WorkerState[],
   meta: Omit<MotionClipOut, 'duration' | 'frames' | 'data'>,
 ): MotionClipOut {
-  // Subsample 50 Hz -> 25 Hz (every 2nd control frame, always keeping final frame if needed)
   const sampled: WorkerState[] = []
   for (let i = 0; i < states50Hz.length; i += 2) {
     sampled.push(states50Hz[i]!)
@@ -189,7 +214,6 @@ function packFramesToClip(
 
   const originX = sampled[0]!.rootPosMj[0]
   const originY = sampled[0]!.rootPosMj[1]
-  // Align initial yaw to 0 rad so every clip begins facing straight +Z in the studio
   const [w0, x0, y0, z0] = sampled[0]!.rootQuatMjWxyz
   tmpQuat.set(y0, z0, x0, w0)
   tmpEuler.setFromQuaternion(tmpQuat, 'YXZ')
@@ -206,7 +230,6 @@ function packFramesToClip(
     const st = sampled[f]!
     const base = f * stride
 
-    // Horizontal displacement rotated into initial heading frame (MuJoCo +X fwd -> dx, +Y left -> dy)
     const rawDxM = st.rootPosMj[0] - originX
     const rawDyM = st.rootPosMj[1] - originY
     const relFwdMm = (rawDxM * cosY - rawDyM * sinY) * 1000
@@ -235,13 +258,11 @@ function packFramesToClip(
     out[base + 0] = clampInt16(relFwdMm / 0.2)
     out[base + 1] = clampInt16(relLatMm / 0.2)
     out[base + 2] = clampInt16((tyMeters * 1000) / 0.2)
-    out[base + 3] = clampInt16(tmpEuler.z * 1000) // rx (roll around +Z)
-    out[base + 4] = clampInt16(tmpEuler.x * 1000) // ry (pitch around +X)
-    out[base + 5] = clampInt16(yawUnwrapped * 1000) // rz (continuous unwrapped yaw around +Y)
+    out[base + 3] = clampInt16(tmpEuler.z * 1000)
+    out[base + 4] = clampInt16(tmpEuler.x * 1000)
+    out[base + 5] = clampInt16(yawUnwrapped * 1000)
 
     if (robot === 'v1') {
-      // MuJoCo V1 jointsDeg: [0:FR_Hip, 1:RR_Hip, 2:FL_Hip, 3:RL_Hip, 4:RR_Knee, 5:FR_Knee, 6:FL_Knee, 7:RL_Knee]
-      // Studio V1 channels (0.1 deg): [6:FL_Hip, 7:FL_Knee, 8:FR_Hip, 9:FR_Knee, 10:RL_Hip, 11:RL_Knee, 12:RR_Hip, 13:RR_Knee]
       const j = st.jointsDeg
       const flHip = 45 - (j[2] ?? 0)
       const flKnee = j[6] ?? 0
@@ -261,7 +282,6 @@ function packFramesToClip(
       out[base + 12] = clampInt16(rrHip * 10)
       out[base + 13] = clampInt16(rrKnee * 10)
     } else {
-      // Both V2 and V3 store 12 MuJoCo joint angles [RL(0..2), RR(3..5), FL(6..8), FR(9..11)] in 0.1 deg units
       for (let k = 0; k < 12; k++) {
         out[base + 6 + k] = clampInt16((st.jointsDeg[k] ?? 0) * 10)
       }
@@ -289,51 +309,29 @@ interface GaitSpec {
   featured: boolean
   warmupSec: number
   recordSec: number
+  command: string
 }
 
 const GAIT_SPECS_V2: GaitSpec[] = [
-  { id: 'walk', label: 'Neural Walk Forward', forward: 100, lateral: 0, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'walk_fast', label: 'Neural Brisk Trot', forward: 100, lateral: 0, turn: 0, speed: 135, featured: true, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'walk_backward', label: 'Neural Walk Reverse', forward: -100, lateral: 0, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'strafe_left', label: 'Neural Strafe Left', forward: 0, lateral: 100, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'strafe_right', label: 'Neural Strafe Right', forward: 0, lateral: -100, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'turn_left', label: 'Neural Turn Left', forward: 0, lateral: 0, turn: 100, speed: 100, featured: true, warmupSec: 1.0, recordSec: 5.2 },
-  { id: 'turn_right', label: 'Neural Turn Right', forward: 0, lateral: 0, turn: -100, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2 },
-  { id: 'walk_arc_left', label: 'Curved Walk Left', forward: 85, lateral: 0, turn: 65, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2 },
+  { id: 'walk', label: 'Neural Walk Forward', forward: 100, lateral: 0, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8, command: 'walk fwd=100 spd=100' },
+  { id: 'walk_fast', label: 'Neural Brisk Trot', forward: 100, lateral: 0, turn: 0, speed: 135, featured: true, warmupSec: 1.2, recordSec: 4.8, command: 'walk fwd=100 spd=135' },
+  { id: 'walk_backward', label: 'Neural Walk Reverse', forward: -100, lateral: 0, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8, command: 'walk fwd=-100 spd=100' },
+  { id: 'strafe_left', label: 'Neural Strafe Left', forward: 0, lateral: 100, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8, command: 'walk lat=100 spd=100' },
+  { id: 'strafe_right', label: 'Neural Strafe Right', forward: 0, lateral: -100, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8, command: 'walk lat=-100 spd=100' },
+  { id: 'turn_left', label: 'Pure Turn Left', forward: 0, lateral: 0, turn: 100, speed: 100, featured: true, warmupSec: 1.0, recordSec: 5.2, command: 'walk turn=100 spd=100' },
+  { id: 'turn_right', label: 'Pure Turn Right', forward: 0, lateral: 0, turn: -100, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2, command: 'walk turn=-100 spd=100' },
+  { id: 'walk_arc_left', label: 'Curved Walk Left', forward: 85, lateral: 0, turn: 65, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2, command: 'walk fwd=85 turn=65 spd=100' },
 ]
 
 const GAIT_SPECS_V1_V3: GaitSpec[] = [
-  { id: 'walk_forward', label: 'Neural Walk Forward', forward: 100, lateral: 0, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'walk_fast', label: 'Neural Brisk Trot', forward: 100, lateral: 0, turn: 0, speed: 130, featured: true, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'walk_backward', label: 'Neural Walk Reverse', forward: -100, lateral: 0, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'strafe_left', label: 'Neural Strafe Left', forward: 0, lateral: 100, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'strafe_right', label: 'Neural Strafe Right', forward: 0, lateral: -100, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8 },
-  { id: 'turn_left', label: 'Neural Turn Left', forward: 0, lateral: 0, turn: 100, speed: 100, featured: true, warmupSec: 1.0, recordSec: 5.2 },
-  { id: 'turn_right', label: 'Neural Turn Right', forward: 0, lateral: 0, turn: -100, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2 },
-  { id: 'walk_arc_left', label: 'Curved Walk Left', forward: 85, lateral: 0, turn: 65, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2 },
-]
-
-const V2_POSE_META: Array<{
-  id: string
-  label: string
-  category: 'poses' | 'emotes'
-  featured: boolean
-  loop: boolean
-}> = [
-  { id: 'stand', label: 'Stand (Calibrated)', category: 'poses', featured: false, loop: false },
-  { id: 'sit', label: 'Sit', category: 'poses', featured: true, loop: false },
-  { id: 'lay', label: 'Lay Down', category: 'poses', featured: true, loop: false },
-  { id: 'crouch', label: 'Crouch', category: 'poses', featured: false, loop: false },
-  { id: 'wave', label: 'Wave', category: 'emotes', featured: true, loop: true },
-  { id: 'bow', label: 'Bow', category: 'emotes', featured: true, loop: true },
-  { id: 'dance', label: 'Dance', category: 'emotes', featured: true, loop: true },
-  { id: 'celebrate', label: 'Celebrate', category: 'emotes', featured: true, loop: true },
-  { id: 'cute', label: 'Cute Tilt', category: 'emotes', featured: true, loop: true },
-  { id: 'pushup', label: 'Push-Up', category: 'emotes', featured: true, loop: true },
-  { id: 'stretch', label: 'Stretch', category: 'emotes', featured: true, loop: true },
-  { id: 'shake', label: 'Shake', category: 'emotes', featured: false, loop: true },
-  { id: 'nod', label: 'Nod', category: 'emotes', featured: false, loop: true },
-  { id: 'point', label: 'Point', category: 'emotes', featured: true, loop: true },
+  { id: 'walk_forward', label: 'Neural Walk Forward', forward: 100, lateral: 0, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8, command: 'walk fwd=100 spd=100' },
+  { id: 'walk_fast', label: 'Neural Brisk Trot', forward: 100, lateral: 0, turn: 0, speed: 130, featured: true, warmupSec: 1.2, recordSec: 4.8, command: 'walk fwd=100 spd=130' },
+  { id: 'walk_backward', label: 'Neural Walk Reverse', forward: -100, lateral: 0, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8, command: 'walk fwd=-100 spd=100' },
+  { id: 'strafe_left', label: 'Neural Strafe Left', forward: 0, lateral: 100, turn: 0, speed: 100, featured: true, warmupSec: 1.2, recordSec: 4.8, command: 'walk lat=100 spd=100' },
+  { id: 'strafe_right', label: 'Neural Strafe Right', forward: 0, lateral: -100, turn: 0, speed: 100, featured: false, warmupSec: 1.2, recordSec: 4.8, command: 'walk lat=-100 spd=100' },
+  { id: 'turn_left', label: 'Neural Turn Left', forward: 0, lateral: 0, turn: 100, speed: 100, featured: true, warmupSec: 1.0, recordSec: 5.2, command: 'walk turn=100 spd=100' },
+  { id: 'turn_right', label: 'Neural Turn Right', forward: 0, lateral: 0, turn: -100, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2, command: 'walk turn=-100 spd=100' },
+  { id: 'walk_arc_left', label: 'Curved Walk Left', forward: 85, lateral: 0, turn: 65, speed: 100, featured: false, warmupSec: 1.0, recordSec: 5.2, command: 'walk fwd=85 turn=65 spd=100' },
 ]
 
 const V1_V3_POSE_META: Array<{
@@ -344,15 +342,87 @@ const V1_V3_POSE_META: Array<{
   loop: boolean
   holdSec: number
   returnToStand: boolean
+  command: string
 }> = [
-  { id: 'stand', label: 'Stand (Calibrated)', category: 'poses', featured: false, loop: false, holdSec: 1.0, returnToStand: false },
-  { id: 'sit', label: 'Sit', category: 'poses', featured: true, loop: false, holdSec: 2.2, returnToStand: false },
-  { id: 'lay_down', label: 'Lay Down', category: 'poses', featured: true, loop: false, holdSec: 2.2, returnToStand: false },
-  { id: 'crouch', label: 'Crouch', category: 'poses', featured: true, loop: false, holdSec: 2.0, returnToStand: false },
-  { id: 'wave_fr', label: 'Wave Right', category: 'emotes', featured: true, loop: true, holdSec: 3.5, returnToStand: true },
-  { id: 'wave_fl', label: 'Wave Left', category: 'emotes', featured: true, loop: true, holdSec: 3.5, returnToStand: true },
-  { id: 'bow', label: 'Bow', category: 'emotes', featured: true, loop: true, holdSec: 2.4, returnToStand: true },
-  { id: 'stretch', label: 'Stretch', category: 'emotes', featured: true, loop: true, holdSec: 2.6, returnToStand: true },
+  { id: 'stand', label: 'Stand (Calibrated)', category: 'poses', featured: false, loop: false, holdSec: 1.0, returnToStand: false, command: 'stance stand' },
+  { id: 'sit', label: 'Sit', category: 'poses', featured: true, loop: false, holdSec: 2.2, returnToStand: false, command: 'stance sit' },
+  { id: 'lay_down', label: 'Lay Down', category: 'poses', featured: true, loop: false, holdSec: 2.2, returnToStand: false, command: 'stance lay_down' },
+  { id: 'crouch', label: 'Crouch', category: 'poses', featured: true, loop: false, holdSec: 2.0, returnToStand: false, command: 'stance crouch' },
+  { id: 'wave_fr', label: 'Wave Right Paw', category: 'emotes', featured: true, loop: true, holdSec: 3.5, returnToStand: true, command: 'wave fr; stance stand' },
+  { id: 'wave_fl', label: 'Wave Left Paw', category: 'emotes', featured: true, loop: true, holdSec: 3.5, returnToStand: true, command: 'wave fl; stance stand' },
+  { id: 'bow', label: 'Play Bow', category: 'emotes', featured: true, loop: true, holdSec: 2.4, returnToStand: true, command: 'bow; stance stand' },
+  { id: 'stretch', label: 'Full Stretch', category: 'emotes', featured: true, loop: true, holdSec: 2.6, returnToStand: true, command: 'stretch; stance stand' },
+]
+
+interface V1V3ComboStep {
+  kind: 'walk' | 'pose'
+  motionId?: string
+  forward?: number
+  lateral?: number
+  turn?: number
+  speed?: number
+  sec: number
+  face: string
+}
+
+const V1_V3_ACTION_COMBOS: Array<{
+  id: string
+  label: string
+  prompt: string
+  command: string
+  steps: V1V3ComboStep[]
+}> = [
+  {
+    id: 'patrol_greet',
+    label: 'Walk Up, Bow & Wave',
+    prompt: 'Walk forward to greet me, bow politely, and wave.',
+    command: 'step fwd n=2; bow; wave fr; stance stand',
+    steps: [
+      { kind: 'walk', forward: 100, lateral: 0, turn: 0, speed: 100, sec: 2.2, face: 'walk' },
+      { kind: 'pose', motionId: 'stand', sec: 0.7, face: 'curious' },
+      { kind: 'pose', motionId: 'bow', sec: 2.0, face: 'bow' },
+      { kind: 'pose', motionId: 'wave_fr', sec: 2.8, face: 'happy' },
+      { kind: 'pose', motionId: 'stand', sec: 1.1, face: 'stand' },
+    ],
+  },
+  {
+    id: 'scout_scan',
+    label: 'Scout Turn & Crouch Scan',
+    prompt: 'Turn to check the room, crouch low, then wave.',
+    command: 'step turn_l deg=60; stance crouch; stance stand; wave fl',
+    steps: [
+      { kind: 'walk', forward: 0, lateral: 0, turn: 100, speed: 100, sec: 1.8, face: 'curious' },
+      { kind: 'pose', motionId: 'crouch', sec: 1.7, face: 'crouch' },
+      { kind: 'pose', motionId: 'stand', sec: 0.9, face: 'surprised' },
+      { kind: 'pose', motionId: 'wave_fl', sec: 2.6, face: 'wave' },
+      { kind: 'pose', motionId: 'stand', sec: 1.0, face: 'happy' },
+    ],
+  },
+  {
+    id: 'double_paw_greet',
+    label: 'Double-Paw Greeting & Bow',
+    prompt: 'Wave with both front paws in turn and take a bow.',
+    command: 'wave fr; wave fl; bow; stance stand',
+    steps: [
+      { kind: 'pose', motionId: 'wave_fr', sec: 2.6, face: 'wave' },
+      { kind: 'pose', motionId: 'stand', sec: 0.6, face: 'happy' },
+      { kind: 'pose', motionId: 'wave_fl', sec: 2.6, face: 'excited' },
+      { kind: 'pose', motionId: 'bow', sec: 2.0, face: 'bow' },
+      { kind: 'pose', motionId: 'stand', sec: 1.0, face: 'love' },
+    ],
+  },
+  {
+    id: 'morning_routine',
+    label: 'Morning Stretch & Sit',
+    prompt: 'Do a big morning stretch, bow, and sit calmly.',
+    command: 'stretch; bow; stance sit; hold 1.2; stance stand',
+    steps: [
+      { kind: 'pose', motionId: 'stretch', sec: 2.4, face: 'stretch' },
+      { kind: 'pose', motionId: 'bow', sec: 1.8, face: 'happy' },
+      { kind: 'pose', motionId: 'sit', sec: 2.2, face: 'love' },
+      { kind: 'pose', motionId: 'stand', sec: 1.2, face: 'stand' },
+    ],
+  },
 ]
 
 async function switchRobot(model: 'v1' | 'v2' | 'v3', spawnZ: number) {
@@ -377,12 +447,70 @@ function resetAndSettle(spawnZ: number, settleFrames = 40) {
 async function warmupPosePolicy(firstMotionId: string, spawnZ: number) {
   resetAndSettle(spawnZ, 25)
   sendToWorker({ type: 'neural-pose', motionId: firstMotionId })
-  // Allow async lazy .bin fetch to resolve in microtask queue
   await new Promise(r => setTimeout(r, 80))
   stepFrames(10)
 }
 
+function recordV1V3Combos(
+  robot: 'v1' | 'v3',
+  spawnZ: number,
+  policyLabel: string,
+): MotionClipOut[] {
+  const out: MotionClipOut[] = []
+  for (const combo of V1_V3_ACTION_COMBOS) {
+    resetAndSettle(spawnZ, 42)
+    const recorded: WorkerState[] = []
+    const faces: Array<[number, string]> = []
+    for (const st of combo.steps) {
+      const tSec = Math.round(recorded.length * 0.02 * 100) / 100
+      faces.push([tSec, st.face])
+      if (st.kind === 'walk') {
+        sendToWorker({
+          type: 'neural-walk',
+          forward: st.forward ?? 0,
+          lateral: st.lateral ?? 0,
+          turn: st.turn ?? 0,
+          speed: st.speed ?? 100,
+        })
+      } else {
+        sendToWorker({ type: 'neural-pose', motionId: st.motionId ?? 'stand' })
+      }
+      recorded.push(...stepFrames(Math.max(1, Math.round(st.sec * 50))))
+    }
+    out.push(
+      packFramesToClip(robot, recorded, {
+        id: combo.id,
+        label: combo.label,
+        category: 'actions',
+        featured: true,
+        loop: true,
+        policy: policyLabel,
+        command: combo.command,
+        prompt: combo.prompt,
+        faces,
+      }),
+    )
+  }
+  return out
+}
+
+function recordNeuralPoseV11Clips(): RecordedV11Clip[] {
+  const tmpFile = path.join(
+    os.tmpdir(),
+    `ainekio-v11-studio-${process.pid}.json`,
+  )
+  console.log('Recording 500 Hz MuJoCo NeuralPose v11 + freestyle-dsl-v1 clips...')
+  execFileSync(AINEKIO_PYTHON, [V11_RECORDER_PY, tmpFile], {
+    stdio: 'inherit',
+  })
+  const raw = JSON.parse(fs.readFileSync(tmpFile, 'utf8')) as RecordedV11Clip[]
+  fs.unlinkSync(tmpFile)
+  return raw
+}
+
 async function main() {
+  const v11Recorded = recordNeuralPoseV11Clips()
+
   await import(pathToFileURL(SIM_WORKER_PATH).href)
 
   const baseFileUrl = pathToFileURL(SIM_PUBLIC_DIR).href
@@ -396,12 +524,30 @@ async function main() {
     dynamicProps: [],
   })
   await waitUntil(() => readyResolved)
-  console.log('Initialized 500 Hz MuJoCo + Firmware + Neural runtime.')
+  console.log('Initialized 500 Hz MuJoCo + Firmware + MicroDuck v22 runtime.')
 
-  // --- 1. GENERATE V2 ("Kanzagroth" Study A: microduck-v20-studya-p4 + neural-pose-v9-studya) ---
+  // --- 1. GENERATE V2 ("Kanzagroth" & "Berkowitz": microduck-v22-pure-turn-p4 + neural-pose-v11-expressive) ---
   await warmupPosePolicy('stand', 0.066)
   const v2Clips: MotionClipOut[] = []
 
+  // Pack NeuralPose v11 multi-step preset actions first so Featured showcases v11 choreography immediately
+  for (const c of v11Recorded.filter(x => x.category === 'actions')) {
+    v2Clips.push(
+      packFramesToClip('v2', c.states, {
+        id: c.id,
+        label: c.label,
+        category: 'actions',
+        featured: c.featured,
+        loop: c.loop,
+        policy: c.policy,
+        command: c.command,
+        prompt: c.prompt,
+        faces: c.faces,
+      }),
+    )
+  }
+
+  // Pack MicroDuck v22 pure-turn & omni walking gaits
   for (const g of GAIT_SPECS_V2) {
     resetAndSettle(0.066, 45)
     sendToWorker({
@@ -420,39 +566,34 @@ async function main() {
         category: 'gaits',
         featured: g.featured,
         loop: true,
+        policy: 'MicroDuck v22',
+        command: g.command,
       }),
     )
   }
 
-  for (const p of V2_POSE_META) {
-    resetAndSettle(0.066, 45)
-    sendToWorker({ type: 'neural-pose', motionId: p.id })
-    const recorded: WorkerState[] = []
-    const maxSteps = 50 * 18 // 18s ceiling
-    for (let s = 0; s < maxSteps; s++) {
-      const [st] = stepFrames(1)
-      if (st) recorded.push(st)
-      if (s > 10 && st?.neural?.activeRole === 'idle') {
-        recorded.push(...stepFrames(18)) // 0.36s calm settle hold
-        break
-      }
-    }
+  // Pack NeuralPose v11 emotes and postures
+  for (const c of v11Recorded.filter(x => x.category !== 'actions')) {
     v2Clips.push(
-      packFramesToClip('v2', recorded, {
-        id: p.id,
-        label: p.label,
-        category: p.category,
-        featured: p.featured,
-        loop: p.loop,
+      packFramesToClip('v2', c.states, {
+        id: c.id,
+        label: c.label,
+        category: c.category,
+        featured: c.featured,
+        loop: c.loop,
+        policy: c.policy,
+        command: c.command,
+        prompt: c.prompt,
+        faces: c.faces,
       }),
     )
   }
 
   const v2Payload = {
     robot: 'v2',
-    version: 3,
-    policyGait: 'microduck-v20-studya-p4',
-    policyPose: 'neural-pose-v9-studya',
+    version: 4,
+    policyGait: 'microduck-v22-pure-turn-p4',
+    policyPose: 'neural-pose-v11-expressive',
     sampleFps: 25,
     stride: 18,
     clips: v2Clips,
@@ -463,10 +604,14 @@ async function main() {
     `Wrote ${v2Path} (${v2Clips.length} clips, ${(fs.statSync(v2Path).size / 1024).toFixed(1)} KB)`,
   )
 
-  // --- 2. GENERATE V1 (8-Servo Clock-Spring: v1-microduck-p4 + neural_pose_v1) ---
+  // --- 2. GENERATE V1 (8-Servo ESP32-P4: v1-microduck-p4 + neural_pose_v1 + preset sequences) ---
   await switchRobot('v1', 0.058)
   await warmupPosePolicy('stand', 0.058)
   const v1Clips: MotionClipOut[] = []
+
+  v1Clips.push(
+    ...recordV1V3Combos('v1', 0.058, 'MicroDuck P4 + NeuralPose V1'),
+  )
 
   for (const g of GAIT_SPECS_V1_V3) {
     resetAndSettle(0.058, 40)
@@ -486,6 +631,8 @@ async function main() {
         category: 'gaits',
         featured: g.featured,
         loop: true,
+        policy: 'MicroDuck V1 (1.8 Hz)',
+        command: g.command,
       }),
     )
   }
@@ -496,7 +643,7 @@ async function main() {
     const recorded = stepFrames(Math.round(p.holdSec * 50))
     if (p.returnToStand) {
       sendToWorker({ type: 'neural-pose', motionId: 'stand' })
-      recorded.push(...stepFrames(60)) // 1.2s smooth neural recovery to stand
+      recorded.push(...stepFrames(60))
     }
     v1Clips.push(
       packFramesToClip('v1', recorded, {
@@ -505,13 +652,15 @@ async function main() {
         category: p.category,
         featured: p.featured,
         loop: p.loop,
+        policy: 'NeuralPose V1',
+        command: p.command,
       }),
     )
   }
 
   const v1Payload = {
     robot: 'v1',
-    version: 3,
+    version: 4,
     policyGait: 'v1-microduck-p4',
     policyPose: 'neural_pose_v1',
     sampleFps: 25,
@@ -524,10 +673,14 @@ async function main() {
     `Wrote ${v1Path} (${v1Clips.length} clips, ${(fs.statSync(v1Path).size / 1024).toFixed(1)} KB)`,
   )
 
-  // --- 3. GENERATE V3 ("Killdozer" Option A-1 + Crawler Ankles: v3-microduck-p4 + neural_pose_v3) ---
+  // --- 3. GENERATE V3 ("Killdozer" Option A-1 + Crawler Ankles: v3-microduck-p4 + neural_pose_v3 + preset sequences) ---
   await switchRobot('v3', 0.182)
   await warmupPosePolicy('stand', 0.182)
   const v3Clips: MotionClipOut[] = []
+
+  v3Clips.push(
+    ...recordV1V3Combos('v3', 0.182, 'MicroDuck V3 + NeuralPose V3'),
+  )
 
   for (const g of GAIT_SPECS_V1_V3) {
     resetAndSettle(0.182, 45)
@@ -547,6 +700,8 @@ async function main() {
         category: 'gaits',
         featured: g.featured,
         loop: true,
+        policy: 'MicroDuck V3',
+        command: g.command,
       }),
     )
   }
@@ -557,7 +712,7 @@ async function main() {
     const recorded = stepFrames(Math.round(p.holdSec * 50))
     if (p.returnToStand) {
       sendToWorker({ type: 'neural-pose', motionId: 'stand' })
-      recorded.push(...stepFrames(65)) // 1.3s smooth neural recovery to stand
+      recorded.push(...stepFrames(65))
     }
     v3Clips.push(
       packFramesToClip('v3', recorded, {
@@ -566,13 +721,15 @@ async function main() {
         category: p.category,
         featured: p.featured,
         loop: p.loop,
+        policy: 'NeuralPose V3',
+        command: p.command,
       }),
     )
   }
 
   const v3Payload = {
     robot: 'v3',
-    version: 3,
+    version: 4,
     policyGait: 'v3-microduck-p4',
     policyPose: 'neural_pose_v3',
     sampleFps: 25,

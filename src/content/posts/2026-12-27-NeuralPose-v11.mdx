@@ -1,0 +1,114 @@
+---
+title: "NeuralPose v11, the Bubbling Cauldron, and Improvising on a Potato"
+published: 2026-12-27T12:00:00-08:00
+description: "Why we stopped hand-choreographing robot gestures, filtered 15,000 AI-generated and physics-tested motion examples into a compact DSL, and cut Freestyle response latency to a third on consumer hardware."
+image: "/posts/2026-12-27-neuralpose-v11/kanzagroth.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio, V2, NeuralPose, Freestyle, LoRA, ESP32-P4]
+category: "Build Journal"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: legs
+  generation: v2
+  kind: journal
+  next: 2026-12-28-kiolec
+  related: ["three-system-neural-architecture", "ainekio-v2", "2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core"]
+---
+
+Tell an earlier build of Ainekio—back on **NeuralPose v9**—to *"pretend you are stirring a bubbling cauldron while looking evil,"* and half the illusion already worked.
+
+Training a LoRA on `Qwen3.5-0.8B` meant that even a tiny sub-billion model understood most motion requests and played along verbally right away. Physically, though, you would watch the robot fall back to executing one or two of the ~20 trained gestures it already knew.
+
+Building new training examples by hand takes real bench labor. You can spend an afternoon choreographing one new routine, and five minutes later someone asks for something completely out of left field. So we threw out hand-choreographed expansion, reworked how the model writes movement, skipped past `v10` as an internal stepping stone, and landed on **NeuralPose v11**.
+
+What `v11` can pull off on modest hardware is genuinely shocking. Here are eight unscripted `@freestyle` prompts recorded back-to-back on the simulator's **Observatory** level with local Body Control attached, stitched straight from live `0.8B` generation and `500 Hz` MuJoCo physics:
+
+<figure className="my-6">
+  <video controls playsinline preload="metadata" width="1280" height="720" poster="/posts/2026-12-27-neuralpose-v11/observatory-freestyle-showcase-poster.webp" className="w-full rounded-xl">
+    <source src="/posts/2026-12-27-neuralpose-v11/observatory-freestyle-showcase.mp4" type="video/mp4" />
+    <a href="/posts/2026-12-27-neuralpose-v11/observatory-freestyle-showcase.mp4">Download the 8-action Observatory Freestyle showcase video.</a>
+  </video>
+  <figcaption><strong>Live unscripted <code>@freestyle</code> session on Observatory (<code>52 s</code>):</strong> V2 Kanzagroth running eight consecutive plain-English prompts through the local <code>0.8B</code> Freestyle generator and <code>NeuralPose v11</code>.</figcaption>
+</figure>
+
+| Time | Prompt Sent to Freestyle | `0.8B` Latency |
+| --- | --- | ---: |
+| `0:00` | `"pretend you are stirring a bubbling cauldron while looking evil"` | `315 ms` |
+| `0:06` | `"act like a witch stirring a cauldron, then wipe your brow"` | `720 ms` |
+| `0:16` | `"give me a high five, then celebrate with an excited bounce"` | `381 ms` |
+| `0:22` | `"pretend like you are DJing on a turntable, then nod to the beat"` | `310 ms` |
+| `0:30` | `"shrug like you have no idea what happened, then tilt your head curiously"` | `372 ms` |
+| `0:36` | `"tap your front foot impatiently, then bow like a stage performer"` | `187 ms` |
+| `0:40` | `"knead dough with your front paws, then do a big relieved stretch"` | `195 ms` |
+| `0:47` | `"sneak low like stalking a bug, jolt back in surprise, then sit down"` | `377 ms` |
+
+## 1. Why 20 hand-built motions hit a wall
+
+Under `v9`, Freestyle learned from roughly twenty core movements performed in different expressive styles. That was enough to prove a small local model could map plain English onto a real quadruped without calling a cloud API, and it handled everyday nods, waves, bows, and crouches well.
+
+The ceiling showed up whenever someone gave the robot a weird, specific scene to act out. A twenty-gesture vocabulary cannot improvise a witch over a pot, a turntable scratch, or a startled recoil—it just remixes whatever canned examples sit closest in embedding space. Scaling that library by hand meant becoming a full-time robot animator instead of building the robot.
+
+## 2. Generating 15,000 examples—and throwing out the junk
+
+Instead of authoring gestures one by one, we flipped the pipeline. We had AI teacher models generate thousands of varied motion prompts paired with candidate choreography programs, combined them with multi-beat compositional sequences across different starting postures (`stand`, `sit`, `crouch`, and `prone`), and put every candidate through an aggressive filter.
+
+Language models love writing plausible-sounding instructions that make zero physical sense on a four-legged body. Every candidate had to clear three gates before entering the dataset:
+
+- **Deduplication and variety:** Near-duplicate routines and prompts that collapsed into the exact same movement skeleton were weeded out, leaving **10,925 distinct DSL skeletons** across the final set.
+- **Prompt-to-motion agreement:** Multi-beat prompts had to show real changes in paw choice, height, speed, face expression, and order rather than generic wiggles.
+- **500 Hz MuJoCo physics and thermal simulation:** Every program ran headless through V2's physical four-bar linkage model and `ESP32-P4` `I²t` motor thermal budget—rejecting falls, self-collisions, and stunts like lifting both front legs off the floor from a standing posture.
+
+In the December 26 curriculum build alone, the oracle rejected **1,663 bad or redundant candidates** and kept **15,000 verified examples** (`6,000` AI teacher examples + `9,000` compositional sequences, split `14,000` train / `1,000` validation).
+
+To give the body room to actually hit those poses, we also reworked V2's dual-sheet four-bar inverse kinematics for elevated and overhead reach (`0–90 mm` vertical paw lift, within `0.25°` parity between Python and C firmware) and decoupled full gesture travel from the narrow standing ADC calibration window while keeping continuous fourth-wire position feedback active.
+
+## 3. Cutting response wait to a third with a direct DSL
+
+The other bottleneck in `v9` was sheer token count. Spelling out a multi-step trajectory in the older numeric format could take around `400` output tokens before the robot moved a millimeter.
+
+Moving to `freestyle-dsl-v1` replaces raw numeric dumps with 13 compact, grammar-locked primitives (`face`, `stance`, `crouch`, `lean`, `paw`, `stir`, `knead`, `shrug`, `groove`, `bow`/`stretch`/`arch`, `step`, and `hold`). Here is the exact program `v11` generated at `0:06` in the Observatory reel above for our Christmas Day prompt—*"act like a witch stirring a cauldron, then wipe your brow"*:
+
+```text
+face curious
+stir fr x=30 y=-7 z=32 r=12 n=4 hz=1.2 spd=70
+face sleepy
+paw fr x=26 y=-18 z=60 pitch=5 roll=5 spd=78 via
+paw fr x=28 y=0 z=85 pitch=6 roll=0 spd=78 via
+paw fr x=30 y=18 z=58 pitch=4 roll=-5 spd=78
+hold 0.25
+lean dx=0 dy=0 dz=0 yaw=0 pitch=0 roll=0 spd=66
+```
+
+An earlier baseline tried to stir using `front`—lifting **both** front paws at once while standing and leaving the simulated robot teetering on its hind legs. `v11` plants three feet, stirs four circles with its right-front paw under `curious` eyes, switches its visor to `sleepy`, sweeps that same paw across its brow at `z=85 mm`, pauses a quarter second, and settles back to level stance.
+
+| Metric | Prior Baseline / `v9` Era | `NeuralPose v11` + `20261226` DSL |
+| --- | --- | --- |
+| **Training curriculum** | ~20 core hand-built motion families (`1,482` earlier variations) | **15,000** physics- &amp; filter-verified examples (`1,663` rejected) |
+| **Wire format &amp; length** | ~400 numeric target tokens | **~65 tokens** (`freestyle-dsl-v1` primitives) |
+| **Generation latency** | Noticeable multi-beat pause (~3× slower in use) | **190 ms** mean desktop GPU (`~275 ms` projected Cortex-A78) |
+| **Spline compile &amp; 50 Hz loop** | Host-heavy trajectory prep | **`< 2 ms`** C1 spline compile → **`50 Hz` on-chip `ESP32-P4`** |
+| **Dec 25 floor prompt suite (14 cases)** | `2 / 14` full motion + physics pass | **`14 / 14` full motion + physics pass** (`60 / 75` wider novel suite) |
+
+In practice, cutting the output format down slashes the robot's response wait to roughly **a third of what it used to be**. All 14 unscripted prompts collected during Christmas Day testing passed both semantic and physics checks in simulation; physical floor verification of the newly exported `v11` policy is next on the bench.
+
+## 4. Fast, versatile, and runs on a potato
+
+The best part of this architecture is how little computer it asks for.
+
+The quantized `Qwen3.5-0.8B` `Q4_K_M` choreography model takes **505 MiB** on disk (with a **212 MiB** pure-CPU `Granite-350M` option for tight edge boards), compiles locally into a single C1 Hermite spline packet in under two milliseconds, and hands off to an **838.5 KiB `int8` NeuralPose v11 policy** ticking 50 times a second directly on the `ESP32-P4` microcontroller ([motion architecture guide](/posts/three-system-neural-architecture/)).
+
+It runs on a potato. A compact single-board computer and a microcontroller can improvise multi-step physical scenes locally without needing a remote workstation or cloud brain tethered in the background.
+
+## 5. Consumer hardware, $10,000 robots, and the zeitgeist
+
+Doing some preliminary digging into what else exists right now, we have not found another system doing open-ended physical improvisation like this on hardware anywhere near this small (that we know of).
+
+It feels like a genuine step forward toward an adaptive, responsive companion robot that actually feels alive in a room. When you ask what happens the moment someone goes off-script, this setup flat-out murders and trounces the expressive functionality of commercial robots costing tens of thousands of dollars—and all of it packs into consumer-grade hardware.
+
+The irony is how fast the world moves right now. On some other corner of the internet, someone might already be building a similar pipeline—or maybe this motion model has already been scraped out of [`Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot/tree/dev/experiments/freestyle) and repackaged somewhere else. Such is the way of the zeitgeist.

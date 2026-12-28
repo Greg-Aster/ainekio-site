@@ -100,6 +100,9 @@ const journalChain = [
   '2026-12-15-one-24gb-moe-brain-self-coding-lora-and-nightly-self-sufficiency',
   '2026-12-20-parameterized-neuralpose-duplex-voice-and-modular-core',
   '2026-12-20-five-skin-procedural-face-engine-and-smallest-fit-vision-compute',
+  '2026-12-27-neuralpose-v11',
+  '2026-12-28-kiolec',
+  '2026-12-28-moving-forward',
   'project-overview',
 ]
 

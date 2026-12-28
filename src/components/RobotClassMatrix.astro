@@ -1,0 +1,342 @@
+---
+interface DotState {
+  level: 'onboard' | 'partial' | 'remote'
+  note: string
+}
+
+interface FeatureRow {
+  feature: string
+  v1: DotState
+  v2: DotState
+  v3: DotState
+}
+
+const rows: FeatureRow[] = [
+  {
+    feature: 'Servo drive, IMU & thermal jam protection',
+    v1: { level: 'onboard', note: 'Onboard' },
+    v2: { level: 'onboard', note: 'Onboard' },
+    v3: { level: 'onboard', note: 'Onboard' },
+  },
+  {
+    feature: 'Independent gait & NeuralPose motion',
+    v1: { level: 'onboard', note: '50 Hz reflexes' },
+    v2: { level: 'onboard', note: 'Full chassis motion' },
+    v3: { level: 'onboard', note: 'Full chassis motion' },
+  },
+  {
+    feature: 'Speech-to-text & text-to-speech',
+    v1: { level: 'partial', note: 'Kiolec synth only' },
+    v2: { level: 'onboard', note: 'Onboard STT / TTS' },
+    v3: { level: 'onboard', note: 'Onboard STT / TTS' },
+  },
+  {
+    feature: 'Vision model inference',
+    v1: { level: 'remote', note: 'Streams frames' },
+    v2: { level: 'onboard', note: 'Light models onboard' },
+    v3: { level: 'onboard', note: 'Local vision & depth' },
+  },
+  {
+    feature: 'Minimal-bandwidth remote / travel link',
+    v1: { level: 'partial', note: 'Wi-Fi stream to host' },
+    v2: { level: 'onboard', note: 'Compact intent data' },
+    v3: { level: 'onboard', note: 'Standalone or uplink' },
+  },
+  {
+    feature: 'Linux filesystem & local directories',
+    v1: { level: 'remote', note: 'MCU flash only' },
+    v2: { level: 'onboard', note: 'Embedded Linux' },
+    v3: { level: 'onboard', note: 'Laptop-class Linux' },
+  },
+  {
+    feature: 'Local language models & light cognition',
+    v1: { level: 'remote', note: 'Remote brain' },
+    v2: { level: 'partial', note: 'To be tested' },
+    v3: { level: 'onboard', note: 'Light LLMs onboard' },
+  },
+  {
+    feature: 'Off-the-shelf + custom PCB build support',
+    v1: { level: 'onboard', note: 'Both supported' },
+    v2: { level: 'onboard', note: 'Both supported' },
+    v3: { level: 'onboard', note: 'Both supported' },
+  },
+  {
+    feature: 'Remote Ainekio OS heavy brain link',
+    v1: { level: 'onboard', note: 'Supported' },
+    v2: { level: 'onboard', note: 'Supported' },
+    v3: { level: 'onboard', note: 'Supported' },
+  },
+]
+
+const stateLabel: Record<DotState['level'], string> = {
+  onboard: 'Onboard capability',
+  partial: 'Hybrid or planned test',
+  remote: 'Handled by remote host',
+}
+---
+
+<section class="class-matrix not-prose" aria-labelledby="class-matrix-heading">
+  <div class="matrix-surface">
+    <header class="matrix-header">
+      <div>
+        <div class="matrix-eyebrow">01 // AT-A-GLANCE CAPABILITY MATRIX</div>
+        <h3 id="class-matrix-heading">Three chassis classes &amp; target onboard hardware</h3>
+      </div>
+      <ul class="matrix-legend" aria-label="Capability indicator key">
+        <li><span class="dot is-onboard" aria-hidden="true"></span>Onboard</li>
+        <li><span class="dot is-partial" aria-hidden="true"></span>Hybrid / Testing</li>
+        <li><span class="dot is-remote" aria-hidden="true"></span>Remote brain</li>
+      </ul>
+    </header>
+
+    <div class="matrix-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="col-feature">Capability</th>
+            <th scope="col" class="col-gen">
+              <span class="gen-head">
+                <span class="lineage-key is-v1" aria-hidden="true"></span>
+                <span>V1 Pocket</span>
+              </span>
+              <span class="gen-board">ESP32-P4</span>
+            </th>
+            <th scope="col" class="col-gen">
+              <span class="gen-head">
+                <span class="lineage-key is-v2" aria-hidden="true"></span>
+                <span>V2 Kanzagroth</span>
+              </span>
+              <span class="gen-board">Orange Pi Zero 3W + PCB</span>
+            </th>
+            <th scope="col" class="col-gen">
+              <span class="gen-head">
+                <span class="lineage-key is-v3" aria-hidden="true"></span>
+                <span>V3 Killdozer</span>
+              </span>
+              <span class="gen-board">Radxa Dragon Q6A SBC</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(row => (
+            <tr>
+              <th scope="row">{row.feature}</th>
+              {([row.v1, row.v2, row.v3] as const).map(cell => (
+                <td>
+                  <span class="cell-wrap">
+                    <span
+                      class:list={['dot', `is-${cell.level}`]}
+                      role="img"
+                      aria-label={stateLabel[cell.level]}
+                    ></span>
+                    <span class="cell-note">{cell.note}</span>
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .class-matrix {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 2rem 0;
+    clip-path: var(--chamfer-sm-outer);
+    color: var(--text-color);
+  }
+  .class-matrix::before,
+  .class-matrix::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+  .class-matrix::before {
+    inset: 0;
+    z-index: -2;
+    background: var(--chamfer-border-subtle);
+  }
+  .class-matrix::after {
+    inset: 1px;
+    z-index: -1;
+    clip-path: var(--chamfer-sm-inner);
+    background: var(--surface-panel);
+  }
+
+  .matrix-surface {
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--rim-top);
+  }
+
+  .matrix-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .matrix-eyebrow {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
+  }
+  h3 {
+    margin: 0.375rem 0 0;
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: #f8fafc;
+  }
+
+  .matrix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    color: var(--text-color-secondary);
+  }
+  .matrix-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .matrix-scroll {
+    width: 0;
+    min-width: 100%;
+    overflow-x: auto;
+    margin-top: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    min-width: 38rem;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  thead th {
+    padding: 0.75rem 0.75rem 0.875rem;
+    text-align: left;
+    vertical-align: bottom;
+    border-bottom: 1px solid var(--hairline-strong);
+  }
+  .col-feature {
+    width: 34%;
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
+  }
+  .col-gen {
+    width: 22%;
+  }
+  .gen-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: #f8fafc;
+  }
+  .lineage-key {
+    width: 0.375rem;
+    height: 0.875rem;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  .lineage-key.is-v1 {
+    background: var(--lineage-v1);
+  }
+  .lineage-key.is-v2 {
+    background: var(--lineage-v2);
+  }
+  .lineage-key.is-v3 {
+    background: var(--lineage-v3);
+  }
+  .gen-board {
+    display: block;
+    margin-top: 0.25rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--text-color-muted);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--hairline);
+  }
+  tbody tr:last-child {
+    border-bottom: 0;
+  }
+  tbody th {
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 500;
+    line-height: 1.4;
+    color: #e2e8f0;
+  }
+  tbody td {
+    padding: 0.75rem;
+    vertical-align: middle;
+  }
+
+  .cell-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .cell-note {
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--text-color-secondary);
+  }
+
+  .dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.is-onboard {
+    background: var(--signal-live);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+  }
+  .dot.is-partial {
+    background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);
+    border: 1.5px solid var(--primary);
+  }
+  .dot.is-remote {
+    background: transparent;
+    border: 1.5px solid rgb(148 163 184 / 0.55);
+  }
+
+  @media (max-width: 640px) {
+    .matrix-surface {
+      padding: 1rem;
+    }
+  }
+</style>

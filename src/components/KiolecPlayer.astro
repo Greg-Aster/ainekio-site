@@ -1,0 +1,687 @@
+<kiolec-player class="kiolec-console not-prose">
+  <div class="kiolec-surface">
+    <header class="kiolec-header">
+      <p class="kiolec-eyebrow">
+        <span class="signal-pip" aria-hidden="true"></span>
+        <span>KLC1 // MELODIC-FORMANT VOICE SYNTHESIZER</span>
+      </p>
+      <span class="kiolec-spec-tag">16 KHZ · 6-BIT BIJECTIVE</span>
+    </header>
+
+    <div class="kiolec-presets" role="group" aria-label="Sample phrases">
+      <button type="button" class="kiolec-chip" data-phrase="I think I heard something.">
+        Heard something
+      </button>
+      <button type="button" class="kiolec-chip" data-phrase="Wait—what is that over by the hallway door?">
+        Hallway curiosity
+      </button>
+      <button type="button" class="kiolec-chip" data-phrase="Stirring the cauldron. Definitely not plotting anything.">
+        Cauldron plot
+      </button>
+      <button type="button" class="kiolec-chip" data-phrase="Battery looks solid. Let's check the other room!">
+        Ready to explore
+      </button>
+    </div>
+
+    <label class="kiolec-field">
+      <span class="kiolec-label-row">
+        <span>Thought or message</span>
+        <span class="kiolec-char-count" data-char-count>26 / 160</span>
+      </span>
+      <textarea
+        rows="2"
+        maxlength="160"
+        autocomplete="off"
+        spellcheck="false"
+      >I think I heard something.</textarea>
+    </label>
+
+    <div class="kiolec-grid">
+      <label class="kiolec-field">
+        <span class="kiolec-label-row"><span>Channel</span></span>
+        <select data-channel>
+          <option value="inner" selected>Inner dialogue (murmur)</option>
+          <option value="outward">Outward Kiolec</option>
+        </select>
+      </label>
+
+      <label class="kiolec-field">
+        <span class="kiolec-label-row"><span>Voice preset</span></span>
+        <select data-preset>
+          <option value="oliver" selected>Oliver / PuppyCat (C4)</option>
+          <option value="alto">Spec Alto (B♭3)</option>
+        </select>
+      </label>
+
+      <label class="kiolec-field">
+        <span class="kiolec-label-row"><span>Mood affect</span></span>
+        <select data-mood>
+          <option value="neutral" selected>Calm / Resting</option>
+          <option value="curious">Curious / Perked</option>
+          <option value="happy">Warm / Excited</option>
+          <option value="sleepy">Sleepy / Low energy</option>
+        </select>
+      </label>
+
+      <label class="kiolec-field">
+        <span class="kiolec-label-row">
+          <span>Tempo</span>
+          <span class="kiolec-mono-val" data-tempo-label>0.72×</span>
+        </span>
+        <input type="range" min="32" max="112" value="46" data-tempo />
+      </label>
+    </div>
+
+    <div class="kiolec-scope" aria-hidden="true">
+      <svg viewBox="0 0 512 64" preserveAspectRatio="none">
+        <line x1="0" y1="32" x2="512" y2="32" class="kiolec-zero-line" />
+        <path class="kiolec-wave" />
+        <line x1="0" y1="2" x2="0" y2="62" class="kiolec-playhead" data-playhead hidden />
+      </svg>
+    </div>
+
+    <div class="kiolec-footer">
+      <button type="button" class="kiolec-play-btn" data-play disabled>
+        <span data-play-label>Play Kiolec</span>
+      </button>
+
+      <dl class="kiolec-telemetry" aria-live="polite">
+        <div>
+          <dt>KLC1 Packet</dt>
+          <dd data-stat-packet>27 B</dd>
+        </div>
+        <div>
+          <dt>16 kHz PCM</dt>
+          <dd data-stat-pcm>41,600 B</dd>
+        </div>
+        <div>
+          <dt>Compression</dt>
+          <dd data-stat-ratio>1,541× smaller</dd>
+        </div>
+        <div>
+          <dt>Duration</dt>
+          <dd data-stat-duration>1.30 s · 8 syl</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="kiolec-wire-row">
+      <span class="kiolec-wire-label">WIRE HEX</span>
+      <code class="kiolec-wire-hex" data-wire-hex>4B 4C 43 31 ...</code>
+    </div>
+  </div>
+  <noscript>
+    <p class="kiolec-noscript">Enable JavaScript to synthesize Kiolec audio in your browser.</p>
+  </noscript>
+</kiolec-player>
+
+<script>
+  import {
+    KIOLEC_SAMPLE_RATE_HZ,
+    coalesceKiolec,
+    encodeKiolec,
+    resolveKiolecHeaderOptions,
+  } from '../lib/kiolec/kiolec-codec'
+  import type { TTSAffectScalars } from '../lib/kiolec/interface'
+  import { synthesizeKiolecSamples } from '../lib/kiolec/kiolec-synth'
+
+  const PRESETS: Record<string, { rootMidiQ2: number; warmthTiltQ7: number }> = {
+    oliver: { rootMidiQ2: 100, warmthTiltQ7: 70 },
+    alto: { rootMidiQ2: 88, warmthTiltQ7: 64 },
+  }
+
+  const MOODS: Record<string, TTSAffectScalars | undefined> = {
+    neutral: undefined,
+    curious: { valence: 0.35, arousal: 0.65, socialWarmth: 0.6, restlessness: 0.45, cognitiveLoad: 0.25 },
+    happy: { valence: 0.85, arousal: 0.75, socialWarmth: 0.9, restlessness: 0.25, cognitiveLoad: 0.1 },
+    sleepy: { valence: 0.1, arousal: 0.1, socialWarmth: 0.65, restlessness: 0.05, cognitiveLoad: 0.45 },
+  }
+
+  class KiolecPlayerElement extends HTMLElement {
+    context?: AudioContext
+    source?: AudioBufferSourceNode
+    rafId = 0
+
+    connectedCallback() {
+      const textarea = this.querySelector('textarea')!
+      const charCount = this.querySelector<HTMLElement>('[data-char-count]')!
+      const channelSelect = this.querySelector<HTMLSelectElement>('[data-channel]')!
+      const presetSelect = this.querySelector<HTMLSelectElement>('[data-preset]')!
+      const moodSelect = this.querySelector<HTMLSelectElement>('[data-mood]')!
+      const tempoInput = this.querySelector<HTMLInputElement>('[data-tempo]')!
+      const tempoLabel = this.querySelector<HTMLElement>('[data-tempo-label]')!
+      const wavePath = this.querySelector<SVGPathElement>('.kiolec-wave')!
+      const playhead = this.querySelector<SVGLineElement>('[data-playhead]')!
+      const playBtn = this.querySelector<HTMLButtonElement>('[data-play]')!
+      const playLabel = this.querySelector<HTMLElement>('[data-play-label]')!
+      const statPacket = this.querySelector<HTMLElement>('[data-stat-packet]')!
+      const statPcm = this.querySelector<HTMLElement>('[data-stat-pcm]')!
+      const statRatio = this.querySelector<HTMLElement>('[data-stat-ratio]')!
+      const statDuration = this.querySelector<HTMLElement>('[data-stat-duration]')!
+      const wireHex = this.querySelector<HTMLElement>('[data-wire-hex]')!
+      const chips = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-phrase]'))
+
+      let samples = new Int16Array(0)
+
+      const syncActiveChip = () => {
+        const trimmed = textarea.value.trim()
+        for (const chip of chips) {
+          const active = chip.dataset.phrase === trimmed
+          chip.dataset.active = active ? 'true' : 'false'
+        }
+      }
+
+      const stopPlayback = () => {
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId)
+          this.rafId = 0
+        }
+        try {
+          this.source?.stop()
+        } catch {
+          // Ignore already-stopped nodes
+        }
+        this.source = undefined
+        playhead.setAttribute('hidden', '')
+        playLabel.textContent = 'Play Kiolec'
+      }
+
+      const update = () => {
+        stopPlayback()
+        syncActiveChip()
+        charCount.textContent = `${textarea.value.length} / 160`
+
+        const rate = Number(tempoInput.value)
+        const multiplier = `${(rate / 64).toFixed(2)}×`
+        tempoLabel.textContent = multiplier
+        tempoInput.setAttribute('aria-valuetext', multiplier)
+
+        playBtn.disabled = true
+        wavePath.removeAttribute('d')
+
+        if (!textarea.value.trim()) {
+          statPacket.textContent = '0 B'
+          statPcm.textContent = '0 B'
+          statRatio.textContent = '—'
+          statDuration.textContent = 'Enter a phrase'
+          wireHex.textContent = '—'
+          return
+        }
+
+        try {
+          const preset = PRESETS[presetSelect.value] ?? PRESETS.oliver!
+          const headerOpts = resolveKiolecHeaderOptions(
+            {
+              rootMidiQ2: preset.rootMidiQ2,
+              tempoScaleQ6: rate,
+              warmthTiltQ7: preset.warmthTiltQ7,
+              affectModulation: true,
+            },
+            {
+              innerMode: channelSelect.value === 'inner',
+              affect: MOODS[moodSelect.value],
+            },
+          )
+          const packet = encodeKiolec(textarea.value, headerOpts)
+          const { header, syllables } = coalesceKiolec(packet)
+          samples = synthesizeKiolecSamples(packet)
+          if (!samples.length) throw new Error('Empty synthesis')
+
+          const bars = 128
+          const step = samples.length / bars
+          let d = ''
+          for (let i = 0; i < bars; i += 1) {
+            let peak = 0
+            const start = Math.floor(i * step)
+            const end = Math.max(start + 1, Math.floor((i + 1) * step))
+            for (let j = start; j < end && j < samples.length; j += 1) {
+              const amp = Math.abs(samples[j]!)
+              if (amp > peak) peak = amp
+            }
+            const h = Math.max(1.25, Math.min(29, (peak / 32768) * 30))
+            const x = 4 * i + 2
+            d += `M${x} ${(32 - h).toFixed(1)}v${(2 * h).toFixed(1)}`
+          }
+          wavePath.setAttribute('d', d)
+
+          const pcmBytes = samples.length * 2
+          const ratio = Math.max(1, Math.round(pcmBytes / packet.length))
+          const seconds = (samples.length / KIOLEC_SAMPLE_RATE_HZ).toFixed(2)
+          const voicedSyl = syllables.filter(s => (s.flags & 1) === 0).length
+
+          statPacket.textContent = `${packet.length} B (${header.cellCount} cells)`
+          statPcm.textContent = `${pcmBytes.toLocaleString('en-US')} B`
+          statRatio.textContent = `${ratio.toLocaleString('en-US')}× smaller`
+          statDuration.textContent = `${seconds} s · ${voicedSyl} syl`
+
+          const previewCount = Math.min(packet.length, 24)
+          const hexBytes = Array.from(packet.subarray(0, previewCount), b =>
+            b.toString(16).toUpperCase().padStart(2, '0'),
+          ).join(' ')
+          wireHex.textContent =
+            packet.length > previewCount
+              ? `${hexBytes} … (+${packet.length - previewCount} B)`
+              : hexBytes
+
+          playBtn.disabled = false
+        } catch {
+          statDuration.textContent = 'Phrase too long'
+          wireHex.textContent = '—'
+        }
+      }
+
+      for (const chip of chips) {
+        chip.addEventListener('click', () => {
+          textarea.value = chip.dataset.phrase ?? ''
+          update()
+        })
+      }
+
+      this.addEventListener('input', update)
+      this.addEventListener('change', update)
+
+      playBtn.addEventListener('click', async () => {
+        if (this.source) {
+          stopPlayback()
+          return
+        }
+        if (!samples.length) return
+
+        try {
+          const ctx = (this.context ??= new AudioContext())
+          await ctx.resume()
+          const buffer = ctx.createBuffer(1, samples.length, KIOLEC_SAMPLE_RATE_HZ)
+          const channel = buffer.getChannelData(0)
+          for (let i = 0; i < samples.length; i += 1) {
+            channel[i] = samples[i]! / 32768
+          }
+
+          const source = ctx.createBufferSource()
+          source.buffer = buffer
+          source.connect(ctx.destination)
+          this.source = source
+
+          const durationSec = samples.length / KIOLEC_SAMPLE_RATE_HZ
+          const startedAt = ctx.currentTime
+          playhead.removeAttribute('hidden')
+          playhead.setAttribute('x1', '0')
+          playhead.setAttribute('x2', '0')
+
+          const tick = () => {
+            if (this.source !== source) return
+            const progress = Math.min(1, Math.max(0, (ctx.currentTime - startedAt) / durationSec))
+            const x = (progress * 512).toFixed(1)
+            playhead.setAttribute('x1', x)
+            playhead.setAttribute('x2', x)
+            if (progress < 1) {
+              this.rafId = requestAnimationFrame(tick)
+            }
+          }
+          this.rafId = requestAnimationFrame(tick)
+
+          source.onended = () => {
+            if (this.source === source) {
+              stopPlayback()
+            }
+          }
+
+          source.start()
+          playLabel.textContent = 'Stop'
+        } catch {
+          stopPlayback()
+          statDuration.textContent = 'Audio blocked by browser'
+        }
+      })
+
+      update()
+    }
+
+    disconnectedCallback() {
+      if (this.rafId) cancelAnimationFrame(this.rafId)
+      try {
+        this.source?.stop()
+      } catch {
+        // Ignore
+      }
+      this.source = undefined
+      void this.context?.close()
+      this.context = undefined
+    }
+  }
+
+  if (!customElements.get('kiolec-player')) {
+    customElements.define('kiolec-player', KiolecPlayerElement)
+  }
+</script>
+
+<style>
+  .kiolec-console {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    isolation: isolate;
+    margin: 1.5rem 0;
+    clip-path: var(--chamfer-sm-outer);
+  }
+
+  .kiolec-console::before,
+  .kiolec-console::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .kiolec-console::before {
+    inset: 0;
+    z-index: -2;
+    background: var(--chamfer-border);
+  }
+
+  .kiolec-console::after {
+    inset: 1px;
+    z-index: -1;
+    clip-path: var(--chamfer-sm-inner);
+    background: var(--surface-panel);
+  }
+
+  .kiolec-surface {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--rim-top);
+    color: var(--text-color);
+  }
+
+  .kiolec-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .kiolec-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-color-secondary);
+  }
+
+  .signal-pip {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    background: var(--signal-live);
+    flex-shrink: 0;
+  }
+
+  .kiolec-spec-tag {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--hairline);
+    border-radius: 3px;
+    background: var(--surface-inset);
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    color: var(--text-color-secondary);
+  }
+
+  .kiolec-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .kiolec-chip {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 3px;
+    background: var(--surface-inset);
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-color-secondary);
+    transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+  }
+
+  .kiolec-chip:hover {
+    border-color: var(--hairline-accent);
+    color: #f8fafc;
+  }
+
+  .kiolec-chip[data-active='true'] {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface-inset));
+    color: #f8fafc;
+  }
+
+  .kiolec-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .kiolec-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+
+  .kiolec-char-count,
+  .kiolec-mono-val {
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-color-secondary);
+  }
+
+  textarea,
+  select {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-inset);
+    color: #f8fafc;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    font-weight: 400;
+    transition: border-color var(--transition-fast);
+  }
+
+  textarea:hover,
+  select:hover {
+    border-color: var(--hairline-accent);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  option {
+    background: #0d151e;
+    color: #f8fafc;
+  }
+
+  .kiolec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.75rem 1rem;
+    align-items: end;
+  }
+
+  input[type='range'] {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .kiolec-scope {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-control);
+    background: var(--surface-recessed);
+  }
+
+  .kiolec-scope svg {
+    display: block;
+    width: 100%;
+    height: 4rem;
+  }
+
+  .kiolec-zero-line {
+    stroke: rgb(255 255 255 / 0.08);
+    stroke-width: 1;
+  }
+
+  .kiolec-wave {
+    stroke: var(--primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .kiolec-playhead {
+    stroke: #f8fafc;
+    stroke-width: 1.5;
+  }
+
+  .kiolec-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+  }
+
+  .kiolec-play-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 9.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 3px;
+    background: var(--primary);
+    color: #031217;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+    transition: opacity var(--transition-fast), filter var(--transition-fast);
+  }
+
+  .kiolec-play-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .kiolec-play-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .kiolec-telemetry {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, auto));
+    gap: 0.75rem 1.5rem;
+    margin: 0;
+    min-width: 0;
+    flex: 1 1 15rem;
+  }
+
+  .kiolec-telemetry div {
+    min-width: 0;
+  }
+
+  .kiolec-telemetry dt {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-color-secondary);
+  }
+
+  .kiolec-telemetry dd {
+    margin: 0.125rem 0 0;
+    font-family: var(--font-mono-tech);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #f8fafc;
+  }
+
+  .kiolec-wire-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--hairline);
+    min-width: 0;
+  }
+
+  .kiolec-wire-label {
+    flex-shrink: 0;
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-color-secondary);
+  }
+
+  .kiolec-wire-hex {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    color: color-mix(in srgb, var(--primary) 78%, #e2e8f0);
+    background: transparent;
+    padding: 0;
+  }
+
+  .kiolec-noscript {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: var(--text-color-secondary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .kiolec-surface {
+      padding: 1rem;
+    }
+
+    .kiolec-play-btn {
+      width: 100%;
+    }
+
+    .kiolec-telemetry {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem 1rem;
+    }
+  }
+</style>

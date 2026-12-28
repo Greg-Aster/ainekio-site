@@ -1,0 +1,107 @@
+---
+title: "Moving forward: custom PCBs and three distinct robot classes"
+published: 2026-12-28T12:00:00-08:00
+description: "Consolidating multi-board breakouts onto custom PCBs, keeping off-the-shelf builds alive, and splitting V1, V2 Kanzagroth, and V3 Killdozer across ESP32-P4, Orange Pi Zero 3W, and Radxa Q6A compute tiers."
+image: "/posts/2026-12-28-moving-forward/three-class-scale-lineup.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio, Hardware, PCB, ESP32-P4, Orange Pi Zero 3W, Radxa Q6A, V1, V2, V3]
+category: "Build Journal"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: body
+  generation: both
+  kind: journal
+  next: project-overview
+  related: ["ainekio-v1", "ainekio-v2", "ainekio-v3-preview", "ainekio-os"]
+---
+import RobotClassMatrix from "@components/RobotClassMatrix.astro";
+
+I’ve been fighting a lot of hardware issues lately. Almost none of them come down to bad code or weak silicon. They’re integration problems.
+
+Right now, my builds stack an `ESP32-P4` alongside half a dozen small breakout modules. That modest processor has been fine for Ainekio’s original split: keep the body lightweight, and put the heavy brain on a remote machine.
+
+The trouble is everything around it. Cramming six or more tiny boards into one shell is a chore. Wiring gets complex, off-the-shelf modules fail more often than they should, and chasing down a bad connection burns whole afternoons. Once you count the hidden cost of 3D-printing revisions and bench labor, the breakout stack starts getting in its own way.
+
+So I’m consolidating components and revising how hardware is divided across all three robots.
+
+## Why custom PCBs finally make sense
+
+<figure className="my-6">
+  <img src="/gallery/v2-21700-electronics-spine-bench-1600.webp" alt="Workbench photo of the V2 21700 electronics spine showing multiple stacked breakout boards, pin headers, power buck module, rocker switch, and point-to-point wiring harness." width="1499" height="1124" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>The current V2 electronics spine on the bench: effective, but packed with separate breakout boards, headers, and hand-built harnesses.</figcaption>
+</figure>
+
+Replacing a pile of breakouts and jumper harnesses with one board solves several headaches at once.
+
+A dedicated board saves internal space and draws less power. It also lets me include hardware the robot actually needs—like an onboard compass and power converters tailored to real servo loads instead of whatever generic regulator fits in a gap.
+
+The surprise is the cost. Once you buy six separate breakout modules, connectors, wire, and spares for dead-on-arrival parts, a custom PCB barely costs more.
+
+## Keeping off-the-shelf builds alive
+
+Custom boards do carry a real trade-off. Proprietary PCBs make a robot less accessible to builders sourcing common parts, and when a custom board dies on the bench, waiting on replacements can take weeks.
+
+Because of that, I’m supporting both paths across the current three generations:
+
+- **Off-the-shelf builds** using independently sourced breakout modules so anyone can build or repair a robot from standard parts.
+- **Custom PCB revisions** that collapse wiring, power conversion, and sensors onto a clean board for tight, reliable daily builds.
+
+## Three size classes, three compute tiers
+
+As the chassis designs have matured, [V1](/posts/ainekio-v1/), [V2 Kanzagroth](/posts/ainekio-v2/), and [V3 Killdozer](/posts/ainekio-v3-preview/) have naturally separated into three distinct size and onboard compute classes.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/three-class-scale-lineup.webp" alt="True 1:1 scale orthographic side elevation comparing Ainekio V1 (ESP32-P4 class), Ainekio V2 Kanzagroth (Orange Pi Zero 3W + carrier PCB class), and Ainekio V3 Killdozer (Radxa Dragon Q6A SBC class) on a shared 0 mm floor datum." width="1600" height="880" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>True 1:1 scale elevation across <a href="/posts/ainekio-v1/">V1</a>, <a href="/posts/ainekio-v2/">V2 Kanzagroth</a>, and <a href="/posts/ainekio-v3-preview/">V3 Killdozer</a>, paired with the target compute class for each hull.</figcaption>
+</figure>
+
+<RobotClassMatrix />
+
+### V1: Staying in the ESP32 family
+
+[Ainekio V1](/posts/ainekio-v1/) simply doesn’t have volume to spare. Upgrading it from the `ESP32-S3` to the `ESP32-P4` already gave it the headroom it needs for its size, so V1 will stay in the ESP32 family for now. Consolidating its power and peripheral wiring onto a compact board cleans up assembly without trying to turn a pocket quadruped into a Linux machine.
+
+### V2 "Kanzagroth": Orange Pi Zero 3W on a custom carrier
+
+For [V2 Kanzagroth](/posts/ainekio-v2/), I’m moving to a hybrid architecture: a "Zero"-class board—currently targeting the **Orange Pi Zero 3W**—plugged directly into a custom carrier PCB.
+
+This lets us ride on low-cost, mass-manufactured compute boards while the custom carrier handles servos, feedback routing, an onboard compass, and tailored power converters in a tight footprint.
+
+Stepping up to an Orange Pi Zero 3W class board changes what V2 can do on its own:
+
+- **Local voice and vision:** Enough headroom to run speech-to-text, text-to-speech, and lightweight vision models directly on the robot.
+- **Full onboard motion:** Room to run our ultralight [NeuralPose](/posts/2026-12-27-neuralpose-v11/) and gait systems right on the chassis, making V2 independent for motion-driven tasks.
+- **Minimal remote data:** Handling audio, vision, and motion locally slashes data transfer when connected to a remote brain. That lightens the load on the host machine and keeps mobile data bills minimal when traveling.
+
+In theory, the upgraded board could even support light cognitive function on the robot itself, though that remains to be tested.
+
+### V3 "Killdozer": Radxa Dragon Q6A—and not a Raspberry Pi
+
+[V3 Killdozer](/posts/ainekio-v3-preview/) has the internal bay and battery budget for a larger, traditional Pi-sized single-board computer, currently targeting the **Radxa Dragon Q6A**.
+
+It won’t be a Raspberry Pi. They cost too much for how little they deliver while competing boards run circles around them on real compute. There’s no reason to pay a brand markup for hardware that can’t pull its weight.
+
+With the Q6A onboard, V3 lands closer to a laptop or a higher-end smartphone on legs. It gets a full filesystem and directories, runs lightweight language models and standalone functions completely on its own, and can still tap into the remote [Ainekio OS](/posts/ainekio-os/) brain whenever heavier thinking is useful.
+
+## Hardware roadmap
+
+Rather than freezing everything for one giant rewrite, I’m rolling these revisions out in stages:
+
+1. **Preserve off-the-shelf parity first:** Keep the breakout-board wiring and firmware working across V1, V2, and V3 so no build gets stranded behind proprietary parts.
+2. **Spin the V2 Kanzagroth carrier PCB:** Design the plug-in carrier around the **Orange Pi Zero 3W** footprint with tailored servo power regulation, compass sensing, and feedback muxing, then benchmark onboard STT, TTS, vision, and `NeuralPose` independence on the floor.
+3. **Consolidate V1 onto a single ESP32-P4 board:** Collapse V1’s tight internal harness and regulator stack once the carrier power stages are proven on the bench.
+4. **Bring up V3 Killdozer around the Radxa Dragon Q6A:** Pair the full-size Q6A Linux SBC with consolidated high-voltage servo power and motor control inside V3’s printed hull for standalone field trials.
+
+## Moving forward
+
+For the last few months, the software and motion side of Ainekio has been moving fast—from [improvised NeuralPose choreography](/posts/2026-12-27-neuralpose-v11/) to [27-byte Kiolec inner speech](/posts/2026-12-28-kiolec/). Meanwhile, too much bench time has gone into crimping tiny harnesses and swapping flaky breakout modules.
+
+Splitting the lineup into three honest hardware tiers—pocket `ESP32-P4`, Zero-carrier `Kanzagroth`, and standalone `Q6A` `Killdozer`—lets each robot carry the compute that actually fits its frame. Adding custom PCBs cuts out the wiring tax that keeps breaking them, and keeping off-the-shelf builds alive means anyone can still build one from a parts bin.
+
+Less time chasing loose jumper wires means more time with working robots on the floor. That’s the goal from here on out.

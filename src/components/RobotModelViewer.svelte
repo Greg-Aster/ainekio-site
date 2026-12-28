@@ -22,10 +22,17 @@ import {
 } from '../lib/studio-stage'
 
 export type ViewerMode = 'v1' | 'v2' | 'v3' | 'lineup'
+export type V2Variant = 'kanzagroth' | 'berkowitz'
 export type ShellMode = 'full' | 'xray' | 'core'
 export type CameraPreset = 'three-quarter' | 'front' | 'side' | 'rear' | 'top'
 type DragMode = 'orbit' | 'pan'
-type MotionCategory = 'featured' | 'gaits' | 'emotes' | 'poses' | 'all'
+type MotionCategory =
+  | 'featured'
+  | 'actions'
+  | 'gaits'
+  | 'emotes'
+  | 'poses'
+  | 'all'
 type LineupTarget = 'v2' | 'v1' | 'v3' | 'all'
 
 export let initialModel: ViewerMode = 'v2'
@@ -37,11 +44,13 @@ export let caption = ''
 export let pageGeneration: 'v1' | 'v2' | 'v3' | '' = ''
 
 type RobotId = 'v1' | 'v2' | 'v3'
+type RobotTemplateKey = 'v1' | 'v2' | 'v2_berkowitz' | 'v3'
 type AnimatableRobotId = 'v1' | 'v2' | 'v3'
 
 interface RobotMeta {
   id: RobotId
   shortLabel: string
+  infoBarModel: string
   title: string
   lineupLabel: string
   lineupSummary: string
@@ -59,9 +68,13 @@ interface RobotMeta {
 interface MotionClip {
   id: string
   label: string
-  category: 'gaits' | 'poses' | 'emotes'
+  category: 'actions' | 'gaits' | 'poses' | 'emotes'
   featured: boolean
   loop: boolean
+  policy?: string
+  command?: string
+  prompt?: string
+  faces?: Array<[number, string]>
   duration: number
   frames: number
   data: string
@@ -71,6 +84,8 @@ interface MotionClip {
 interface MotionLibraryPayload {
   robot: AnimatableRobotId
   version: number
+  policyGait?: string
+  policyPose?: string
   sampleFps: number
   stride: number
   clips: MotionClip[]
@@ -105,6 +120,7 @@ interface V2LegRig {
 
 interface V2Rig {
   kind: 'v2'
+  linkage: 'studya' | 'original55'
   root: THREEType.Object3D
   restRootPos: THREEType.Vector3
   legs: Record<'FL' | 'FR' | 'RL' | 'RR', V2LegRig>
@@ -149,7 +165,7 @@ type ShowcaseInspectionState = 'full' | 'xray' | 'core' | 'explode'
 
 const DEG2RAD = Math.PI / 180
 
-// V2 Kanzagroth Study A 28-16-31-37 four-bar linkage constants (from Blender Scene 'v2 - Concept Shell')
+// V2 Kanzagroth Study A 28-16-31-37 four-bar linkage constants
 const V2_A0 = -2.589563330529253
 const V2_T0 = -3.7982594562326515
 const V2_DX0 = 38.74687556847751
@@ -158,6 +174,16 @@ const V2_BETA0 = 2.484875110627394
 const V2_PX0 = 37.41523755796805
 const V2_PZ0 = 90.97953218263883
 const V2_PHI0 = -2.695952349746787
+
+// V2 Berkowitz ("Wireless - Original 55mm Legs") 35-20-28-38 four-bar linkage constants
+const BERK_A0 = -2.589563330529253
+const BERK_T0 = -4.036908828663838
+const BERK_DX0 = 32.78664110558016
+const BERK_DZ0 = 51.35725473054806
+const BERK_BETA0 = 2.4438832518166476
+const BERK_PX0 = 37.58229916785718
+const BERK_PZ0 = 96.8199844806734
+const BERK_PHI0 = -2.378803594180758
 
 // V3 Killdozer Option A-1 54-22-46-56 four-bar + double-parallelogram crawler-ankle constants
 const V3_CARRIER_MM = 54.0
@@ -258,8 +284,20 @@ const CROSS_ROBOT_CLIP_FALLBACK: Record<string, readonly string[]> = {
   wave: ['wave_fr', 'wave_fl'],
   wave_fr: ['wave'],
   wave_fl: ['wave'],
-  dance: ['wave_fr', 'bow'],
-  celebrate: ['stretch', 'wave_fr'],
+  cauldron_stir: ['double_paw_greet', 'wave_fr'],
+  biscuits_tea: ['morning_routine', 'bow'],
+  demon_stomp: ['patrol_greet', 'bow'],
+  cat_stalk: ['scout_scan', 'crouch'],
+  shy_peek: ['scout_scan', 'crouch'],
+  seated_salute: ['morning_routine', 'sit'],
+  fist_bump: ['wave_fr', 'bow'],
+  happy_wag_groove: ['double_paw_greet', 'stretch'],
+  patrol_greet: ['cauldron_stir', 'walk'],
+  scout_scan: ['cat_stalk', 'turn_left'],
+  double_paw_greet: ['biscuits_tea', 'wave'],
+  morning_routine: ['stretch', 'sit'],
+  dance: ['double_paw_greet', 'wave_fr', 'bow'],
+  celebrate: ['patrol_greet', 'stretch', 'wave_fr'],
   cute: ['bow', 'sit'],
   pushup: ['crouch', 'bow'],
   shake: ['wave_fl', 'stretch'],
@@ -268,48 +306,50 @@ const CROSS_ROBOT_CLIP_FALLBACK: Record<string, readonly string[]> = {
 }
 
 const SHOWCASE_CLIPS_V2 = [
+  'cauldron_stir',
   'walk',
-  'wave',
+  'biscuits_tea',
+  'demon_stomp',
   'strafe_left',
-  'dance',
-  'celebrate',
+  'cat_stalk',
+  'turn_left',
+  'seated_salute',
+  'fist_bump',
   'walk_fast',
-  'pushup',
+  'happy_wag_groove',
+  'shy_peek',
+  'wave',
+  'dance',
   'bow',
   'cute',
-  'turn_left',
-  'stretch',
-  'shake',
-  'sit',
-  'point',
 ] as const
 
 const SHOWCASE_CLIPS_V1 = [
+  'patrol_greet',
   'walk_forward',
-  'wave_fr',
+  'double_paw_greet',
   'strafe_left',
-  'bow',
+  'scout_scan',
   'walk_fast',
-  'stretch',
+  'morning_routine',
   'turn_left',
-  'wave_fl',
-  'sit',
-  'crouch',
-  'walk_arc_left',
+  'wave_fr',
+  'bow',
+  'stretch',
 ] as const
 
 const SHOWCASE_CLIPS_V3 = [
+  'patrol_greet',
   'walk_forward',
-  'wave_fr',
+  'scout_scan',
   'strafe_left',
-  'bow',
+  'double_paw_greet',
   'walk_fast',
-  'stretch',
+  'morning_routine',
   'turn_left',
-  'wave_fl',
-  'sit',
-  'crouch',
-  'walk_arc_left',
+  'wave_fr',
+  'bow',
+  'stretch',
 ] as const
 
 const TRAVEL_GAIT_IDS = new Set([
@@ -320,23 +360,32 @@ const TRAVEL_GAIT_IDS = new Set([
   'strafe_left',
   'strafe_right',
   'walk_arc_left',
+  'patrol_greet',
 ])
 
 const ALL_SHOWCASE_MODELS: ViewerMode[] = ['lineup', 'v2', 'v1', 'v3']
+
+const TEMPLATE_GLB_PATHS: Record<RobotTemplateKey, string> = {
+  v1: '/models/ainekio-v1.glb',
+  v2: '/models/ainekio-v2.glb',
+  v2_berkowitz: '/models/ainekio-v2-berkowitz.glb',
+  v3: '/models/ainekio-v3.glb',
+}
 
 const ROBOTS: Record<RobotId, RobotMeta> = {
   v1: {
     id: 'v1',
     shortLabel: 'V1',
-    title: 'Ainekio V1: 8-Servo Baseline',
-    lineupLabel: 'V1 · 8-Servo Baseline (~380 g)',
-    lineupSummary: 'Sub-$100 8-servo build · Prototype tested',
-    role: 'Compact sub-$100 8-servo baseline · Prototype tested',
+    infoBarModel: 'V1 Pocket · 8-Servo ESP32-P4',
+    title: 'Ainekio V1: 8-Servo ESP32-P4',
+    lineupLabel: 'V1 · 8-Servo ESP32-P4 (~380 g)',
+    lineupSummary: 'Sub-$100 8-servo pocket build · ESP32-P4',
+    role: 'Compact sub-$100 8-servo pocket build · ESP32-P4',
     sizeWeight: '17 × 16 × 8 cm · ~380 g',
-    highlights: 'Camera, mic, animated OLED eyes & walking',
+    highlights: 'ESP32-P4, camera, mic, OLED eyes & 1.8 Hz neural gait',
     glbPath: '/models/ainekio-v1.glb',
     motionPath: '/models/ainekio-v1-motions.json',
-    clipCount: 16,
+    clipCount: 20,
     guideHref: '/posts/ainekio-v1/',
     guideLabel: 'V1 Guide',
     lineupX: -0.305,
@@ -344,15 +393,16 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v2: {
     id: 'v2',
     shortLabel: 'V2 Kanzagroth',
-    title: 'Ainekio V2 "Kanzagroth": Active Floor Build',
-    lineupLabel: 'V2 Kanzagroth · Active Floor Build (650 g)',
-    lineupSummary: 'Active 12-servo testbed · Walking on carpet',
-    role: 'Active 12-servo ESP32-P4 testbed · Walking on carpet',
+    infoBarModel: 'V2 "Kanzagroth" · Orange Pi Zero 3W Rev D',
+    title: 'Ainekio V2 "Kanzagroth": Orange Pi Zero 3W Rev D',
+    lineupLabel: 'V2 Kanzagroth · Orange Pi Zero 3W Rev D (650 g)',
+    lineupSummary: '12-servo Zero 3W carrier · NeuralPose v11',
+    role: 'Active 12-servo testbed · Orange Pi Zero 3W + Rev D Carrier PCB',
     sizeWeight: '24 × 14 × 13 cm · 650 g',
-    highlights: 'Voice chat, camera, 5-skin visor & carpet walking',
+    highlights: 'Orange Pi Zero 3W, Rev D carrier PCB, 5-skin visor & NeuralPose v11',
     glbPath: '/models/ainekio-v2.glb',
     motionPath: '/models/ainekio-v2-motions.json',
-    clipCount: 22,
+    clipCount: 30,
     guideHref: '/posts/ainekio-v2/',
     guideLabel: 'V2 Guide',
     lineupX: -0.058,
@@ -360,22 +410,43 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v3: {
     id: 'v3',
     shortLabel: 'V3 Killdozer',
-    title: 'Ainekio V3 "Killdozer": Heavy-Duty CAD & Sim Build',
-    lineupLabel: 'V3 Killdozer · Simulated / CAD (~3 kg)',
+    infoBarModel: 'V3 "Killdozer" · Radxa Dragon Q6A SBC',
+    title: 'Ainekio V3 "Killdozer": Heavy-Duty Linux SBC Build',
+    lineupLabel: 'V3 Killdozer · Radxa Q6A SBC (~3 kg)',
     lineupSummary: 'Onboard Linux SBC · Live in simulator',
     role: 'Heavy-duty onboard-Linux build · Live in simulator, print queued',
     sizeWeight: '41 × 24 × 39 cm · ~3 kg',
     highlights: 'Onboard Radxa Q6A Linux SBC, dual cameras & Cyclops display',
     glbPath: '/models/ainekio-v3.glb',
     motionPath: '/models/ainekio-v3-motions.json',
-    clipCount: 16,
+    clipCount: 20,
     guideHref: '/posts/ainekio-v3-preview/',
     guideLabel: 'V3 Guide',
     lineupX: 0.278,
   },
 }
 
+const V2_BERKOWITZ_META: RobotMeta = {
+  id: 'v2',
+  shortLabel: 'V2 Berkowitz',
+  infoBarModel: 'V2 "Berkowitz" · Original 55mm Legs',
+  title: 'Ainekio V2 "Berkowitz": Original 55mm Legs',
+  lineupLabel: 'V2 Berkowitz · Original 55mm Legs (640 g)',
+  lineupSummary: 'Original 35/20/28/38 four-bar 55mm legs',
+  role: 'Earlier wireless V2 build with original 35/20/28/38 55mm legs',
+  sizeWeight: '24 × 14 × 11 cm · 640 g',
+  highlights: 'ESP32-P4 + PCA9685 + 4th-wire mux + original 55mm legs',
+  glbPath: '/models/ainekio-v2-berkowitz.glb',
+  motionPath: '/models/ainekio-v2-motions.json',
+  clipCount: 30,
+  guideHref:
+    '/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/',
+  guideLabel: 'Berkowitz → Kanzagroth Log',
+  lineupX: -0.058,
+}
+
 let activeMode: ViewerMode = initialModel
+let v2Variant: V2Variant = 'kanzagroth'
 let shellMode: ShellMode = 'full'
 let activePreset: CameraPreset = 'three-quarter'
 let dragMode: DragMode = 'orbit'
@@ -493,8 +564,8 @@ let stageBgBaseColor: THREEType.Color | null = null
 let explodeVoidColor: THREEType.Color | null = null
 let robotFaces: RobotFaceSuite | null = null
 
-const modelTemplateCache = new Map<RobotId, THREEType.Group>()
-const modelInflight = new Map<RobotId, Promise<THREEType.Group>>()
+const modelTemplateCache = new Map<RobotTemplateKey, THREEType.Group>()
+const modelInflight = new Map<RobotTemplateKey, Promise<THREEType.Group>>()
 const motionLibCache = new Map<AnimatableRobotId, MotionLibraryPayload>()
 const motionLibInflight = new Map<
   AnimatableRobotId,
@@ -568,7 +639,26 @@ let camTween: {
   durationMs: number
 } | null = null
 
-$: currentMeta = activeMode === 'lineup' ? null : ROBOTS[activeMode]
+const CAMERA_PRESET_LABELS: Record<CameraPreset, string> = {
+  'three-quarter': '3/4 View',
+  front: 'Front',
+  side: 'Side',
+  rear: 'Rear',
+  top: 'Top',
+}
+
+const SHELL_MODE_LABELS: Record<ShellMode, string> = {
+  full: 'Full Shell',
+  xray: 'X-Ray Cutaway',
+  core: 'Internals Only',
+}
+
+$: currentMeta =
+  activeMode === 'lineup'
+    ? null
+    : activeMode === 'v2' && v2Variant === 'berkowitz'
+      ? V2_BERKOWITZ_META
+      : ROBOTS[activeMode]
 $: effectiveMotionRobot = (
   activeMode === 'lineup'
     ? lineupTarget === 'all'
@@ -583,6 +673,7 @@ $: currentMotionLib =
     : null
 
 $: allClips = currentMotionLib ? currentMotionLib.clips : []
+$: actionCount = allClips.filter(c => c.category === 'actions').length
 $: gaitCount = allClips.filter(c => c.category === 'gaits').length
 $: emoteCount = allClips.filter(c => c.category === 'emotes').length
 $: poseCount = allClips.filter(c => c.category === 'poses').length
@@ -591,7 +682,10 @@ $: filteredClips = allClips.filter(clip => {
   if (motionQuery.trim()) {
     const q = motionQuery.trim().toLowerCase()
     return (
-      clip.label.toLowerCase().includes(q) || clip.id.toLowerCase().includes(q)
+      clip.label.toLowerCase().includes(q) ||
+      clip.id.toLowerCase().includes(q) ||
+      (clip.command && clip.command.toLowerCase().includes(q)) ||
+      (clip.prompt && clip.prompt.toLowerCase().includes(q))
     )
   }
   if (motionCategory === 'featured') return clip.featured
@@ -600,6 +694,31 @@ $: filteredClips = allClips.filter(clip => {
 })
 
 $: activeClipObj = allClips.find(c => c.id === activeClipId) ?? null
+$: infoBarModelReadout =
+  activeMode === 'lineup'
+    ? 'All 3 · 1:1 Scale Lineup (V1 / V2 Rev D / V3)'
+    : currentMeta
+      ? currentMeta.infoBarModel
+      : ROBOTS.v2.infoBarModel
+$: infoBarExplodePct = Math.round(
+  Math.max(explodeCurrent, explodeTarget) * 100,
+)
+$: infoBarViewReadout = `${SHELL_MODE_LABELS[shellMode]}${
+  infoBarExplodePct >= 2 ? ` · Exploded ${infoBarExplodePct}%` : ''
+} · ${CAMERA_PRESET_LABELS[activePreset]}`
+$: infoBarMotionPrefix =
+  activeMode === 'lineup' && activeClipObj
+    ? lineupTarget === 'all'
+      ? 'ALL 3: '
+      : `${lineupTarget.toUpperCase()}: `
+    : ''
+$: infoBarMotionReadout = activeClipObj
+  ? `${infoBarMotionPrefix}${activeClipObj.label}${
+      activeClipObj.policy ? ` (${activeClipObj.policy})` : ''
+    }${!isPlayingMotion ? ' · Paused' : ''}`
+  : infoBarExplodePct >= 2
+    ? 'Exploded CAD Assembly Inspection'
+    : 'Standing Neutral Pose'
 $: canCycleModelsInShowcase = allowModelSwitch && !pageGeneration
 $: isShowcaseRunning =
   showcaseEnabled && !showcasePausedForInteraction && !motionOpen
@@ -1098,15 +1217,17 @@ async function ensureEngine() {
   return engineInitPromise
 }
 
-async function fetchRobotTemplate(id: RobotId): Promise<THREEType.Group> {
-  const cached = modelTemplateCache.get(id)
+async function fetchRobotTemplate(
+  key: RobotTemplateKey,
+): Promise<THREEType.Group> {
+  const cached = modelTemplateCache.get(key)
   if (cached) return cached
 
-  const existing = modelInflight.get(id)
+  const existing = modelInflight.get(key)
   if (existing) return existing
 
   const promise = (async () => {
-    const assetUrl = url(ROBOTS[id].glbPath)
+    const assetUrl = url(TEMPLATE_GLB_PATHS[key])
     const resourcePath = assetUrl.slice(0, assetUrl.lastIndexOf('/') + 1)
     const [rawBuffer] = await Promise.all([
       fetch(assetUrl, { credentials: 'same-origin' }).then(res => {
@@ -1117,15 +1238,15 @@ async function fetchRobotTemplate(id: RobotId): Promise<THREEType.Group> {
     ])
     if (!gltfLoaderInstance) throw new Error('3D loader unavailable')
     const gltf = await gltfLoaderInstance.parseAsync(rawBuffer, resourcePath)
-    modelTemplateCache.set(id, gltf.scene)
-    modelInflight.delete(id)
+    modelTemplateCache.set(key, gltf.scene)
+    modelInflight.delete(key)
     return gltf.scene
   })().catch(err => {
-    modelInflight.delete(id)
+    modelInflight.delete(key)
     throw err
   })
 
-  modelInflight.set(id, promise)
+  modelInflight.set(key, promise)
   return promise
 }
 
@@ -1188,7 +1309,11 @@ function isExteriorMesh(obj: THREEType.Object3D): boolean {
   return false
 }
 
-function bindRobotRig(instance: THREEType.Group, id: RobotId): RobotRig | null {
+function bindRobotRig(
+  instance: THREEType.Group,
+  id: RobotId,
+  templateKey?: RobotTemplateKey,
+): RobotRig | null {
   if (!THREE) return null
   const T = THREE
 
@@ -1304,6 +1429,7 @@ function bindRobotRig(instance: THREEType.Group, id: RobotId): RobotRig | null {
   }
   return {
     kind: 'v2',
+    linkage: templateKey === 'v2_berkowitz' ? 'original55' : 'studya',
     root,
     restRootPos: root.position.clone(),
     legs,
@@ -1471,6 +1597,21 @@ function applySampleToRig(
     return
   }
 
+  const isOrig55 = rig.linkage === 'original55'
+  const a0 = isOrig55 ? BERK_A0 : V2_A0
+  const t0 = isOrig55 ? BERK_T0 : V2_T0
+  const lCar = isOrig55 ? 35 : 28
+  const lCrk = isOrig55 ? 20 : 16
+  const lPk = isOrig55 ? 28 : 37
+  const lPk2 = lPk * lPk
+  const lPk2MinusRod2 = isOrig55 ? 784 - 1444 : 1369 - 961
+  const dx0 = isOrig55 ? BERK_DX0 : V2_DX0
+  const dz0 = isOrig55 ? BERK_DZ0 : V2_DZ0
+  const px0 = isOrig55 ? BERK_PX0 : V2_PX0
+  const pz0 = isOrig55 ? BERK_PZ0 : V2_PZ0
+  const beta0 = isOrig55 ? BERK_BETA0 : V2_BETA0
+  const phi0 = isOrig55 ? BERK_PHI0 : V2_PHI0
+
   const order: Array<['FL' | 'FR' | 'RL' | 'RR', number]> = [
     ['FL', 6],
     ['FR', 9],
@@ -1485,36 +1626,39 @@ function applySampleToRig(
 
     leg.shoulder.rotation.set(0, 0, leg.rollSign * hDeg * DEG2RAD)
 
-    const a = V2_A0 + aDeg * DEG2RAD
-    const t = V2_T0 + tDeg * DEG2RAD
-    const dx = 62.58781342006688 + 28 * Math.cos(a)
-    const dz = 69.71182170125783 + 28 * Math.sin(a)
-    const px = 50.08774121717073 + 16 * Math.cos(t)
-    const pz = 81.2118481681196 + 16 * Math.sin(t)
+    const a = a0 + aDeg * DEG2RAD
+    const t = t0 + tDeg * DEG2RAD
+    const dx = 62.58781342006688 + lCar * Math.cos(a)
+    const dz = 69.71182170125783 + lCar * Math.sin(a)
+    const px = 50.08774121717073 + lCrk * Math.cos(t)
+    const pz = 81.2118481681196 + lCrk * Math.sin(t)
     const wx = px - dx
     const wz = pz - dz
     const d = Math.max(1e-9, Math.hypot(wx, wz))
-    const along = Math.min(37, Math.max(-37, (1369 - 961 + d * d) / (2 * d)))
-    const height = Math.sqrt(Math.max(0, 1369 - along * along))
+    const along = Math.min(
+      lPk,
+      Math.max(-lPk, (lPk2MinusRod2 + d * d) / (2 * d)),
+    )
+    const height = Math.sqrt(Math.max(0, lPk2 - along * along))
     const ex = dx + (along * wx - height * wz) / d
     const ez = dz + (along * wz + height * wx) / d
     const beta = Math.atan2(ez - dz, ex - dx)
     const phi = Math.atan2(ez - pz, ex - px)
 
-    leg.primary.rotation.set(-(a - V2_A0), 0, 0)
-    leg.input.rotation.set(-(t - V2_T0), 0, 0)
+    leg.primary.rotation.set(-(a - a0), 0, 0)
+    leg.input.rotation.set(-(t - t0), 0, 0)
     leg.rod.position.set(
       leg.restRodPos.x,
-      leg.restRodPos.y + 0.001 * (pz - V2_PZ0),
-      leg.restRodPos.z + 0.001 * (px - V2_PX0),
+      leg.restRodPos.y + 0.001 * (pz - pz0),
+      leg.restRodPos.z + 0.001 * (px - px0),
     )
-    leg.rod.rotation.set(-(phi - V2_PHI0), 0, 0)
+    leg.rod.rotation.set(-(phi - phi0), 0, 0)
     leg.foot.position.set(
       leg.restFootPos.x,
-      leg.restFootPos.y + 0.001 * (dz - V2_DZ0),
-      leg.restFootPos.z + 0.001 * (dx - V2_DX0),
+      leg.restFootPos.y + 0.001 * (dz - dz0),
+      leg.restFootPos.z + 0.001 * (dx - dx0),
     )
-    leg.foot.rotation.set(-(beta - V2_BETA0), 0, 0)
+    leg.foot.rotation.set(-(beta - beta0), 0, 0)
   }
 }
 
@@ -1570,6 +1714,7 @@ function updateSceneMotionPose(tSec: number) {
 function cloneWithIsolatedShellMaterials(
   source: THREEType.Group,
   id: RobotId,
+  templateKey?: RobotTemplateKey,
 ): THREEType.Group {
   if (!THREE) return source
   const instance = source.clone(true)
@@ -1610,7 +1755,7 @@ function cloneWithIsolatedShellMaterials(
   robotFaces?.bindInstance(instance, id)
   instance.userData.robotId = id
   instance.userData.extMeshes = extMeshes
-  instance.userData.rig = bindRobotRig(instance, id)
+  instance.userData.rig = bindRobotRig(instance, id, templateKey)
   instance.userData.explodeEntries = buildExplodeMap(THREE, instance, id)
   return instance
 }
@@ -1951,9 +2096,15 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
         modelGroup.add(inst)
       }
     } else {
-      loadProgressText = `Loading ${ROBOTS[mode].shortLabel}…`
+      const v2TplKey: RobotTemplateKey =
+        mode === 'v2' && v2Variant === 'berkowitz' ? 'v2_berkowitz' : mode
+      const labelForLoad =
+        mode === 'v2' && v2Variant === 'berkowitz'
+          ? V2_BERKOWITZ_META.shortLabel
+          : ROBOTS[mode].shortLabel
+      loadProgressText = `Loading ${labelForLoad}…`
       const [tpl] = await Promise.all([
-        fetchRobotTemplate(mode),
+        fetchRobotTemplate(v2TplKey),
         ensureEngine(),
       ])
       if (token !== requestToken || !modelGroup || !THREE) return
@@ -1961,10 +2112,13 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
       disposeInstanceClones(modelGroup)
       modelGroup.clear()
 
-      const inst = cloneWithIsolatedShellMaterials(tpl, mode)
+      const inst = cloneWithIsolatedShellMaterials(tpl, mode, v2TplKey)
       inst.position.set(0, 0, 0)
       inst.userData.restX = 0
       modelGroup.add(inst)
+      if (activeClipId) {
+        updateSceneMotionPose(playbackTimeSec)
+      }
     }
 
     applyShellModeToScene()
@@ -1996,6 +2150,10 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
 async function handleSelectMode(mode: ViewerMode) {
   noteUserInteraction()
   hoveredLineupRobot = null
+  if (mode === 'v2' && activeMode !== 'v2') {
+    // Always default V2 to Kanzagroth Rev D when entering V2 from another tab
+    v2Variant = 'kanzagroth'
+  }
   if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.01) {
     explodeTween = null
     explodeTarget = 0
@@ -2003,6 +2161,14 @@ async function handleSelectMode(mode: ViewerMode) {
     applyExplodeToScene(0)
   }
   await activateModeInternal(mode, false)
+}
+
+async function handleSelectV2Variant(nextVariant: V2Variant) {
+  if (v2Variant === nextVariant && activeMode === 'v2') return
+  noteUserInteraction()
+  v2Variant = nextVariant
+  activeMode = 'v2'
+  await activateModeInternal('v2', false)
 }
 
 function applyExplodeToScene(amount: number) {
@@ -2212,8 +2378,8 @@ async function selectRobotFromCanvasPick(id: RobotId) {
     if (activeMode !== id || !lib.clips.length) return
     const preferredIds =
       id === 'v2'
-        ? ['wave', 'cute', 'walk']
-        : ['wave_fr', 'bow', 'walk_forward']
+        ? ['cauldron_stir', 'wave', 'walk']
+        : ['patrol_greet', 'wave_fr', 'walk_forward']
     const clip =
       preferredIds
         .map(cid => lib.clips.find(c => c.id === cid))
@@ -2240,6 +2406,38 @@ async function selectRobotFromCanvasPick(id: RobotId) {
   }
 }
 
+function resolveClipFaceAtTime(
+  robotId: AnimatableRobotId,
+  clipId: string,
+  tSec: number,
+): string {
+  const lib = motionLibCache.get(robotId)
+  if (lib && clipId) {
+    let clip = lib.clips.find(c => c.id === clipId)
+    if (!clip && CROSS_ROBOT_CLIP_FALLBACK[clipId]) {
+      for (const candidate of CROSS_ROBOT_CLIP_FALLBACK[clipId]) {
+        const found = lib.clips.find(c => c.id === candidate)
+        if (found) {
+          clip = found
+          break
+        }
+      }
+    }
+    if (clip?.faces && clip.faces.length > 0) {
+      const localT =
+        loopMotion && clip.duration > 0
+          ? tSec % clip.duration
+          : Math.min(tSec, clip.duration)
+      let activeFace = clip.faces[0]![1]
+      for (const [ft, fname] of clip.faces) {
+        if (ft <= localT + 0.005) activeFace = fname
+        else break
+      }
+      if (activeFace) return activeFace
+    }
+  }
+  return resolveMotionFaceName(clipId)
+}
 function toggleTouchInteractive() {
   touchInteractive = !touchInteractive
   if (touchInteractive) {
@@ -2305,9 +2503,6 @@ function renderTick(now: number) {
     }
 
     if (robotFaces && !prefersReducedMotion) {
-      const motionFace = isPlayingMotion
-        ? resolveMotionFaceName(activeClipId)
-        : null
       const v1Moving =
         isPlayingMotion &&
         (activeMode === 'v1' ||
@@ -2324,9 +2519,15 @@ function renderTick(now: number) {
           (activeMode === 'lineup' &&
             (lineupTarget === 'v3' || lineupTarget === 'all')))
       robotFaces.tick(now, {
-        v1: v1Moving ? motionFace : null,
-        v2: v2Moving ? motionFace : null,
-        v3: v3Moving ? motionFace : null,
+        v1: v1Moving
+          ? resolveClipFaceAtTime('v1', activeClipId, playbackTimeSec)
+          : null,
+        v2: v2Moving
+          ? resolveClipFaceAtTime('v2', activeClipId, playbackTimeSec)
+          : null,
+        v3: v3Moving
+          ? resolveClipFaceAtTime('v3', activeClipId, playbackTimeSec)
+          : null,
       })
     }
 
@@ -2668,6 +2869,30 @@ onDestroy(() => {
       {:else if currentMeta}
         <div class="rv-heading-row">
           <h3 class="rv-heading">{currentMeta.title}</h3>
+          {#if activeMode === 'v2'}
+            <div class="rv-variant-switch" role="group" aria-label="V2 hardware revision">
+              <button
+                type="button"
+                class="rv-variant-btn"
+                class:is-active={v2Variant === 'kanzagroth'}
+                aria-pressed={v2Variant === 'kanzagroth'}
+                title="Active V2 Kanzagroth — Orange Pi Zero 3W + Rev D Carrier PCB"
+                on:click={() => void handleSelectV2Variant('kanzagroth')}
+              >
+                Kanzagroth Rev D
+              </button>
+              <button
+                type="button"
+                class="rv-variant-btn"
+                class:is-active={v2Variant === 'berkowitz'}
+                aria-pressed={v2Variant === 'berkowitz'}
+                title="Earlier V2 Berkowitz — ESP32-P4 multi-board breakout chassis"
+                on:click={() => void handleSelectV2Variant('berkowitz')}
+              >
+                Berkowitz (Early V2)
+              </button>
+            </div>
+          {/if}
           {#if allowModelSwitch && initialModel === 'lineup'}
             <button
               type="button"
@@ -3213,7 +3438,7 @@ onDestroy(() => {
               {#if activeMode === 'v1'}
                 Ainekio V1 · {ROBOTS.v1.clipCount} motions
               {:else if activeMode === 'v2'}
-                Ainekio V2 · {ROBOTS.v2.clipCount} motions
+                {v2Variant === 'berkowitz' ? 'V2 Berkowitz' : 'V2 Kanzagroth'} · {ROBOTS.v2.clipCount} motions (NeuralPose v11 + MicroDuck v22)
               {:else if activeMode === 'lineup'}
                 All 3 Robots · Side by Side
               {:else}
@@ -3221,7 +3446,7 @@ onDestroy(() => {
               {/if}
             </span>
             <h4 class="rv-md-title">
-              Walks, Poses &amp; Emotes
+              Preset Actions, Gaits &amp; Emotes
             </h4>
           </div>
           <button
@@ -3336,6 +3561,12 @@ onDestroy(() => {
                   {playbackTimeSec.toFixed(1)}s / {activeClipDurationSec.toFixed(1)}s
                 </span>
               </div>
+              {#if activeClipObj.command}
+                <div class="rv-md-cmd" title={activeClipObj.command}>
+                  <span class="rv-md-cmd-tag">{activeClipObj.policy ?? 'CMD'}</span>
+                  <code>{activeClipObj.command}</code>
+                </div>
+              {/if}
             {/if}
 
             <div class="rv-md-speed-row">
@@ -3371,6 +3602,20 @@ onDestroy(() => {
               >
                 Featured
               </button>
+              {#if actionCount > 0}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={motionCategory === 'actions'}
+                  class:is-active={motionCategory === 'actions' && !motionQuery}
+                  on:click={() => {
+                    motionCategory = 'actions'
+                    motionQuery = ''
+                  }}
+                >
+                  Actions ({actionCount})
+                </button>
+              {/if}
               <button
                 type="button"
                 role="tab"
@@ -3468,62 +3713,70 @@ onDestroy(() => {
     {/if}
   </div>
 
-  <!-- Bottom Info Strip (omitted in heroEmbed mode since 01 / THE ROBOTS sits directly below) -->
-  {#if !heroEmbed}
-    <div class="rv-footer">
-      {#if activeMode === 'lineup'}
-        <div class="rv-specs">
-          <div>
-            <span class="rv-spec-label">{ROBOTS.v1.lineupLabel}</span>
-            <span class="rv-spec-val">{ROBOTS.v1.lineupSummary}</span>
-          </div>
-          <div>
-            <span class="rv-spec-label">{ROBOTS.v2.lineupLabel}</span>
-            <span class="rv-spec-val">{ROBOTS.v2.lineupSummary}</span>
-          </div>
-          <div>
-            <span class="rv-spec-label">{ROBOTS.v3.lineupLabel}</span>
-            <span class="rv-spec-val">{ROBOTS.v3.lineupSummary}</span>
-          </div>
-        </div>
-        <div class="rv-links">
+  <!-- Live Bottom Telemetry & Inspection Info Bar -->
+  <div class="rv-infobar" role="status" aria-live="off" data-rv-infobar>
+    <div class="rv-ib-cell">
+      <span class="rv-ib-label">ROBOT</span>
+      <span class="rv-ib-val">
+        {#if activeMode === 'lineup'}
+          <span class="rv-ib-pips" aria-hidden="true">
+            <i class="is-v1"></i><i class="is-v2"></i><i class="is-v3"></i>
+          </span>
+        {:else}
+          <span class="rv-ib-pip is-{activeMode}" aria-hidden="true"></span>
+        {/if}
+        <span>{infoBarModelReadout}</span>
+      </span>
+    </div>
+
+    <div class="rv-ib-cell">
+      <span class="rv-ib-label">VIEW</span>
+      <span
+        class="rv-ib-val"
+        class:is-accent={shellMode !== 'full' || infoBarExplodePct >= 2}
+      >
+        {infoBarViewReadout}
+      </span>
+    </div>
+
+    <div class="rv-ib-cell rv-ib-motion">
+      <span class="rv-ib-label">MOTION</span>
+      <span class="rv-ib-val">
+        <span
+          class="rv-ib-state-dot"
+          class:is-playing={Boolean(activeClipObj && isPlayingMotion)}
+          class:is-paused={Boolean(activeClipObj && !isPlayingMotion)}
+          aria-hidden="true"
+        ></span>
+        <span class="rv-ib-motion-text">{infoBarMotionReadout}</span>
+        {#if activeClipObj?.command}
+          <code class="rv-ib-cmd" title={activeClipObj.command}>{activeClipObj.command}</code>
+        {/if}
+      </span>
+    </div>
+
+    {#if !heroEmbed}
+      <div class="rv-ib-links">
+        {#if activeMode === 'lineup'}
           {#if pageGeneration !== 'v1'}<a href={url('/posts/ainekio-v1/')}>V1 →</a>{/if}
           {#if pageGeneration !== 'v2'}<a href={url('/posts/ainekio-v2/')}>V2 →</a>{/if}
           {#if pageGeneration !== 'v3'}<a href={url('/posts/ainekio-v3-preview/')}>V3 →</a>{/if}
-        </div>
-      {:else if currentMeta}
-        <div class="rv-specs">
-          <div>
-            <span class="rv-spec-label">Purpose &amp; Status</span>
-            <span class="rv-spec-val">{currentMeta.role}</span>
-          </div>
-          <div>
-            <span class="rv-spec-label">Size &amp; Weight</span>
-            <span class="rv-spec-val">{currentMeta.sizeWeight}</span>
-          </div>
-          <div>
-            <span class="rv-spec-label">What's Onboard</span>
-            <span class="rv-spec-val">{currentMeta.highlights}</span>
-          </div>
-        </div>
-        {#if allowModelSwitch}
-          <div class="rv-links">
-            {#if pageGeneration === currentMeta.id}
-              <button
-                type="button"
-                class="rv-link-btn"
-                on:click={() => void handleSelectMode('lineup')}
-              >
-                Compare all 3 side by side →
-              </button>
-            {:else}
-              <a href={url(currentMeta.guideHref)}>{currentMeta.guideLabel} →</a>
-            {/if}
-          </div>
+        {:else if currentMeta && allowModelSwitch}
+          {#if pageGeneration === currentMeta.id && v2Variant !== 'berkowitz'}
+            <button
+              type="button"
+              class="rv-link-btn"
+              on:click={() => void handleSelectMode('lineup')}
+            >
+              Compare all 3 →
+            </button>
+          {:else}
+            <a href={url(currentMeta.guideHref)}>{currentMeta.guideLabel} →</a>
+          {/if}
         {/if}
-      {/if}
-    </div>
-  {/if}
+      </div>
+    {/if}
+  </div>
 
   {#if caption}
     <p class="rv-caption">{caption}</p>
@@ -3616,6 +3869,47 @@ onDestroy(() => {
 
   .rv-back-lineup:hover {
     background: color-mix(in srgb, var(--primary, #22d3ee) 18%, transparent);
+  }
+
+  .rv-variant-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.14rem;
+    padding: 0.12rem;
+    border-radius: 3px;
+    background: rgb(4 9 14 / 0.9);
+    border: 1px solid var(--hairline, rgb(255 255 255 / 0.1));
+  }
+
+  .rv-variant-btn {
+    padding: 0.16rem 0.48rem;
+    border-radius: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--text-color-muted, #94a3b8);
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 130ms ease, background-color 130ms ease;
+  }
+
+  .rv-variant-btn:hover {
+    color: #f1f5f9;
+    background: rgb(255 255 255 / 0.05);
+  }
+
+  .rv-variant-btn.is-active {
+    color: #f8fafc;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--lineage-v2, #e11d48) 24%, rgb(15 23 32));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lineage-v2, #e11d48) 55%, transparent);
+  }
+
+  .rv-variant-btn:focus-visible {
+    outline: 2px solid var(--primary, #22d3ee);
+    outline-offset: 2px;
   }
 
   .rv-topbar-actions {
@@ -4228,6 +4522,36 @@ onDestroy(() => {
     white-space: nowrap;
   }
 
+  .rv-md-cmd {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.42rem;
+    border-radius: 3px;
+    background: #050b10;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    min-width: 0;
+  }
+
+  .rv-md-cmd-tag {
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--primary, #22d3ee);
+    flex-shrink: 0;
+  }
+
+  .rv-md-cmd code {
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.64rem;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .rv-md-speed-row {
     display: flex;
     align-items: center;
@@ -4363,50 +4687,133 @@ onDestroy(() => {
     color: #94a3b8;
   }
 
-  .rv-footer {
+  /* Live Bottom Telemetry & Inspection Info Bar */
+  .rv-infobar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem 1.2rem;
-    padding: 0.72rem 1rem;
-    background: #091319;
-    border-top: 1px solid rgb(255 255 255 / 0.08);
-  }
-
-  .rv-specs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem 1.35rem;
+    gap: 0.5rem 1.25rem;
+    padding: 0.55rem 0.95rem;
+    background: linear-gradient(180deg, rgb(8 14 20 / 0.98), rgb(5 10 15 / 0.99));
+    border-top: 1px solid var(--hairline, rgb(255 255 255 / 0.09));
     min-width: 0;
   }
 
-  .rv-spec-label {
-    display: block;
+  .rv-ib-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .rv-ib-motion {
+    flex: 1 1 18rem;
+    min-width: 0;
+  }
+
+  .rv-ib-label {
     font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: var(--text-xs-mono, 0.75rem);
+    font-size: 0.65rem;
     font-weight: 600;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    letter-spacing: var(--tracking-mono, 0.04em);
     color: var(--text-color-muted, #94a3b8);
+    flex-shrink: 0;
   }
 
-  .rv-spec-val {
+  .rv-ib-val {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #e2e8f0;
+    min-width: 0;
+  }
+
+  .rv-ib-val.is-accent {
+    color: var(--primary, #22d3ee);
+  }
+
+  .rv-ib-pip {
+    width: 0.35rem;
+    height: 0.75rem;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  .rv-ib-pip.is-v1,
+  .rv-ib-pips i.is-v1 {
+    background: var(--lineage-v1, #3b82f6);
+  }
+  .rv-ib-pip.is-v2,
+  .rv-ib-pips i.is-v2 {
+    background: var(--lineage-v2, #e11d48);
+  }
+  .rv-ib-pip.is-v3,
+  .rv-ib-pips i.is-v3 {
+    background: var(--lineage-v3, #f59e0b);
+  }
+
+  .rv-ib-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .rv-ib-pips i {
     display: block;
-    font-size: var(--text-sm, 0.875rem);
-    font-weight: 600;
-    color: var(--text-color, #f1f5f9);
+    width: 0.25rem;
+    height: 0.75rem;
+    border-radius: 1px;
   }
 
-  .rv-links {
+  .rv-ib-state-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: rgb(148 163 184 / 0.55);
+    flex-shrink: 0;
+  }
+  .rv-ib-state-dot.is-playing {
+    background: var(--signal-live, #34d399);
+    box-shadow: 0 0 0 2px rgb(52 211 153 / 0.18);
+  }
+  .rv-ib-state-dot.is-paused {
+    background: #fbbf24;
+  }
+
+  .rv-ib-motion-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rv-ib-cmd {
+    max-width: 17rem;
+    padding: 0.1rem 0.38rem;
+    border-radius: 2px;
+    background: rgb(15 24 34 / 0.85);
+    border: 1px solid rgb(255 255 255 / 0.09);
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.675rem;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rv-ib-links {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 600;
+    flex-shrink: 0;
   }
 
-  .rv-links a,
+  .rv-ib-links a,
   .rv-link-btn {
     color: var(--primary, #22d3ee);
     text-decoration: none;
@@ -4431,7 +4838,7 @@ onDestroy(() => {
   .rv-md-util-btn:focus-visible,
   .rv-md-tabs button:focus-visible,
   .rv-clip-btn:focus-visible,
-  .rv-links a:focus-visible,
+  .rv-ib-links a:focus-visible,
   .rv-link-btn:focus-visible,
   .rv-explode-slider input[type='range']:focus-visible,
   .rv-md-scrubber:focus-visible {
@@ -4439,7 +4846,7 @@ onDestroy(() => {
     outline-offset: 2px;
   }
 
-  .rv-links a:hover,
+  .rv-ib-links a:hover,
   .rv-link-btn:hover {
     text-decoration: underline;
   }
@@ -4472,6 +4879,7 @@ onDestroy(() => {
 
   @media (max-width: 767px), (pointer: coarse) {
     .rv-segmented button,
+    .rv-variant-btn,
     .rv-motion-toggle,
     .rv-camera-trigger,
     .rv-cp-chip,
@@ -4578,6 +4986,13 @@ onDestroy(() => {
     .rv-md-tabs button,
     .rv-md-speed-chip {
       min-height: 44px;
+    }
+    .rv-infobar {
+      padding: 0.5rem 0.75rem;
+      gap: 0.35rem 0.9rem;
+    }
+    .rv-ib-cmd {
+      display: none;
     }
   }
 </style>
