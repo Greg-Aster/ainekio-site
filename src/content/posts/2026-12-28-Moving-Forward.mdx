@@ -43,6 +43,25 @@ A dedicated board saves internal space and draws less power. It also lets me inc
 
 The surprise is the cost. Once you buy six separate breakout modules, connectors, wire, and spares for dead-on-arrival parts, a custom PCB barely costs more.
 
+## Inside Kanzagroth before and after the custom PCB
+
+These renders show both layouts at the same scale, with the rear of Kanzagroth on the left. I’ve left out the chassis and wiring so you can see where each board sits.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/kanzagroth-before.webp" alt="Two stacked power boards at left, the green ESP32-P4 beside the blue PCA9685 in the middle, and a purple gyro board at right." width="1600" height="720" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Before.</strong> The USB-C charger and Mini560 regulator stack at the rear. The ESP32-P4 and servo driver sit side by side, with the gyro up front.</figcaption>
+</figure>
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/kanzagroth-after.webp" alt="Blue Orange Pi Zero 3W held by two orange clips above a green carrier with servo plugs along its edges." width="1600" height="720" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Rev D design.</strong> The Orange Pi plugs into a 94 × 49 mm carrier. That keeps the computer removable while bringing the surrounding electronics onto one PCB.</figcaption>
+</figure>
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/kanzagroth-carrier.webp" alt="Carrier alone with a long black socket, rows of gold pins and power components between them." width="1600" height="720" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Under the Orange Pi.</strong> With the computer and servo plugs removed, you can see the long black socket and the rows of pins where the servos connect.</figcaption>
+</figure>
+
 ## Keeping off-the-shelf builds alive
 
 Custom boards do carry a real trade-off. Proprietary PCBs make a robot less accessible to builders sourcing common parts, and when a custom board dies on the bench, waiting on replacements can take weeks.
