@@ -102,7 +102,7 @@ const SCENARIOS: readonly ScenarioSpec[] = [
     id: 'kiolec',
     label: 'Kiolec',
     summary:
-      'Ainekio speaks English with you. When you turn on audible inner dialogue, it thinks aloud in Kiolec. Try a phrase and change the mood to hear the difference.',
+      'Ainekio speaks English with you. When you turn on audible inner dialogue, it thinks aloud in Kiolec (KLC2), matching its voice to the face on its visor.',
     href: '/posts/2026-12-28-kiolec/',
     linkLabel: 'how Kiolec works',
     steps: [],
@@ -531,7 +531,11 @@ onDestroy(() => {
     <p class="scenario-summary">{currentScenario.summary}</p>
 
     {#if activeScenarioId === 'kiolec'}
-      <div on:kiolec-play={() => syncStepFace('talk_happy')} on:kiolec-stop={() => syncStepFace('thinking')}>
+      <div
+        on:kiolec-face={(e) => syncStepFace(e.detail?.face ?? 'thinking')}
+        on:kiolec-play={(e) => syncStepFace(e.detail?.face ?? 'talk_happy')}
+        on:kiolec-stop={(e) => syncStepFace(e.detail?.face ?? 'thinking')}
+      >
         <slot />
       </div>
     {:else}

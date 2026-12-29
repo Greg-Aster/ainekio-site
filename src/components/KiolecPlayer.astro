@@ -6,7 +6,7 @@ interface Props { compact?: boolean }
     <header class="kiolec-header">
       <p class="kiolec-eyebrow">
         <span class="signal-pip" aria-hidden="true"></span>
-        <span>KLC1 // MELODIC-FORMANT VOICE SYNTHESIZER</span>
+        <span>KLC2 // FACE-COUPLED MELODIC-FORMANT SYNTHESIZER</span>
       </p>
       <span class="kiolec-spec-tag">16 KHZ · 6-BIT BIJECTIVE</span>
     </header>
@@ -18,11 +18,11 @@ interface Props { compact?: boolean }
       <button type="button" class="kiolec-chip" data-phrase="Wait—what is that over by the hallway door?">
         Hallway curiosity
       </button>
+      <button type="button" class="kiolec-chip" data-phrase="Cat, hat, cap, cab—stop, slow, show, snow.">
+        Minimal pairs (KLC2)
+      </button>
       <button type="button" class="kiolec-chip" data-phrase="Stirring the cauldron. Definitely not plotting anything.">
         Cauldron plot
-      </button>
-      <button type="button" class="kiolec-chip" data-phrase="Battery looks solid. Let's check the other room!">
-        Ready to explore
       </button>
     </div>
 
@@ -49,7 +49,21 @@ interface Props { compact?: boolean }
       </label>
 
       <label class="kiolec-field">
-        <span class="kiolec-label-row"><span>Voice preset</span></span>
+        <span class="kiolec-label-row"><span>Face &amp; affect</span></span>
+        <select data-face>
+          <option value="neutral" selected>Neutral / Calm</option>
+          <option value="curious">Curious / Perked</option>
+          <option value="happy">Happy / Excited</option>
+          <option value="affectionate">Affectionate / Warm</option>
+          <option value="focused">Focused / Thinking</option>
+          <option value="confused">Confused / High load</option>
+          <option value="angry">Angry / Sharp</option>
+          <option value="sleepy">Sleepy / Low energy</option>
+        </select>
+      </label>
+
+      <label class="kiolec-field" data-full-only>
+        <span class="kiolec-label-row"><span>Voice register</span></span>
         <select data-preset>
           <option value="oliver" selected>Oliver / PuppyCat (C4)</option>
           <option value="alto">Spec Alto (B♭3)</option>
@@ -57,13 +71,11 @@ interface Props { compact?: boolean }
       </label>
 
       <label class="kiolec-field">
-        <span class="kiolec-label-row"><span>Mood affect</span></span>
-        <select data-mood>
-          <option value="neutral" selected>Calm / Resting</option>
-          <option value="curious">Curious / Perked</option>
-          <option value="happy">Warm / Excited</option>
-          <option value="sleepy">Sleepy / Low energy</option>
-        </select>
+        <span class="kiolec-label-row">
+          <span>Vocal tract</span>
+          <span class="kiolec-mono-val" data-tract-label>1.00×</span>
+        </span>
+        <input type="range" min="51" max="80" value="64" data-tract />
       </label>
 
       <label class="kiolec-field">
@@ -90,27 +102,27 @@ interface Props { compact?: boolean }
 
       <dl class="kiolec-telemetry" aria-live="polite">
         <div>
-          <dt>KLC1 Packet</dt>
-          <dd data-stat-packet>27 B</dd>
+          <dt>KLC2 Packet</dt>
+          <dd data-stat-packet>29 B (22 cells)</dd>
         </div>
         <div>
           <dt>16 kHz PCM</dt>
-          <dd data-stat-pcm>41,600 B</dd>
+          <dd data-stat-pcm>53,120 B</dd>
         </div>
         <div>
           <dt>Compression</dt>
-          <dd data-stat-ratio>1,541× smaller</dd>
+          <dd data-stat-ratio>1,832× smaller</dd>
         </div>
         <div>
           <dt>Duration</dt>
-          <dd data-stat-duration>1.30 s · 8 syl</dd>
+          <dd data-stat-duration>1.66 s · 8 syl</dd>
         </div>
       </dl>
     </div>
 
     <div class="kiolec-wire-row">
       <span class="kiolec-wire-label">WIRE HEX</span>
-      <code class="kiolec-wire-hex" data-wire-hex>4B 4C 43 31 ...</code>
+      <code class="kiolec-wire-hex" data-wire-hex>4B 4C 43 32 ...</code>
     </div>
   </div>
   <noscript>
@@ -121,11 +133,12 @@ interface Props { compact?: boolean }
 <script>
   import {
     KIOLEC_SAMPLE_RATE_HZ,
+    KIOLEC_SYL_VOWEL,
     coalesceKiolec,
     encodeKiolec,
     resolveKiolecHeaderOptions,
   } from '../lib/kiolec/kiolec-codec'
-  import type { TTSAffectScalars } from '../lib/kiolec/interface'
+  import type { KiolecFacePreset, TTSAffectScalars } from '../lib/kiolec/interface'
   import { synthesizeKiolecSamples } from '../lib/kiolec/kiolec-synth'
 
   const PRESETS: Record<string, { rootMidiQ2: number; warmthTiltQ7: number }> = {
@@ -133,11 +146,50 @@ interface Props { compact?: boolean }
     alto: { rootMidiQ2: 88, warmthTiltQ7: 64 },
   }
 
-  const MOODS: Record<string, TTSAffectScalars | undefined> = {
-    neutral: undefined,
-    curious: { valence: 0.35, arousal: 0.65, socialWarmth: 0.6, restlessness: 0.45, cognitiveLoad: 0.25 },
-    happy: { valence: 0.85, arousal: 0.75, socialWarmth: 0.9, restlessness: 0.25, cognitiveLoad: 0.1 },
-    sleepy: { valence: 0.1, arousal: 0.1, socialWarmth: 0.65, restlessness: 0.05, cognitiveLoad: 0.45 },
+  const FACE_AFFECT: Record<
+    Exclude<KiolecFacePreset, 'auto'>,
+    { affect?: TTSAffectScalars; idleVisor: string; talkVisor: string }
+  > = {
+    neutral: {
+      affect: undefined,
+      idleVisor: 'thinking',
+      talkVisor: 'talk_thinking',
+    },
+    curious: {
+      affect: { valence: 0.35, arousal: 0.60, socialWarmth: 0.60, restlessness: 0.65, cognitiveLoad: 0.25 },
+      idleVisor: 'curious',
+      talkVisor: 'talk_surprised',
+    },
+    happy: {
+      affect: { valence: 0.85, arousal: 0.75, socialWarmth: 0.90, restlessness: 0.25, cognitiveLoad: 0.10 },
+      idleVisor: 'happy',
+      talkVisor: 'talk_happy',
+    },
+    affectionate: {
+      affect: { valence: 0.65, arousal: 0.30, socialWarmth: 0.95, restlessness: 0.08, cognitiveLoad: 0.12 },
+      idleVisor: 'love',
+      talkVisor: 'talk_love',
+    },
+    focused: {
+      affect: { valence: 0.05, arousal: 0.32, socialWarmth: 0.50, restlessness: 0.08, cognitiveLoad: 0.55 },
+      idleVisor: 'thinking',
+      talkVisor: 'talk_thinking',
+    },
+    confused: {
+      affect: { valence: -0.25, arousal: 0.45, socialWarmth: 0.45, restlessness: 0.35, cognitiveLoad: 0.85 },
+      idleVisor: 'confused',
+      talkVisor: 'talk_confused',
+    },
+    angry: {
+      affect: { valence: -0.85, arousal: 0.72, socialWarmth: 0.25, restlessness: 0.30, cognitiveLoad: 0.25 },
+      idleVisor: 'angry',
+      talkVisor: 'talk_angry',
+    },
+    sleepy: {
+      affect: { valence: 0.05, arousal: 0.08, socialWarmth: 0.65, restlessness: 0.04, cognitiveLoad: 0.35 },
+      idleVisor: 'sleepy',
+      talkVisor: 'talk_sleepy',
+    },
   }
 
   class KiolecPlayerElement extends HTMLElement {
@@ -149,8 +201,10 @@ interface Props { compact?: boolean }
       const textarea = this.querySelector('textarea')!
       const charCount = this.querySelector<HTMLElement>('[data-char-count]')!
       const channelSelect = this.querySelector<HTMLSelectElement>('[data-channel]')!
+      const faceSelect = this.querySelector<HTMLSelectElement>('[data-face]')!
       const presetSelect = this.querySelector<HTMLSelectElement>('[data-preset]')!
-      const moodSelect = this.querySelector<HTMLSelectElement>('[data-mood]')!
+      const tractInput = this.querySelector<HTMLInputElement>('[data-tract]')!
+      const tractLabel = this.querySelector<HTMLElement>('[data-tract-label]')!
       const tempoInput = this.querySelector<HTMLInputElement>('[data-tempo]')!
       const tempoLabel = this.querySelector<HTMLElement>('[data-tempo-label]')!
       const wavePath = this.querySelector<SVGPathElement>('.kiolec-wave')!
@@ -165,6 +219,19 @@ interface Props { compact?: boolean }
       const chips = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-phrase]'))
 
       let samples = new Int16Array(0)
+
+      const currentFaceSpec = () => {
+        const key = (faceSelect.value as Exclude<KiolecFacePreset, 'auto'>) || 'neutral'
+        return { key, spec: FACE_AFFECT[key] ?? FACE_AFFECT.neutral }
+      }
+
+      const resolveVisorFace = (talking: boolean) => {
+        const { key, spec } = currentFaceSpec()
+        if (key === 'neutral' && channelSelect.value === 'outward') {
+          return talking ? 'talk_happy' : 'neutral'
+        }
+        return talking ? spec.talkVisor : spec.idleVisor
+      }
 
       const syncActiveChip = () => {
         const trimmed = textarea.value.trim()
@@ -184,21 +251,43 @@ interface Props { compact?: boolean }
         } catch {
           // Ignore already-stopped nodes
         }
-        if (this.source) this.dispatchEvent(new Event('kiolec-stop', { bubbles: true }))
+        const wasPlaying = Boolean(this.source)
         this.source = undefined
         playhead.setAttribute('hidden', '')
         playLabel.textContent = 'Play Kiolec'
+        if (wasPlaying) {
+          this.dispatchEvent(
+            new CustomEvent('kiolec-stop', {
+              bubbles: true,
+              detail: { face: resolveVisorFace(false) },
+            }),
+          )
+        }
       }
 
-      const update = () => {
+      const update = (notifyFace = false) => {
         stopPlayback()
         syncActiveChip()
         charCount.textContent = `${textarea.value.length} / 160`
+
+        const tractQ6 = Number(tractInput.value)
+        const tractMult = `${(tractQ6 / 64).toFixed(2)}×`
+        tractLabel.textContent = tractMult
+        tractInput.setAttribute('aria-valuetext', tractMult)
 
         const rate = Number(tempoInput.value)
         const multiplier = `${(rate / 64).toFixed(2)}×`
         tempoLabel.textContent = multiplier
         tempoInput.setAttribute('aria-valuetext', multiplier)
+
+        if (notifyFace) {
+          this.dispatchEvent(
+            new CustomEvent('kiolec-face', {
+              bubbles: true,
+              detail: { face: resolveVisorFace(false) },
+            }),
+          )
+        }
 
         playBtn.disabled = true
         wavePath.removeAttribute('d')
@@ -214,8 +303,11 @@ interface Props { compact?: boolean }
 
         try {
           const preset = PRESETS[presetSelect.value] ?? PRESETS.oliver!
+          const { key: facePreset, spec: faceSpec } = currentFaceSpec()
           const headerOpts = resolveKiolecHeaderOptions(
             {
+              facePreset,
+              tractScaleQ6: tractQ6,
               rootMidiQ2: preset.rootMidiQ2,
               tempoScaleQ6: rate,
               warmthTiltQ7: preset.warmthTiltQ7,
@@ -223,7 +315,7 @@ interface Props { compact?: boolean }
             },
             {
               innerMode: channelSelect.value === 'inner',
-              affect: MOODS[moodSelect.value],
+              affect: faceSpec.affect,
             },
           )
           const packet = encodeKiolec(textarea.value, headerOpts)
@@ -251,7 +343,7 @@ interface Props { compact?: boolean }
           const pcmBytes = samples.length * 2
           const ratio = Math.max(1, Math.round(pcmBytes / packet.length))
           const seconds = (samples.length / KIOLEC_SAMPLE_RATE_HZ).toFixed(2)
-          const voicedSyl = syllables.filter(s => (s.flags & 1) === 0).length
+          const voicedSyl = syllables.filter(s => (s.flags & KIOLEC_SYL_VOWEL) !== 0).length
 
           statPacket.textContent = `${packet.length} B (${header.cellCount} cells)`
           statPcm.textContent = `${pcmBytes.toLocaleString('en-US')} B`
@@ -277,12 +369,16 @@ interface Props { compact?: boolean }
       for (const chip of chips) {
         chip.addEventListener('click', () => {
           textarea.value = chip.dataset.phrase ?? ''
-          update()
+          update(false)
         })
       }
 
-      this.addEventListener('input', update)
-      this.addEventListener('change', update)
+      this.addEventListener('input', e => {
+        update(e.target === faceSelect || e.target === channelSelect)
+      })
+      this.addEventListener('change', e => {
+        update(e.target === faceSelect || e.target === channelSelect)
+      })
 
       playBtn.addEventListener('click', async () => {
         if (this.source) {
@@ -331,7 +427,12 @@ interface Props { compact?: boolean }
           }
 
           source.start()
-          this.dispatchEvent(new Event('kiolec-play', { bubbles: true }))
+          this.dispatchEvent(
+            new CustomEvent('kiolec-play', {
+              bubbles: true,
+              detail: { face: resolveVisorFace(true) },
+            }),
+          )
           playLabel.textContent = 'Stop'
         } catch {
           stopPlayback()
@@ -340,7 +441,7 @@ interface Props { compact?: boolean }
         }
       })
 
-      update()
+      update(false)
     }
 
     disconnectedCallback() {
@@ -529,7 +630,7 @@ interface Props { compact?: boolean }
 
   .kiolec-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
     gap: 0.75rem 1rem;
     align-items: end;
   }
@@ -694,6 +795,7 @@ interface Props { compact?: boolean }
   .compact.kiolec-console { container-type: inline-size; margin: 0 0 1rem; clip-path: none; }
   .compact::before, .compact::after, .compact .kiolec-header,
   .compact .kiolec-wire-row, .compact .kiolec-telemetry,
+  .compact [data-full-only],
   .compact .kiolec-chip:nth-child(n+3) { display: none; }
   .compact .kiolec-surface { padding: 0; box-shadow: none; gap: 0.75rem; }
   .compact .kiolec-play-btn { width: 100%; }

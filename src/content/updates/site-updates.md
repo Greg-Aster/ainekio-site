@@ -10,10 +10,10 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Shipped NeuralPose v11 with a 15,000-example physics-filtered Freestyle DSL, built the 27-byte on-chip Kiolec robot language for inner dialogue, and laid out the custom PCB roadmap across V1, V2, and V3."
+  status: "Shipped NeuralPose v11 with a 15,000-example physics-filtered Freestyle DSL, upgraded on-chip Kiolec inner speech to face-coupled KLC2, and laid out the custom PCB roadmap across V1, V2, and V3."
   location: "V2 Kanzagroth · ESP32-P4 · Ainekio OS"
   updated: 2026-12-28
-  mileage: "NeuralPose v11 · Kiolec KLC1 · Custom PCB roadmap"
+  mileage: "NeuralPose v11 · Kiolec KLC2 · Custom PCB roadmap"
   section: "Unscripted sub-1B choreography, ultra-compact on-chip inner voice synthesis, and consolidated carrier hardware"
   nextStop: "Physical floor trials of NeuralPose v11 and Kiolec speaker output alongside first custom carrier PCB fabrication."
   note: "All three robot generations retain off-the-shelf breakout build support alongside the new consolidated custom carrier PCBs."
@@ -22,8 +22,8 @@ current:
       status: "15k curriculum · ~190 ms · 505 MiB"
       detail: "13-primitive DSL cuts output to ~65 tokens and passes 14/14 Christmas Day floor prompts in 500 Hz MuJoCo simulation."
     - label: "Kiolec Inner Voice"
-      status: "KLC1 · +3.2 KB P4 BSS · 0 B daemon"
-      detail: "Lossless 6-bit melodic-formant language speaks inner dialogue on-chip in dozens of bytes while outward speech stays in English."
+      status: "KLC2 · 6.1 KB P4 BSS · 0 B daemon"
+      detail: "Face-coupled lossless 6-bit melodic-formant language speaks inner dialogue on-chip in dozens of bytes while outward speech stays in English."
     - label: "Custom PCB Roadmap"
       status: "V1 P4 · V2 Zero 3W · V3 Q6A"
       detail: "Consolidating multi-board breakouts onto custom PCBs across ESP32-P4, Orange Pi Zero 3W, and Radxa Q6A while keeping off-the-shelf builds alive."
@@ -37,8 +37,8 @@ entries:
   - title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
     date: 2026-12-28
     location: "Ainekio OS & ESP32-P4 Firmware"
-    mileage: "KLC1 6-bit codec · 0.72× inner murmur · Browser synth"
-    summary: "A lossless melodic robot language that packs 1.3 seconds of inner thought into 27 bytes, synthesizes directly on the ESP32-P4, and separates inner dialogue from spoken English."
+    mileage: "KLC2 6-bit codec · Face-coupled prosody · Browser synth"
+    summary: "How Kiolec pairs a lossless 6-bit subword cipher with on-chip source-filter pentatonic synthesis in 29 bytes, where its five core ideas came from, and how KLC2 fixes consonant articulation and live face coupling."
     url: "/posts/2026-12-28-kiolec/"
   - title: "NeuralPose v11, the Bubbling Cauldron, and Improvising on a Potato"
     date: 2026-12-27

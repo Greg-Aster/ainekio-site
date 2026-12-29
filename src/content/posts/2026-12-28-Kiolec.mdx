@@ -1,14 +1,15 @@
 ---
 title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
 published: 2026-12-28T09:00:00-08:00
-description: "Why we built Kiolec—a compact, lossless melodic robot language synthesized directly on the ESP32-P4—so Ainekio can speak inner thoughts in Kiolec and outward conversation in English."
+updated: 2026-12-28T21:55:00-08:00
+description: "How we built Kiolec—a reversible 6-bit phonetic cipher paired with an on-chip 16 kHz formant-prosody synthesizer on the ESP32-P4—where its five core ideas came from, where KLC1 fell short, and what KLC2 fixes."
 image: "/posts/2026-12-28-kiolec/kiolec-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: false
 showToc: true
-tags: [Ainekio, Kiolec, Voice Loop, Ainekio OS, ESP32-P4]
+tags: [Ainekio, Kiolec, KLC2, Voice Loop, Ainekio OS, ESP32-P4]
 category: "Perception and Voice"
 draft: false
 lang: "en"
@@ -25,46 +26,87 @@ import KiolecPlayer from "@components/KiolecPlayer.astro";
 
 Spoken English is great when Ainekio is talking *to* you, and terrible when you want to hear the robot thinking to itself.
 
-Running full neural text-to-speech on every passing inner thought burns gigabytes of memory, streams tens of kilobytes of audio per second over Wi-Fi, and turns the room into a two-sided English monologue where you cannot tell whether the robot is addressing you or muttering to itself. Worse, traditional speech is slow—a human sentence takes forever compared to how fast a local model moves on to its next action.
+Running full neural text-to-speech on every passing inner thought burns gigabytes of memory, streams tens of kilobytes of audio per second over Wi-Fi, and turns the room into a two-sided English monologue where you cannot tell whether the robot is addressing you or muttering to itself. Worse, traditional speech is slow—a human sentence drags on long after a local model has already moved to its next action.
 
-So we built **Kiolec**: a low-order melodic robot language designed to transfer a lot of information across tiny packets, get thoughts out much faster than traditional speech, and synthesize directly on the `ESP32-P4` with zero external speech server. It is also genuinely cute.
+So we built **Kiolec** (now on **`KLC2`**): a reversible bit-packed phonetic cipher paired with a procedural `16 kHz` formant-prosody synthesizer that runs directly on the `ESP32-P4` with zero external speech server. It gets thoughts out fast across tiny packets, tracks the expression on the robot's face while speaking, and sounds genuinely cute.
 
 <figure className="my-6">
   <img src="/posts/2026-12-28-kiolec/kiolec-hero.webp" alt="Editorial workshop illustration of the four-legged crimson-and-charcoal Ainekio V2 Kanzagroth quadruped crouched attentively on a dark engineering bench, tilting its cyan visor eyes in thought beside delicate glowing cyan-and-amber pentatonic waveform bars and compact 6-bit matrix cells." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
-  <figcaption><strong>Two distinct voices by ear:</strong> Quiet, high-density Kiolec murmurs for internal thought alongside full spoken language for outward conversation.</figcaption>
+  <figcaption><strong>Two distinct voices by ear:</strong> Quiet, face-coupled Kiolec murmurs for internal thought alongside full spoken English for outward conversation.</figcaption>
 </figure>
 
-## 1. Test Kiolec in your browser
+## 1. Test Kiolec (`KLC2`) in your browser
 
-Type any thought below—or tap one of the sample prompts—to run the exact `KLC1` encoder and `16 kHz` single-precision formant synthesizer used in **[Ainekio OS](/posts/ainekio-os/)** and on the robot. Switch between **Inner dialogue** and **Outward Kiolec**, change the mood affect, or swap a period for a question mark to hear how the phrase cadence shifts.
+Type any thought below—or tap a sample chip—to run the exact `KLC2` encoder, consonant-locus planner, and `16 kHz` single-precision formant synthesizer used in **[Ainekio OS](/posts/ainekio-os/)** and on the robot. Switch between **Inner dialogue** and **Outward Kiolec**, test the eight **Face & affect** presets, slide **Vocal tract** size to shift body personality, or tap **Minimal pairs (KLC2)** to hear consonant stops and fricatives separate.
 
 <KiolecPlayer />
 
 ## 2. Inner dialogue in Kiolec, conversation in English
 
-Having a dedicated robot language lets us set up a much cleaner default voice split in Ainekio OS ([voice loop guide](/posts/voice-loop/)):
+Giving the robot its own compact vocal language sets up a clean default split in Ainekio OS ([voice loop guide](/posts/voice-loop/)):
 
-- **Inner dialogue defaults to Kiolec:** Internal reflections, curiosity checks, and passing thoughts use Kiolec's softened inner-murmur profile (`0.72×` base tempo, shifted gently lower and warmer so it never sounds shrill). A separate **Speak Inner Dialogue Aloud** toggle in Voice Settings keeps inner thoughts muted by default on open room microphones until you want to listen in.
-- **Conversational speech stays in your configured language:** Whenever Ainekio actually talks to you, it speaks in whatever outward voice and human language you have configured—English (via Kokoro or Piper) for now.
+- **Inner dialogue defaults to Kiolec:** Internal reflections, curiosity checks, and passing thoughts use Kiolec's softened inner-murmur profile (`0.72×` base tempo, pitched lower and filtered warmer so it never sounds shrill). A separate **Speak Inner Dialogue Aloud** toggle in Voice Settings keeps inner thoughts muted by default on open room microphones until you want to listen in.
+- **Conversational speech stays in your configured language:** Whenever Ainekio actually talks to you, it speaks in your outward human voice and language—plain English via Kokoro or Piper.
 
-The moment inner speech is unmuted, you don't have to check a screen or guess who the robot is talking to. A quick, cute melodic murmur means Ainekio is thinking through something on its own; plain English means it is talking to you.
+The moment inner speech is unmuted, you never have to check a screen to know who the robot is talking to. A quick melodic murmur means Ainekio is working through an idea on its own; plain English means it is talking to you.
 
-## 3. Packing 1.3 seconds of speech into 27 bytes
+## 3. How Kiolec works: from UTF-8 text to 16 kHz voice in 29 bytes
 
-Traditional robot audio streams raw waveform chunks over Wi-Fi (`32,000 bytes/s` for uncompressed `16 kHz` 16-bit mono PCM) after waiting for a heavy host TTS process to finish rendering. On a small single-board computer like the Radxa Q6A, keeping Kokoro resident can peak around `1.5 GiB` of RAM.
+Traditional robot audio waits for a heavy host TTS daemon to render a waveform, then streams raw PCM chunks over Wi-Fi (`32,000 bytes/s` for uncompressed `16 kHz` 16-bit mono audio). On a compact Linux board like the Radxa Q6A, keeping Kokoro resident can peak around `1.5 GiB` of RAM.
 
-Kiolec flips that around. Instead of shipping audio over the network, Ainekio OS packs the text and expressive prosody into a single **`KLC1` wire packet**—usually `25 to 120 bytes` total—and lets the `ESP32-P4` synthesize the sound right at the speaker amplifier:
+Kiolec sends the text and expressive state in one tiny **`KLC2` wire packet**—usually `25 to 120 bytes` (`522 bytes` max)—and synthesizes the voice directly on the `ESP32-P4` right behind the speaker amplifier:
 
-| Metric (`"I think I heard something."`) | Raw `16 kHz` 16-bit PCM | On-Chip `Kiolec` (`KLC1`) |
+| Metric (`"I think I heard something."`) | Raw `16 kHz` 16-bit PCM | On-Chip `Kiolec` (`KLC2`) |
 | --- | --- | --- |
-| **Network payload** | `41,600 bytes` | **`27 bytes`** (`1,541×` smaller) |
-| **Playback duration (`0.72×` inner voice)** | ~2.1–2.5 s typical English TTS | **`1.30 seconds`** (`8` melodic syllables) |
+| **Network payload** | `53,120 bytes` | **`29 bytes`** (`1,832×` smaller) |
+| **Playback duration (`0.72×` inner voice)** | ~2.1–2.5 s typical English TTS | **`1.66 seconds`** (`8` sung nuclei · `22` cell frames) |
 | **Host TTS daemon memory** | `~1.5 GiB` peak RSS (Kokoro CPU) | **`0 bytes`** (encoded in-process in `< 0.2 ms`) |
-| **`ESP32-P4` firmware footprint** | Multi-kilobyte PCM ring queues | **`+3,200 bytes` static `.bss` · `0 B` heap** |
+| **`ESP32-P4` firmware footprint** | Multi-kilobyte PCM ring queues | **`6,096 bytes` static `.bss` · `0 B` heap** |
 | **Text recoverability** | Audio only (requires STT to read back) | **100% lossless UTF-8 round-trip** |
 
-Every `KLC1` packet starts with a `10-byte` header carrying root pitch, tempo, formant warmth, and optional live affect from [`SubconsciousCore`](/posts/2026-12-14-from-code-churn-to-consciousness-refinement/)—so shifts in valence, arousal, social warmth, or cognitive load naturally nudge how Ainekio sounds without extra prompt rules.
+Under the hood, every utterance passes through three deterministic stages shared across C11 firmware, Python Body Control (`ctypes`), and TypeScript:
 
-After the header come bit-packed **6-bit reversible cells** covering single letters, high-frequency English pairs (`th`, `er`, `in`, `on`, `ou`, `ea`, `st`, `nd`), common chunks (`the`, `ing`), numbers, and punctuation, with clean escape cells for uppercase and full UTF-8. Because the table is strictly bijective, any receiver—robot, browser simulator, or log tool—can decode the exact original text byte-for-byte from the voice packet while the `ESP32-P4` coalesces those cells into pentatonic formant syllables on its hardware floating-point unit.
+1. **12-byte header + 6-bit bijective subword cells:** Bytes `0..3` carry the ASCII magic `"KLC2"` (`4B 4C 43 32` in the player's hex readout—hexadecimal is just how tools display raw binary bytes on screen, not part of the language). Bytes `4..11` pack mode flags, quarter-semitone root pitch, tempo, vowel warmth, cell count, face/affect state, and vocal-tract scale. After the header come MSB-packed **6-bit cells (`0..63`)**: `60` primary tokens covering single lowercase letters, 14 high-frequency English digraphs (`an`, `er`, `in`, `on`, `ou`, `th`, `ea`, `or`, `to`, `he`, `en`, `re`, `st`, `nd`), two trigrams (`the`, `ing`), digits, and core punctuation, plus four escape cells (`SHIFT_UP`, `CAPS_LK`, `SYM_ASC`, `UTF8_RAW`) for capitals, ASCII symbols, and full UTF-8. Because the mapping is strictly bijective, `decode(encode(text))` always recovers the exact original string byte-for-byte.
+2. **Cell articulation and pentatonic prosody planner:** On the receiver, pure-integer cell planning unpacks each 6-bit token into vowel nuclei (`a`, `e`, `i`, `o`, `u`, schwa) and 24 consonant articulation targets across eight manners (`stop`, `buzz`, `nasal`, `liquid`, `hiss`, `breath`, `dental`, `palatal`). Phrase prosody assigns vowel pitches exclusively along an 8-degree **Major Pentatonic scale** (`[0, 2, 4, 7, 9, 12, 14, 16]` semitones over `1.33` octaves) and shapes grammar cadences at punctuation—questions (`?`) lift at the tail, commas (`,`) hold a mid-phrase step, and periods (`.`) resolve cleanly to the root tonic.
+3. **16 kHz source-filter synthesis on the `ESP32-P4` FPU:** Every `20 ms` (`320` samples), the hardware single-precision floating-point unit mixes a band-limited PolyBLEP sawtooth glottal wave with a fundamental chest sine, a `+0.35%` detuned triangle chorus, and manner-colored `xorshift32` consonant air noise. That excitation feeds two parallel Direct Form II Transposed resonant biquad filters ($F_1$ and $F_2$ vocal-tract formants) with delayed `5.4 Hz` vibrato and smooth soft-clip saturation before draining to the `ES8311` codec and `NS4150B` speaker amp.
 
-All seven C11, Python, TypeScript, and simulator audio parity suites pass across both repositories. Flashing the physical V2 board to tune speaker volume in the room is next on the bench—right alongside [consolidating V2's breakout stack onto a custom carrier PCB](/posts/2026-12-28-moving-forward/).
+## 4. Where every piece came from: five established ideas in one stack
+
+Nothing in Kiolec was pulled from thin air, and nothing was copied from a hidden fictional language. It combines five older ideas from speech science, telegraphy, linguistics, and social robotics that rarely sit in the same codebase:
+
+- **Why *"Oliver"* is in the preset menu (acoustic register, not a language):** *OLIVER* is a 2011 commercial English voicebank for Yamaha's Vocaloid3 singing synthesizer, recorded from a 13-year-old British choirboy. The creators of *Bee and PuppyCat* voiced PuppyCat by typing nonsense syllables onto musical notes in *OLIVER* and exporting the audio. *OLIVER* has no language or wire codec of its own—we simply named our `C4` pitch-and-warmth preset **`Oliver / PuppyCat (C4)`** (`rootMidiQ2: 100`) to aim for that warm choirboy register alongside **`Spec Alto (B♭3)`**.
+- **Source-filter formant synthesis (Gunnar Fant, 1960; Dennis Klatt, 1980):** Speech scientist Gunnar Fant formalized how human vocal cords produce a buzzy harmonic source wave while throat and mouth cavities act as resonant bandpass filters ($F_1$ and $F_2$ formants) that carve that buzz into `"ah"`, `"ee"`, `"oo"`, or `"oh"`. Running mathematical oscillators into two resonant biquad filters is why Kiolec sounds like a warm small voice instead of an 8-bit beep—and why it fits in `6,096 bytes` of static microcontroller RAM instead of a `1.5 GiB` neural network.
+- **Musical scale & cadence grammar (*Solresol*, Jean-François Sudre, 1827):** Sudre's 1827 constructed language built its entire vocabulary from the seven solfège notes (*Do–Si*) so words could be sung or whistled. We did not copy *Solresol*'s 3,152-word 19th-century dictionary—a fixed dictionary cannot say `"ESP32"`, `"Greg"`, or `"LoRA"`—but we borrowed the idea of binding text onto a consonant scale (Major Pentatonic has no harsh semitone clashes, so arbitrary words stay musical) and using pitch contours for punctuation.
+- **6-bit subword packing (Baudot telegraphy & `SMAZ`):** Five- and six-bit telegraph codes and embedded short-string compressors like Salvatore Sanfilippo's `SMAZ` pack frequent lowercase letters alongside common English chunks (`the`, `ing`, `er`, `an`, `th`, `in`) into a tiny lookup table with escape codes for capitals and symbols. That shrinks English ~30–40% below raw ASCII while keeping digital text recovery lossless.
+- **Robotic Non-Linguistic Utterances (Robin Read & Tony Belpaeme, 2010–2014):** Human-Robot Interaction studies at Plymouth University showed that people read emotion reliably from pitch contour, tempo, and harmonic brightness—and interpret the exact same utterance differently depending on the robot's body language and context. That maps directly to Ainekio coupling [`SubconsciousCore`](/posts/2026-12-14-from-code-churn-to-consciousness-refinement/) homeostatic affect (`valence`, `arousal`, `socialWarmth`, `restlessness`, `cognitiveLoad`) with concurrent [Freestyle posture beats](/posts/2026-12-27-neuralpose-v11/) and visor expressions.
+
+None of those individual ingredients is new, so we would never claim to have invented formant synthesis or 6-bit text compression. What is genuinely original as an integrated engineering system is uniting lossless 6-bit subword compression, on-chip microcontroller formant-pentatonic synthesis, live homeostatic and face-driven prosody, and dual-channel cognitive routing (audible inner murmurs vs. outward English) inside a single sub-50-byte robotic protocol.
+
+## 5. Why not Animalese, GGWave, R2-D2 chirps, or neural TTS?
+
+Whenever people hear Kiolec, the immediate question is why we didn't reach for an existing voice effect or data-over-sound tool. Here is the honest trade-off table:
+
+| System | What It Actually Does | Where It Beats Kiolec | Why Kiolec Wins for Ainekio |
+| --- | --- | --- | --- |
+| **Kokoro / Piper (Neural TTS)** | Neural networks rendering plain human English WAV/PCM streams | Immediately intelligible as spoken English with zero learning | Heavy host RAM (`~1.5 GiB` Kokoro RSS), `50–140 KB` Wi-Fi audio stream per sentence, and blurs inner muttering with outward replies |
+| **Animalese (*Animal Crossing*)** | Concatenates tiny pre-recorded letter audio clips pitch-shifted by mood | Recognizable hints of English words peek through rapid babble | Not a wire protocol; needs stored PCM sample banks, streams audio unless re-built on-chip, and loses exact text recovery |
+| **GGWave (Data-over-Sound)** | Multi-tone FSK acoustic modem with Reed-Solomon error correction | Decodes raw bytes across an air-gapped microphone out of the box | Sounds like a harsh 1990s dial-up modem; zero emotional prosody or creature warmth; slow (`5–8 s` for a short phrase) |
+| **Solresol (1827 Musical Conlang)** | 7-note musical dictionary (*Do–Si*) where note sequences equal concepts | True standalone human-ear grammar and dictionary | Fixed 19th-century vocabulary cannot express modern words, code, or proper nouns without letter-by-letter spelling |
+| **Astromech / R2-D2 NLUs** | Scripted or random FM sweeps, whistles, and ring-modulated chirps | Instant emotional punch for quick alarms, chirps, or sighs | Carries zero linguistic text—pure sound effects, which breaks our rule against fake scripted behaviors |
+| **Kiolec (`KLC2`)** | Lossless 6-bit English subword packet + procedural 2-oscillator formant-prosody synth on `ESP32-P4` | Stylized robot voice—not meant to replace plain spoken English | `25–60 B` single Wi-Fi packet, `6,096 B` P4 static RAM, `0 B` daemon RAM, warm sung timbre, live face/affect coupling, and dedicated inner murmur |
+
+## 6. An imperfect language—and what just shipped in `KLC2`
+
+Kiolec is still an imperfect language, and pretending otherwise would miss what makes iterating on it fun.
+
+In **`KLC1`**—the first version we wired up earlier this week—the 6-bit wire codec was already 100% lossless digitally, **but the audio coalescer threw away too much consonant detail**. Nearly every consonant was collapsed into two generic nasal onsets plus one white-noise breath flag, and trailing consonants at the end of a word were simply absorbed into vowel length. By ear, minimal pairs like `"cat"` and `"hat"`—or `"cap"` and `"cab"`—merged into almost identical sung vowels. Expressive mood was also baked once into `KLC1`'s `10-byte` header at encode time, so a running sentence could not adapt if Ainekio's visor face changed mid-thought.
+
+Today's repository updates replace `KLC1` across firmware, Body Control, and Ainekio OS with **`KLC2` (`kiolec_v2`)**, tackling three of those gaps directly:
+
+- **Per-cell consonant loci, embedded glides, and codas:** Expanding the on-chip synth state from `3,200 B` to `6,096 B` of static `.bss` (`0 B` heap) lets every 6-bit cell keep its own articulation frame. All 24 consonant cells now carry distinct $F_1/F_2$ vocal-tract loci, durations (`16–28 ms`), word-final coda releases, coarticulated glides inside multi-letter tokens (`the`, `to`, `he`, `in`, `ing`, `er`), and manner-colored air bursts—crisp high-pass hiss for `s` and `t`, low bilabial thump for `p` and `b`, open breath for `h`, and dental friction for `th`, `f`, and `v`. Tap **Minimal pairs (KLC2)** in the player above to hear `"cat, hat, cap, cab"` separate cleanly.
+- **Live face-coupled streaming (`Byte 10`):** A `12-byte` `KLC2` header (`+2 bytes` over `KLC1`) adds nine face presets (`Auto`, `Neutral`, `Happy`, `Angry`, `Curious`, `Sleepy`, `Confused`, `Affectionate`, and `Focused`) plus packed valence and arousal bits. In `Auto` mode, the `ESP32-P4` speaker task checks the robot's live LCD visor expression at every `20 ms` (`320`-sample) I2S block and re-colors unrendered syllables in place—adding curious tail lifts, happy bounce, sharper angry attacks, or confused mid-phrase hesitation pauses without clipping the frame under the audio cursor.
+- **Vocal-tract personality scaling (`Byte 11`):** Scales $F_1$ and $F_2$ formants together from `0.80×` (a fuller, larger chest) to `1.25×` (a brighter, smaller creature) in `Q6`. Two robots singing the exact same notes at the same root pitch can now carry noticeably different physical voice personalities.
+
+Even with `KLC2`, Kiolec has honest limits by design. Because it encodes English spelling rather than a full phonetic dictionary, silent letters still leave subtle traces and `"c"` shares one stop locus across *cat* and *city*. And a two-formant `16 kHz` pentatonic voice will never be sight-read by human ears like plain English without context. That trade-off is intentional: English handles outward conversation with people, while `KLC2` gives Ainekio's inner thoughts a fast, tiny, face-coupled voice of their own.
+
+All C11, Python `ctypes`, TypeScript Core, and browser golden-vector parity suites pass on `KLC2`. Flashing the physical V2 board to tune room speaker acoustics is next on the bench—right alongside [consolidating V2's breakout stack onto a custom carrier PCB](/posts/2026-12-28-moving-forward/).
