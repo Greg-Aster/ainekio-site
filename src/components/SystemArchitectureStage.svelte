@@ -1,8 +1,24 @@
 <script lang="ts">
 import { onDestroy, onMount } from 'svelte'
 import {
-  type FaceRecipeMeta,
-  ROBOT_FACE_CATALOG,
+  type BoxRect,
+  DEFAULT_SVG_H,
+  DEFAULT_SVG_W,
+  type EdgeId,
+  FALLBACK_HUB,
+  FALLBACK_RECTS,
+  type MacroStage,
+  type RobotStance,
+  SCENARIOS,
+  type ScenarioId,
+  type ScenarioSpec,
+  STAGES,
+  type StageId,
+  VISOR_SKIN_BUTTON_LABELS,
+  computeCircuitEdges,
+  makeRect,
+} from '../lib/architecture-loop'
+import {
   ROBOT_FACE_STYLES,
   type RobotFacePreviewRenderer,
   type RobotFaceStyleId,
@@ -10,433 +26,182 @@ import {
 } from '../lib/robot-faces'
 import { url } from '../utils/url-utils'
 
-type ScenarioId = 'kiolec' | 'voice-walk' | 'jam-reflex' | 'room-greet' | 'nightly-memory'
-type LayerTag = 'ON THE ROBOT' | 'HOME PC BRIDGE' | 'LOCAL AI'
-type FaceCategory =
-  | 'cognitive'
-  | 'social'
-  | 'speaking'
-  | 'gaits'
-  | 'gestures'
-  | 'all'
+type TourMode = 'auto-tour' | 'locked-flow'
+type KiolecSubTab = 'synth' | 'packet'
 
-interface LoopStep {
-  layer: LayerTag
-  title: string
-  detail: string
-  face: string
-}
-
-interface ScenarioSpec {
-  id: ScenarioId
-  label: string
-  summary: string
-  href: string
-  linkLabel: string
-  steps: readonly LoopStep[]
-}
-
-interface HuePreset {
-  readonly hue: number
-  readonly label: string
-  readonly swatch?: string
-}
-
-const HUE_PRESETS: readonly HuePreset[] = [
-  { hue: -1, label: 'Auto' },
-  { hue: 190, label: 'Cyan', swatch: 'hsl(190 95% 55%)' },
-  { hue: 38, label: 'Amber', swatch: 'hsl(38 95% 55%)' },
-  { hue: 138, label: 'Phosphor', swatch: 'hsl(138 86% 52%)' },
-  { hue: 215, label: 'Cobalt', swatch: 'hsl(215 95% 60%)' },
-  { hue: 350, label: 'Crimson', swatch: 'hsl(350 90% 58%)' },
-]
-
-const SKIN_TAB_LABELS: Record<RobotFaceStyleId, string> = {
-  visor: 'Visor',
-  cyclops: 'Cyclops',
-  retro_oled: 'OLED',
-  mecha_slit: 'Mecha',
-  aperture: 'Aperture',
-}
-
-const SCENARIOS: readonly ScenarioSpec[] = [
-  {
-    id: 'voice-walk',
-    label: 'Voice → Walk',
-    summary:
-      'You say “Come over here” across the room — the home PC plans while the robot handles its own 50 Hz balance.',
-    href: '/posts/voice-loop/',
-    linkLabel: 'voice & wake-word guide',
-    steps: [
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Hear the wake word & voice',
-        detail:
-          "The robot's mic streams your voice to the home PC without interrupting its balance.",
-        face: 'listening',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: 'Understand what you asked',
-        detail:
-          'Ainekio OS checks recent context and picks a spoken reply plus where to walk.',
-        face: 'thinking',
-      },
-      {
-        layer: 'HOME PC BRIDGE',
-        title: 'Check safety limits',
-        detail:
-          'The host bridge verifies the move is safe and sends it to the robot or the browser simulator.',
-        face: 'talk_happy',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Walk across the floor',
-        detail:
-          'The robot walks itself across carpet, confirms it arrived, and reports back.',
-        face: 'walk',
-      },
-    ],
-  },
-  {
-    id: 'kiolec',
-    label: 'Kiolec',
-    summary:
-      'Ainekio speaks English with you. When you turn on audible inner dialogue, it thinks aloud in Kiolec (KLC2), matching its voice to the face on its visor.',
-    href: '/posts/2026-12-28-kiolec/',
-    linkLabel: 'how Kiolec works',
-    steps: [],
-  },
-  {
-    id: 'jam-reflex',
-    label: 'Snagged Leg',
-    summary:
-      'A front leg catches on carpet — posture reflexes free minor snags while onboard safety cuts locked motors.',
-    href: '/posts/jam-protection-and-thermal-safety/',
-    linkLabel: 'jam protection & motor safety',
-    steps: [
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Spot the stuck leg',
-        detail:
-          'Position feedback shows a leg stopped reaching the angle it was told to hold.',
-        face: 'surprised',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Shift weight to free carpet drag',
-        detail:
-          'For minor carpet snags, on-chip 50 Hz NeuralPose v10 shifts weight onto three legs and lifts the caught paw cleanly.',
-        face: 'thinking',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Cut power if genuinely locked',
-        detail:
-          'If a limb stays jammed hard for 8–10 seconds, onboard protection shuts off that motor so it cannot overheat.',
-        face: 'angry',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: 'Tell the AI what happened',
-        detail:
-          'The robot reports the stalled leg so Ainekio OS pauses the errand and sees what blocked it.',
-        face: 'confused',
-      },
-    ],
-  },
-  {
-    id: 'room-greet',
-    label: 'Room Greeting',
-    summary:
-      'Someone walks into view — camera vision runs on the home GPU so onboard motor control never stutters.',
-    href: '/posts/vision-loop/',
-    linkLabel: 'vision, face & voice guide',
-    steps: [
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Snap a camera frame',
-        detail:
-          'The robot looks toward movement and sends a live camera image over Wi-Fi.',
-        face: 'curious',
-      },
-      {
-        layer: 'HOME PC BRIDGE',
-        title: 'See who and what is there',
-        detail:
-          'The home PC inspects the fresh frame for people and floor space without blocking voice audio.',
-        face: 'listening',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: 'Recall context & pick a greeting',
-        detail:
-          'Ainekio OS checks recent conversations and pairs a spoken hello with a seated or standing wave.',
-        face: 'wave',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Wave and smile back',
-        detail:
-          'The robot waves while animating its active procedural face skin to match.',
-        face: 'happy',
-      },
-    ],
-  },
-  {
-    id: 'nightly-memory',
-    label: 'Overnight Rest',
-    summary:
-      'The room goes quiet — the robot powers down its servos while Ainekio OS consolidates memory and trains overnight.',
-    href: '/posts/bounded-autonomy/',
-    linkLabel: 'autonomy & sleep-cycle guide',
-    steps: [
-      {
-        layer: 'HOME PC BRIDGE',
-        title: 'Wind down to idle',
-        detail:
-          'Once the room stays quiet for three minutes, the body lowers cleanly into rest mode.',
-        face: 'bored',
-      },
-      {
-        layer: 'ON THE ROBOT',
-        title: 'Lie down and cool off',
-        detail:
-          'The robot relaxes its motors and shifts its face screen into a slow sleep animation.',
-        face: 'sleepy',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: "Review the day's events",
-        detail:
-          "Ainekio OS reviews the day's conversations, camera moments, and actions across its 10-stage Sleep cycle.",
-        face: 'thinking',
-      },
-      {
-        layer: 'LOCAL AI',
-        title: 'Train updates for tomorrow',
-        detail:
-          'Overnight training refreshes personality, physical task, and coding weights before morning.',
-        face: 'rest',
-      },
-    ],
-  },
-]
-
-const COGNITIVE_FACES = new Set([
-  'default',
-  'idle_blink',
-  'listening',
-  'thinking',
-  'curious',
-  'confused',
-  'bored',
-  'sleepy',
-  'talk_happy',
-])
-const SOCIAL_FACES = new Set([
-  'happy',
-  'excited',
-  'love',
-  'surprised',
-  'sad',
-  'angry',
-  'cute',
-  'celebrate',
-  'freaky',
-])
-const SPEAKING_FACES = new Set([
-  'talk_sad',
-  'talk_angry',
-  'talk_surprised',
-  'talk_sleepy',
-  'talk_love',
-  'talk_excited',
-  'talk_confused',
-  'talk_thinking',
-])
-const GAIT_FACES = new Set([
-  'idle',
-  'stand',
-  'neutral',
-  'walk',
-  'walk_slow',
-  'run',
-  'crawl',
-  'crab',
-  'turn_left_90',
-  'turn_right_90',
-])
-
-function categoryOf(name: string): Exclude<FaceCategory, 'all'> {
-  if (COGNITIVE_FACES.has(name)) return 'cognitive'
-  if (SOCIAL_FACES.has(name)) return 'social'
-  if (SPEAKING_FACES.has(name)) return 'speaking'
-  if (GAIT_FACES.has(name)) return 'gaits'
-  return 'gestures'
-}
-
-function formatFaceLabel(name: string): string {
-  return name
-    .replace(/_90$/, ' 90°')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
-}
-
-const FACE_BY_NAME = new Map<string, FaceRecipeMeta>(
-  ROBOT_FACE_CATALOG.map(recipe => [recipe.name, recipe]),
+const STAGE_BY_ID = new Map<StageId, MacroStage>(STAGES.map(s => [s.id, s]))
+const SCENARIO_BY_ID = new Map<ScenarioId, ScenarioSpec>(
+  SCENARIOS.map(sc => [sc.id, sc]),
 )
 
-const CATEGORY_TABS: readonly {
-  id: FaceCategory
-  label: string
-  count: number
-}[] = [
-  {
-    id: 'cognitive',
-    label: 'Thinking',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'cognitive')
-      .length,
-  },
-  {
-    id: 'social',
-    label: 'Moods',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'social')
-      .length,
-  },
-  {
-    id: 'speaking',
-    label: 'Speaking',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'speaking')
-      .length,
-  },
-  {
-    id: 'gaits',
-    label: 'Walking',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gaits')
-      .length,
-  },
-  {
-    id: 'gestures',
-    label: 'Actions',
-    count: ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === 'gestures')
-      .length,
-  },
-  { id: 'all', label: 'All', count: ROBOT_FACE_CATALOG.length },
-]
-
-let activeScenarioId: ScenarioId = 'voice-walk'
-let activeStepIdx = 0
-let activeStyle: RobotFaceStyleId = 'visor'
-let hueDeg = -1
-let tintAll = false
-let talkingPreview = false
-let activeCategory: FaceCategory = 'cognitive'
-let activeFace = SCENARIOS[0].steps[0].face
-let labOpen = false
-
-let rootEl: HTMLDivElement | null = null
+let rootEl: HTMLElement | null = null
+let stadiumEl: HTMLElement | null = null
+let visorHubEl: HTMLElement | null = null
 let canvasEl: HTMLCanvasElement | null = null
+let synthHostEl: HTMLElement | null = null
+const stageEls: Partial<Record<StageId, HTMLButtonElement | null>> = {}
+
 let renderer: RobotFacePreviewRenderer | null = null
-let rafId = 0
 let observer: IntersectionObserver | null = null
-let isVisible = true
-let faceStartMs = 0
-let lastPaintMs = -1000
-let reducedMotion = false
+let resizeObserver: ResizeObserver | null = null
 let reducedMotionMql: MediaQueryList | null = null
 
-function handleReducedMotionChange(e: MediaQueryListEvent) {
-  reducedMotion = e.matches
-  if (reducedMotion) {
-    stopLoop()
-    paintOnce(0)
-  } else {
-    startLoop()
-  }
-}
+let activeScenarioId: ScenarioId = 'voice-turn'
+let activeBeatIdx = 0
+let inspectedStageId: StageId | null = null
+let tourMode: TourMode = 'auto-tour'
+let isPlaying = true
+let wireJsonExpanded = false
+let kiolecSubTab: KiolecSubTab = 'synth'
+let kiolecPlaying = false
+let kiolecFocused = false
 
-$: currentScenario =
-  SCENARIOS.find(s => s.id === activeScenarioId) ?? SCENARIOS[0]
-$: currentStyle =
-  ROBOT_FACE_STYLES.find(s => s.id === activeStyle) ?? ROBOT_FACE_STYLES[0]
-$: currentRecipe = FACE_BY_NAME.get(activeFace) ?? ROBOT_FACE_CATALOG[0]
-$: visibleFaces =
-  activeCategory === 'all'
-    ? ROBOT_FACE_CATALOG
-    : ROBOT_FACE_CATALOG.filter(f => categoryOf(f.name) === activeCategory)
+let activeStyleIdx = 0
+let activeFace = SCENARIOS[0].beats[0].face
+let activeStance: RobotStance = SCENARIOS[0].beats[0].stance
+let talkingPreview = Boolean(SCENARIOS[0].beats[0].talking)
+
+let faceStartMs = 0
+let lastPaintMs = -1000
+let lastTourTickMs = 0
+let beatElapsedMs = 0
+let beatProgress01 = 0
+let rafId = 0
+let isVisible = false
+let reducedMotion = false
+
+let svgW = DEFAULT_SVG_W
+let svgH = DEFAULT_SVG_H
+let stageRects: Record<StageId, BoxRect> = FALLBACK_RECTS
+let hubRect: BoxRect = FALLBACK_HUB
+
+$: currentScenario = SCENARIO_BY_ID.get(activeScenarioId) ?? SCENARIOS[0]
+$: currentBeat =
+  currentScenario.beats[activeBeatIdx] ?? currentScenario.beats[0]
+$: inspectedStage = inspectedStageId
+  ? (STAGE_BY_ID.get(inspectedStageId) ?? null)
+  : null
+$: currentStyle = ROBOT_FACE_STYLES[activeStyleIdx] ?? ROBOT_FACE_STYLES[0]
+
+$: hasKiolecDeck = inspectedStage
+  ? Boolean(inspectedStage.hasKiolecToggle)
+  : Boolean(currentScenario.hasKiolecToggle)
+$: showSynthNow = hasKiolecDeck && kiolecSubTab === 'synth'
+
+$: participatingStageSet = new Set<StageId>(
+  inspectedStage
+    ? STAGES.map(s => s.id)
+    : currentScenario.participatingStages,
+)
+$: activeStageSet = new Set<StageId>(
+  inspectedStage ? [inspectedStage.id] : currentBeat.activeStages,
+)
+$: activeEdgeSet = new Set<EdgeId>(
+  inspectedStage ? inspectedStage.connectedEdges : currentBeat.activeEdges,
+)
+$: loopEdgeSet = new Set<EdgeId>(
+  inspectedStage ? inspectedStage.connectedEdges : currentScenario.loopEdges,
+)
+
+$: tourAdvancing =
+  isPlaying &&
+  !inspectedStage &&
+  !reducedMotion &&
+  isVisible &&
+  !kiolecPlaying &&
+  !kiolecFocused
+$: tabProgress01 =
+  tourMode === 'auto-tour'
+    ? (activeBeatIdx + beatProgress01) / currentScenario.beats.length
+    : beatProgress01
+
+$: edges = computeCircuitEdges(stageRects, hubRect, svgW)
+$: equatorY = hubRect.cy
+$: tap02D = `M ${stageRects['02'].cx} ${stageRects['02'].bottom} L ${hubRect.cx} ${hubRect.top}`
+$: tap06D = `M ${stageRects['06'].right - 10} ${stageRects['06'].top} L ${hubRect.left + 14} ${hubRect.bottom}`
+
+function measureStadiumLayout() {
+  if (!stadiumEl || !visorHubEl) return
+  const base = stadiumEl.getBoundingClientRect()
+  if (base.width < 320 || base.height < 200) return
+
+  const nextRects = { ...stageRects }
+  for (const stage of STAGES) {
+    const el = stageEls[stage.id]
+    if (!el) return
+    const b = el.getBoundingClientRect()
+    if (b.width === 0 || b.height === 0) return
+    nextRects[stage.id] = makeRect(
+      b.left - base.left,
+      b.top - base.top,
+      b.width,
+      b.height,
+    )
+  }
+
+  const hb = visorHubEl.getBoundingClientRect()
+  svgW = Math.round(base.width)
+  svgH = Math.round(base.height)
+  stageRects = nextRects
+  hubRect = makeRect(hb.left - base.left, hb.top - base.top, hb.width, hb.height)
+}
 
 function nowElapsed(): number {
-  return typeof performance !== 'undefined'
-    ? Math.max(0, performance.now() - faceStartMs)
-    : 0
+  return typeof performance === 'undefined'
+    ? 0
+    : Math.max(0, performance.now() - faceStartMs)
 }
 
-function selectScenario(id: ScenarioId) {
-  activeScenarioId = id
-  activeStepIdx = 0
-  const scenario = SCENARIOS.find(s => s.id === id)
-  if (scenario) {
-    syncStepFace(scenario.steps[0]?.face ?? 'thinking')
+function applyVisorState(
+  face: string,
+  talking: boolean,
+  stance?: RobotStance,
+) {
+  const faceChanged = activeFace !== face
+  activeFace = face
+  talkingPreview = talking
+  if (stance) activeStance = stance
+  if (faceChanged) {
+    faceStartMs = typeof performance !== 'undefined' ? performance.now() : 0
+    paintOnce(0)
+  } else {
+    paintOnce(nowElapsed())
   }
-}
-
-function selectStep(idx: number) {
-  activeStepIdx = idx
-  const step = currentScenario.steps[idx]
-  if (step) syncStepFace(step.face)
-}
-
-function syncStepFace(faceName: string) {
-  if (activeCategory !== 'all') {
-    activeCategory = categoryOf(faceName)
-  }
-  setFace(faceName)
-}
-
-function advanceStep() {
-  const nextIdx = (activeStepIdx + 1) % currentScenario.steps.length
-  selectStep(nextIdx)
-}
-
-function selectStyle(id: RobotFaceStyleId) {
-  activeStyle = id
-  paintOnce(nowElapsed())
-}
-
-function selectHue(nextHue: number) {
-  hueDeg = nextHue
-  if (nextHue < 0) tintAll = false
-  paintOnce(nowElapsed())
-}
-
-function selectTintScope(nextTintAll: boolean) {
-  tintAll = nextTintAll
-  if (hueDeg < 0) {
-    hueDeg = currentStyle.defaultMonoHue
-  }
-  paintOnce(nowElapsed())
-}
-
-function toggleTalking() {
-  talkingPreview = !talkingPreview
-  paintOnce(nowElapsed())
-}
-
-function setFace(name: string) {
-  activeFace = name
-  faceStartMs = typeof performance !== 'undefined' ? performance.now() : 0
-  paintOnce(0)
 }
 
 function paintOnce(elapsedMs: number) {
   if (!renderer) return
+  const styleMeta = ROBOT_FACE_STYLES[activeStyleIdx] ?? ROBOT_FACE_STYLES[0]
   renderer.paint(activeFace, Math.max(0, elapsedMs), {
-    style: activeStyle,
-    hueDeg,
-    tintAll,
+    style: styleMeta.id as RobotFaceStyleId,
+    hueDeg: -1,
+    tintAll: false,
     talking: talkingPreview,
   })
+}
+
+function advanceBeatOnTimer() {
+  const totalBeats = currentScenario.beats.length
+  if (activeBeatIdx + 1 < totalBeats) {
+    activeBeatIdx += 1
+    const beat = currentScenario.beats[activeBeatIdx]
+    if (beat) applyVisorState(beat.face, Boolean(beat.talking), beat.stance)
+    return
+  }
+
+  if (tourMode === 'auto-tour') {
+    const curIdx = SCENARIOS.findIndex(s => s.id === activeScenarioId)
+    const nextScenario = SCENARIOS[(curIdx + 1) % SCENARIOS.length]
+    activeScenarioId = nextScenario.id
+    activeBeatIdx = 0
+    if (nextScenario.hasKiolecToggle) kiolecSubTab = 'synth'
+    const beat = nextScenario.beats[0]
+    applyVisorState(beat.face, Boolean(beat.talking), beat.stance)
+  } else {
+    activeBeatIdx = 0
+    const beat = currentScenario.beats[0]
+    if (beat) applyVisorState(beat.face, Boolean(beat.talking), beat.stance)
+  }
 }
 
 function tick(nowMs: number) {
@@ -444,16 +209,35 @@ function tick(nowMs: number) {
     rafId = 0
     return
   }
+
   if (nowMs - lastPaintMs >= 66) {
     paintOnce(nowMs - faceStartMs)
     lastPaintMs = nowMs
   }
+
+  if (lastTourTickMs > 0) {
+    const dt = Math.min(200, Math.max(0, nowMs - lastTourTickMs))
+    if (tourAdvancing) {
+      beatElapsedMs += dt
+      const dur = currentScenario.beatDurationMs
+      if (beatElapsedMs >= dur) {
+        beatElapsedMs = 0
+        beatProgress01 = 0
+        advanceBeatOnTimer()
+      } else {
+        beatProgress01 = beatElapsedMs / dur
+      }
+    }
+  }
+  lastTourTickMs = nowMs
+
   rafId = requestAnimationFrame(tick)
 }
 
 function startLoop() {
   if (reducedMotion || !isVisible || rafId) return
   lastPaintMs = -1000
+  lastTourTickMs = typeof performance !== 'undefined' ? performance.now() : 0
   rafId = requestAnimationFrame(tick)
 }
 
@@ -461,6 +245,156 @@ function stopLoop() {
   if (rafId) {
     cancelAnimationFrame(rafId)
     rafId = 0
+  }
+  lastTourTickMs = 0
+}
+
+function resetBeatClock() {
+  beatElapsedMs = 0
+  beatProgress01 = 0
+  lastTourTickMs = typeof performance !== 'undefined' ? performance.now() : 0
+}
+
+function selectScenarioByUser(id: ScenarioId) {
+  const next = SCENARIO_BY_ID.get(id) ?? SCENARIOS[0]
+  tourMode = 'locked-flow'
+  isPlaying = true
+  activeScenarioId = next.id
+  activeBeatIdx = 0
+  inspectedStageId = null
+  if (next.hasKiolecToggle) kiolecSubTab = 'synth'
+  resetBeatClock()
+  const beat = next.beats[0]
+  applyVisorState(beat.face, Boolean(beat.talking), beat.stance)
+}
+
+function selectBeatByUser(idx: number) {
+  const total = currentScenario.beats.length
+  tourMode = 'locked-flow'
+  activeBeatIdx = ((idx % total) + total) % total
+  inspectedStageId = null
+  resetBeatClock()
+  const beat = currentScenario.beats[activeBeatIdx]
+  if (beat) applyVisorState(beat.face, Boolean(beat.talking), beat.stance)
+}
+
+function inspectStage(id: StageId) {
+  if (inspectedStageId === id) {
+    returnToScenarioTrace()
+    return
+  }
+  tourMode = 'locked-flow'
+  inspectedStageId = id
+  const stage = STAGE_BY_ID.get(id)
+  if (stage?.hasKiolecToggle) kiolecSubTab = 'packet'
+  if (stage) applyVisorState(stage.face, Boolean(stage.talking), stage.stance)
+}
+
+function returnToScenarioTrace() {
+  inspectedStageId = null
+  if (currentScenario.hasKiolecToggle) kiolecSubTab = 'synth'
+  resetBeatClock()
+  applyVisorState(
+    currentBeat.face,
+    Boolean(currentBeat.talking),
+    currentBeat.stance,
+  )
+}
+
+function resumeAutoTour() {
+  inspectedStageId = null
+  tourMode = 'auto-tour'
+  isPlaying = true
+  kiolecFocused = false
+  if (currentScenario.hasKiolecToggle) kiolecSubTab = 'synth'
+  resetBeatClock()
+  applyVisorState(
+    currentBeat.face,
+    Boolean(currentBeat.talking),
+    currentBeat.stance,
+  )
+}
+
+function togglePlayback() {
+  if (inspectedStageId) {
+    returnToScenarioTrace()
+    isPlaying = true
+    return
+  }
+  if (isPlaying) {
+    tourMode = 'locked-flow'
+    isPlaying = false
+  } else {
+    isPlaying = true
+    lastTourTickMs = typeof performance !== 'undefined' ? performance.now() : 0
+  }
+}
+
+function toggleWireJson() {
+  tourMode = 'locked-flow'
+  wireJsonExpanded = !wireJsonExpanded
+}
+
+function selectKiolecSubTab(next: KiolecSubTab) {
+  tourMode = 'locked-flow'
+  kiolecSubTab = next
+}
+
+function selectSkinIdx(idx: number) {
+  activeStyleIdx = idx
+  paintOnce(nowElapsed())
+}
+
+function cycleSkin() {
+  activeStyleIdx = (activeStyleIdx + 1) % ROBOT_FACE_STYLES.length
+  paintOnce(nowElapsed())
+}
+
+function lockOnKiolecInteraction() {
+  tourMode = 'locked-flow'
+}
+
+function handleSynthFocusIn() {
+  tourMode = 'locked-flow'
+  kiolecFocused = true
+}
+
+function handleSynthFocusOut(e: FocusEvent) {
+  const nextTarget = e.relatedTarget as Node | null
+  if (!synthHostEl || !nextTarget || !synthHostEl.contains(nextTarget)) {
+    kiolecFocused = false
+    lastTourTickMs = typeof performance !== 'undefined' ? performance.now() : 0
+  }
+}
+
+function handleKiolecFace(e: CustomEvent<{ face?: string }>) {
+  tourMode = 'locked-flow'
+  if (!kiolecPlaying) applyVisorState(e.detail?.face ?? 'thinking', false)
+}
+
+function handleKiolecPlay(e: CustomEvent<{ face?: string }>) {
+  tourMode = 'locked-flow'
+  kiolecPlaying = true
+  applyVisorState(e.detail?.face ?? 'talk_happy', true)
+}
+
+function handleKiolecStop(e: CustomEvent<{ face?: string }>) {
+  kiolecPlaying = false
+  lastTourTickMs = typeof performance !== 'undefined' ? performance.now() : 0
+  const fallbackFace = inspectedStage ? inspectedStage.face : currentBeat.face
+  const fallbackTalk = inspectedStage
+    ? Boolean(inspectedStage.talking)
+    : Boolean(currentBeat.talking)
+  applyVisorState(e.detail?.face ?? fallbackFace, fallbackTalk)
+}
+
+function handleReducedMotionChange(event: MediaQueryListEvent) {
+  reducedMotion = event.matches
+  if (reducedMotion) {
+    stopLoop()
+    paintOnce(0)
+  } else {
+    startLoop()
   }
 }
 
@@ -470,23 +404,33 @@ onMount(() => {
     window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
   reducedMotion = reducedMotionMql?.matches ?? false
   reducedMotionMql?.addEventListener('change', handleReducedMotionChange)
+
   faceStartMs = performance.now()
-  renderer = createRobotFacePreview(canvasEl, () => {
-    paintOnce(nowElapsed())
-  })
+  renderer = createRobotFacePreview(canvasEl, () => paintOnce(nowElapsed()))
   paintOnce(0)
+
+  measureStadiumLayout()
+  if (stadiumEl && 'ResizeObserver' in window) {
+    resizeObserver = new ResizeObserver(() => measureStadiumLayout())
+    resizeObserver.observe(stadiumEl)
+  }
 
   if (rootEl && 'IntersectionObserver' in window) {
     observer = new IntersectionObserver(
       entries => {
         isVisible = entries.some(entry => entry.isIntersecting)
-        if (isVisible) startLoop()
-        else stopLoop()
+        if (isVisible) {
+          measureStadiumLayout()
+          startLoop()
+        } else {
+          stopLoop()
+        }
       },
       { rootMargin: '120px' },
     )
     observer.observe(rootEl)
   } else {
+    isVisible = true
     startLoop()
   }
 })
@@ -495,758 +439,880 @@ onDestroy(() => {
   stopLoop()
   reducedMotionMql?.removeEventListener('change', handleReducedMotionChange)
   reducedMotionMql = null
+  resizeObserver?.disconnect()
+  resizeObserver = null
   observer?.disconnect()
   observer = null
   renderer = null
 })
 </script>
 
-<div id="architecture" class="arch-stage" bind:this={rootEl}>
-  <!-- LEFT: LIVE MIND <-> BODY SCENARIO WALKTHROUGH -->
-  <div class="loop-pane">
-    <div class="pane-header">
-      <span class="pane-tag">MIND ↔ BODY LOOP</span>
-      {#if activeScenarioId !== 'kiolec'}
-      <button type="button" class="step-next-btn" on:click={advanceStep}>
-        Next step →
-      </button>
-      {/if}
-    </div>
-
-    <div class="scenario-tabs" role="tablist" aria-label="Example robot behaviors">
-      {#each SCENARIOS as sc (sc.id)}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeScenarioId === sc.id}
-          class="scenario-tab"
-          class:is-active={activeScenarioId === sc.id}
-          on:click={() => selectScenario(sc.id)}
-        >
-          <span>{sc.label}</span>
-        </button>
-      {/each}
-    </div>
-
-    <p class="scenario-summary">{currentScenario.summary}</p>
-
-    {#if activeScenarioId === 'kiolec'}
-      <div
-        on:kiolec-face={(e) => syncStepFace(e.detail?.face ?? 'thinking')}
-        on:kiolec-play={(e) => syncStepFace(e.detail?.face ?? 'talk_happy')}
-        on:kiolec-stop={(e) => syncStepFace(e.detail?.face ?? 'thinking')}
-      >
-        <slot />
+<div id="architecture" class="arch-shell" bind:this={rootEl}>
+  <div class="arch-shell-surface">
+    <!-- TOP SCENARIO TOOLBAR -->
+    <header class="circuit-topbar">
+      <div class="flow-bar-left">
+        <span class="flow-eyebrow">SIGNAL FLOW:</span>
+        <div class="scenario-tabs" role="tablist" aria-label="Mind and body signal loop scenarios">
+          {#each SCENARIOS as sc (sc.id)}
+            {@const isCurrent = activeScenarioId === sc.id}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isCurrent && !inspectedStage}
+              class="scenario-tab"
+              class:is-active={isCurrent}
+              on:click={() => selectScenarioByUser(sc.id)}
+            >
+              {#if sc.pipKind === 'waveform'}
+                <svg class="tab-wave-icon" width="11" height="10" viewBox="0 0 11 10" aria-hidden="true">
+                  <rect x="0.5" y="3" width="2" height="4" />
+                  <rect x="4.5" y="1" width="2" height="8" />
+                  <rect x="8.5" y="2.5" width="2" height="5" />
+                </svg>
+              {:else}
+                <span class={`tab-pip is-${sc.pipKind}`} aria-hidden="true"></span>
+              {/if}
+              <span>{sc.tabLabel}</span>
+              {#if isCurrent && !inspectedStage && !reducedMotion}
+                <span
+                  class="tab-progress-bar"
+                  class:is-return={sc.pipKind === 'live'}
+                  style={`transform: scaleX(${tabProgress01.toFixed(3)})`}
+                  aria-hidden="true"
+                ></span>
+              {/if}
+            </button>
+          {/each}
+        </div>
       </div>
-    {:else}
-    <ol class="loop-steps">
-      {#each currentScenario.steps as step, idx (step.title)}
-        <li>
+
+      <div class="topbar-utilities">
+        <span class="trace-status" aria-live="polite">
+          <span
+            class="status-pip"
+            class:is-live={tourAdvancing && tourMode === 'auto-tour'}
+            class:is-locked={Boolean(inspectedStage) || (tourAdvancing && tourMode === 'locked-flow')}
+            aria-hidden="true"
+          ></span>
+          {#if inspectedStage}
+            <span>STAGE {inspectedStage.id}</span>
+          {:else if reducedMotion}
+            <span>STATIC</span>
+          {:else if !isPlaying}
+            <span>PAUSED</span>
+          {:else if tourMode === 'auto-tour'}
+            <span>AUTO-TOUR</span>
+          {:else}
+            <span>LOCKED FLOW</span>
+          {/if}
+        </span>
+
+        {#if tourMode !== 'auto-tour' || inspectedStage}
           <button
             type="button"
-            class="loop-step"
-            class:is-active={activeStepIdx === idx}
-            aria-current={activeStepIdx === idx ? 'step' : undefined}
-            on:click={() => selectStep(idx)}
+            class="util-btn is-accent"
+            title="Resume automatic cycling across all four signal flows"
+            on:click={resumeAutoTour}
           >
-            <span class="step-idx">{idx + 1}</span>
-            <span class="step-body">
-              <span class="step-top">
-                <span class="step-title">{step.title}</span>
-                <span class="step-layer">{step.layer}</span>
-              </span>
-              <span class="step-detail">{step.detail}</span>
-            </span>
+            Auto-Tour
           </button>
-        </li>
-      {/each}
-    </ol>
-    {/if}
+        {/if}
 
-    <div class="loop-footer">
-      <a class="pane-link" href={url(currentScenario.href)}>
-        Read {currentScenario.linkLabel} →
-      </a>
-    </div>
-  </div>
-
-  <!-- RIGHT: BIT-EXACT 5-SKIN C-FIRMWARE WASM FACE PREVIEW -->
-  <div class="visor-pane">
-    <div class="pane-header">
-      <span class="pane-tag">LIVE PROCEDURAL FACE · 5 SKINS</span>
-      <span class="pane-active-face" aria-live="polite">{formatFaceLabel(currentRecipe.name)}</span>
-    </div>
-
-    <div class="visor-bezel">
-      <div class="visor-screen-wrap">
-        <canvas
-          bind:this={canvasEl}
-          class="visor-canvas"
-          class:is-pixelated={activeStyle === 'retro_oled'}
-          width="320"
-          height="170"
-          aria-label={`Live ${currentStyle.label} face skin showing ${formatFaceLabel(currentRecipe.name)} expression`}
-        ></canvas>
-      </div>
-    </div>
-
-    <div class="skin-row" role="group" aria-label="Choose procedural face skin">
-      {#each ROBOT_FACE_STYLES as skin (skin.id)}
         <button
           type="button"
-          class="disp-btn"
-          class:is-active={activeStyle === skin.id}
-          aria-pressed={activeStyle === skin.id}
-          title={skin.label}
-          on:click={() => selectStyle(skin.id)}
+          class="util-btn"
+          aria-pressed={!isPlaying && !inspectedStage}
+          on:click={togglePlayback}
         >
-          {#if skin.lineage}
-            <span class={`lineage-key is-${skin.lineage}`} aria-hidden="true"></span>
-          {/if}
-          <span>{SKIN_TAB_LABELS[skin.id]}</span>
+          {inspectedStage || !isPlaying ? 'Resume' : 'Pause'}
         </button>
-      {/each}
-    </div>
+      </div>
+    </header>
 
-    {#if labOpen}
-      <div class="visor-lab">
-        <div class="theme-bar" role="group" aria-label="Color theme and voice animation">
-          <div class="hue-presets" role="group" aria-label="Accent hue presets">
-            {#each HUE_PRESETS as preset (preset.hue)}
+    <!-- SPLIT MAIN STAGE -->
+    <div class="circuit-workspace">
+      <!-- LEFT ZONE: DUAL-TONE HEMISPHERE CIRCUIT + 5-SKIN TACTILE WASM VISOR HUB -->
+      <div class="circuit-canvas-pane">
+        <div class="circuit-group">
+          <div class="hemisphere-bar is-mind" aria-hidden="true">
+            <span class="hemi-label is-mind">AINEKIO OS · LINUX GPU / CPU MIND</span>
+            <span class="legend-pair">
+              <span class="legend-item"><i class="legend-swatch is-fwd"></i>Forward intent</span>
+              <span class="legend-item"><i class="legend-swatch is-ret"></i>Return feedback</span>
+            </span>
+          </div>
+
+          <div class="loop-stadium" bind:this={stadiumEl}>
+            <svg
+              class="circuit-svg"
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker id="chev-fwd-dim" viewBox="0 0 9 9" refX="7.2" refY="4.5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 1.8 1.5 L 7.2 4.5 L 1.8 7.5" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.65" stroke-linecap="square" />
+                </marker>
+                <marker id="chev-fwd" viewBox="0 0 9 9" refX="7.2" refY="4.5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 1.8 1.5 L 7.2 4.5 L 1.8 7.5" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="square" />
+                </marker>
+                <marker id="chev-ret" viewBox="0 0 9 9" refX="7.2" refY="4.5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 1.8 1.5 L 7.2 4.5 L 1.8 7.5" fill="none" stroke="var(--signal-live)" stroke-width="2" stroke-linecap="square" />
+                </marker>
+              </defs>
+
+              <!-- CRISP MIND / BODY EQUATOR DIVIDER FLANKING VISOR HUB -->
+              <line x1="8" y1={equatorY} x2={Math.max(14, hubRect.left - 14)} y2={equatorY} class="equator-line" />
+              <line x1={Math.min(svgW - 14, hubRect.right + 14)} y1={equatorY} x2={svgW - 8} y2={equatorY} class="equator-line" />
+
+              <path d={tap02D} class="visor-tap" class:is-lit={activeStageSet.has('02')} />
+              <path d={tap06D} class="visor-tap is-ret" class:is-lit={activeStageSet.has('06')} />
+
+              {#each edges as edge (edge.id)}
+                {@const inScenario = loopEdgeSet.has(edge.id)}
+                {@const isFiring = activeEdgeSet.has(edge.id)}
+                {#if isFiring}
+                  <path
+                    d={edge.d}
+                    class="conduit-halo"
+                    class:is-return={edge.kind === 'return'}
+                  />
+                {/if}
+                <path
+                  d={edge.d}
+                  class="conduit-base"
+                  class:is-scenario={inScenario}
+                  class:is-firing={isFiring}
+                  class:is-return={edge.kind === 'return'}
+                  marker-end={
+                    isFiring || inScenario
+                      ? edge.kind === 'return'
+                        ? 'url(#chev-ret)'
+                        : 'url(#chev-fwd)'
+                      : 'url(#chev-fwd-dim)'
+                  }
+                />
+                {#if isFiring}
+                  <path
+                    d={edge.d}
+                    pathLength="100"
+                    class="comet-tail"
+                    class:is-return={edge.kind === 'return'}
+                    class:is-fast={Boolean(currentScenario.fastPulse)}
+                    class:is-static={!tourAdvancing}
+                  />
+                  <path
+                    d={edge.d}
+                    pathLength="100"
+                    class="comet-head"
+                    class:is-return={edge.kind === 'return'}
+                    class:is-fast={Boolean(currentScenario.fastPulse)}
+                    class:is-static={!tourAdvancing}
+                  />
+                {/if}
+              {/each}
+            </svg>
+
+            <span
+              class="bridge-tag is-left"
+              class:is-active={activeEdgeSet.has('e06-01') || activeEdgeSet.has('e05-02-ret')}
+              aria-hidden="true"
+            >
+              ↑ WI-FI 6 · 50 Hz IMU
+            </span>
+
+            <!-- CENTER WASM VISOR HUB + 5-SKIN HARDWARE PRESET STRIP -->
+            <div class="visor-hub" class:is-speaking={talkingPreview} bind:this={visorHubEl}>
+              <div class="visor-hud-top" aria-live="polite">
+                <span class="visor-hud-label">
+                  {#if talkingPreview}
+                    <span class="speaking-pip" title="Speaking cadence active" aria-hidden="true"></span>
+                  {/if}
+                  <strong class="visor-face-key">{activeFace}</strong>
+                </span>
+                <span class="visor-stance-tag">stance: {activeStance}</span>
+              </div>
+
+              <div
+                class="visor-screen"
+                title="Click to cycle 5 hardware visor skins"
+                on:click={cycleSkin}
+                aria-hidden="false"
+              >
+                <canvas
+                  bind:this={canvasEl}
+                  class="visor-canvas"
+                  class:is-pixelated={currentStyle.id === 'retro_oled'}
+                  width="320"
+                  height="170"
+                  aria-label={`Live ${currentStyle.label} WASM robot visor displaying ${activeFace} expression`}
+                ></canvas>
+              </div>
+
+              <div class="visor-skin-strip" role="group" aria-label="Select hardware visor display skin">
+                {#each ROBOT_FACE_STYLES as skin, idx (skin.id)}
+                  <button
+                    type="button"
+                    class="skin-preset-btn"
+                    class:is-active={activeStyleIdx === idx}
+                    aria-pressed={activeStyleIdx === idx}
+                    title={`${skin.label} (${skin.spec})`}
+                    on:click={() => selectSkinIdx(idx)}
+                  >
+                    {VISOR_SKIN_BUTTON_LABELS[skin.id] ?? skin.shortLabel}
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <span
+              class="bridge-tag is-right"
+              class:is-active={activeEdgeSet.has('e03-04')}
+              aria-hidden="true"
+            >
+              WS BRIDGE · /env ↓
+            </span>
+
+            <!-- 6 DECLUTTERED 2-LINE CIRCUIT NODES WITH ACTIVE SPOTLIGHT -->
+            {#each STAGES as stage (stage.id)}
+              {@const isActive = activeStageSet.has(stage.id)}
+              {@const isLocked = inspectedStageId === stage.id}
+              {@const isDimmed = !participatingStageSet.has(stage.id) && !isActive}
+              {@const isReturnTone = !inspectedStage && isActive && currentBeat.signal === 'return'}
               <button
                 type="button"
-                class="hue-btn"
-                class:is-active={hueDeg === preset.hue}
-                aria-pressed={hueDeg === preset.hue}
-                title={preset.hue < 0 ? 'Default multi-color palette' : `${preset.label} (${preset.hue}°)`}
-                on:click={() => selectHue(preset.hue)}
+                bind:this={stageEls[stage.id]}
+                class={`loop-node area-n${stage.id}`}
+                class:is-active={isActive}
+                class:is-locked={isLocked}
+                class:is-dimmed={isDimmed}
+                class:is-return={isReturnTone}
+                aria-pressed={isLocked}
+                on:click={() => inspectStage(stage.id)}
               >
-                {#if preset.swatch}
-                  <span class="hue-swatch" style={`background:${preset.swatch}`} aria-hidden="true"></span>
-                {/if}
-                <span>{preset.label}</span>
+                <span class="node-header-row">
+                  <span class="node-badge">
+                    <span class="node-led" aria-hidden="true"></span>
+                    <span class="node-idx">{stage.id}</span>
+                  </span>
+                  <span class="node-title">{stage.shortTitle}</span>
+                  <span class="node-inspect-icon" aria-hidden="true">
+                    <span class="desktop-cue">{isLocked ? '×' : '↗'}</span>
+                    <span class="mobile-cue">{stage.mobileFlowHint}</span>
+                  </span>
+                </span>
+                <span class="node-role">{stage.microRole}</span>
               </button>
             {/each}
           </div>
 
-          <div class="mode-toggles">
-            <div class="scope-seg" role="group" aria-label="Color tint scope">
-              <button
-                type="button"
-                class="scope-btn"
-                class:is-active={hueDeg >= 0 && !tintAll}
-                aria-pressed={hueDeg >= 0 && !tintAll}
-                title="Tint resting cyan/teal/blue tones while keeping emotion colors"
-                on:click={() => selectTintScope(false)}
-              >
-                Identity
-              </button>
-              <button
-                type="button"
-                class="scope-btn"
-                class:is-active={hueDeg >= 0 && tintAll}
-                aria-pressed={hueDeg >= 0 && tintAll}
-                title="Single-color phosphor tint across all expressions"
-                on:click={() => selectTintScope(true)}
-              >
-                Mono
-              </button>
-            </div>
-
-            <button
-              type="button"
-              class="talk-btn"
-              class:is-active={talkingPreview}
-              aria-pressed={talkingPreview}
-              title="Preview speaking animation"
-              on:click={toggleTalking}
-            >
-              Talk
-            </button>
+          <div class="hemisphere-bar is-body">
+            <span class="hemi-label is-body" aria-hidden="true">AINEKIO BOT · GATEWAY &amp; ESP32-P4 BODY</span>
+            <span class="inspect-hint">
+              Click any stage 01–06 to inspect internals, contracts &amp; GitHub source
+            </span>
           </div>
         </div>
-
-        <div class="cat-tabs" role="tablist" aria-label="Expression categories">
-          {#each CATEGORY_TABS as cat (cat.id)}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeCategory === cat.id}
-              class="cat-tab"
-              class:is-active={activeCategory === cat.id}
-              on:click={() => (activeCategory = cat.id)}
-            >
-              {cat.label} <span class="cat-count">{cat.count}</span>
-            </button>
-          {/each}
-        </div>
-
-        <div class="face-catalog" role="group" aria-label="Robot face expressions">
-          {#each visibleFaces as recipe (recipe.name)}
-            <button
-              type="button"
-              class="face-chip"
-              class:is-active={activeFace === recipe.name}
-              aria-pressed={activeFace === recipe.name}
-              on:click={() => setFace(recipe.name)}
-            >
-              {formatFaceLabel(recipe.name)}
-            </button>
-          {/each}
-        </div>
       </div>
-    {/if}
 
-    <div class="visor-footer">
-      <button
-        type="button"
-        class="lab-toggle-btn"
-        class:is-open={labOpen}
-        aria-expanded={labOpen}
-        on:click={() => (labOpen = !labOpen)}
-      >
-        <span>Expression &amp; tint lab ({ROBOT_FACE_CATALOG.length})</span>
-        <span aria-hidden="true">{labOpen ? '▴' : '▾'}</span>
-      </button>
-      <a class="pane-link" href={url('/posts/vision-loop/')}>
-        Vision &amp; face guide →
-      </a>
+      <!-- RIGHT ZONE: 3-LEVEL EYE-PATH INSPECTOR ("HUMAN STORY FIRST, RAW JSON ON DEMAND") -->
+      <aside class="inspector-pane" aria-label="Signal trace and subsystem inspector">
+        {#if inspectedStage}
+          <!-- MODE B: CLICKED STAGE DEEP-DIVE -->
+          <div class="inspector-top-stack is-dense">
+            <div class="inspector-back-row">
+              <button type="button" class="back-trace-btn" on:click={returnToScenarioTrace}>
+                ← Back to Live Scenario Trace
+              </button>
+              <span class="hemisphere-tag">
+                {inspectedStage.hemisphere === 'mind' ? 'MIND // HOST' : 'BODY // EDGE'}
+              </span>
+            </div>
+
+            <div class="stage-heading-group">
+              <span class="inspector-eyebrow">STAGE {inspectedStage.id} DEEP-DIVE</span>
+              <h3 class="inspector-title">{inspectedStage.fullTitle}</h3>
+              <p class="inspector-prose">{inspectedStage.role}</p>
+            </div>
+
+            <div class="target-strip">
+              <div class="target-row">
+                <span class="target-key">RUNS ON</span>
+                <span class="target-val">{inspectedStage.where}</span>
+              </div>
+              <div class="target-row">
+                <span class="target-key">CADENCE</span>
+                <span class="target-val">{inspectedStage.cadence}</span>
+              </div>
+              <div class="target-row">
+                <span class="target-key">WIRE</span>
+                <span class="target-val is-accent">{inspectedStage.protocolTag}</span>
+              </div>
+            </div>
+
+            {#if hasKiolecDeck}
+              <div class="deck-switch-bar">
+                <div class="seg-toggle" role="tablist" aria-label="Stage 04 lower view">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={kiolecSubTab === 'packet'}
+                    class="seg-btn"
+                    class:is-active={kiolecSubTab === 'packet'}
+                    on:click={() => selectKiolecSubTab('packet')}
+                  >
+                    44-Byte Wire JSON
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={kiolecSubTab === 'synth'}
+                    class="seg-btn"
+                    class:is-active={kiolecSubTab === 'synth'}
+                    on:click={() => selectKiolecSubTab('synth')}
+                  >
+                    KLC2 Synth
+                  </button>
+                </div>
+                <span class="klc-badge">KLC2 · 44 B · 6-bit</span>
+              </div>
+            {/if}
+
+            {#if !showSynthNow}
+              <div class="subsystems-block">
+                <span class="block-label">INTERNAL SUBSYSTEMS</span>
+                <ul class="subsystem-chips">
+                  {#each inspectedStage.subsystems as item (item)}
+                    <li class="subsystem-chip">{item}</li>
+                  {/each}
+                </ul>
+              </div>
+
+              <div class="contract-block">
+                <div class="contract-line">
+                  <span class="contract-dir">IN</span>
+                  <code>{inspectedStage.contractIn}</code>
+                </div>
+                <div class="contract-line is-out">
+                  <span class="contract-dir">OUT</span>
+                  <code>{inspectedStage.contractOut}</code>
+                </div>
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <!-- MODE A: 3-LEVEL EYE PATH (HEADLINE -> FOCAL STEP CALLOUT -> ON-DEMAND WIRE / LIVE SYNTH) -->
+          <div
+            class="inspector-top-stack"
+            class:is-dense={hasKiolecDeck || wireJsonExpanded}
+          >
+            <!-- LEVEL 1: SCENARIO HEADLINE & LEAD TAKEAWAY -->
+            <div class="stage-heading-group">
+              <span class="inspector-eyebrow">
+                LIVE SIGNAL TRACE // {currentScenario.tabLabel.toUpperCase()}
+              </span>
+              <h3 class="inspector-title is-hero">{currentScenario.title}</h3>
+              <p class="inspector-prose is-lead">{currentScenario.summary}</p>
+            </div>
+
+            <!-- LEVEL 2: FOCAL ACTIVE STEP CARD (PRIMARY READING TARGET) -->
+            <div class="beat-timeline" class:is-return={currentBeat.signal === 'return'}>
+              <div class="beat-strip" role="group" aria-label={`Trace beats for ${currentScenario.tabLabel}`}>
+                {#each currentScenario.beats as beat, idx (beat.shortLabel)}
+                  {@const isBeatActive = activeBeatIdx === idx}
+                  <button
+                    type="button"
+                    class="beat-cell"
+                    class:is-active={isBeatActive}
+                    class:is-return={beat.signal === 'return'}
+                    aria-current={isBeatActive ? 'step' : undefined}
+                    on:click={() => selectBeatByUser(idx)}
+                  >
+                    <span class="beat-num">{idx + 1}</span>
+                    <span class="beat-lbl">{beat.shortLabel}</span>
+                    {#if isBeatActive && !reducedMotion}
+                      <span
+                        class="beat-progress"
+                        style={`transform: scaleX(${beatProgress01.toFixed(3)})`}
+                        aria-hidden="true"
+                      ></span>
+                    {/if}
+                  </button>
+                {/each}
+              </div>
+
+              <div class="beat-hero-body" class:is-return={currentBeat.signal === 'return'}>
+                <div class="beat-chip-row">
+                  <span class="step-stage-chip">{currentBeat.stageFlowLabel}</span>
+                  <span class="step-face-chip">
+                    face: {currentBeat.face} · {currentBeat.visorNote}
+                  </span>
+                </div>
+                <p class="beat-hero-copy">{currentBeat.summary}</p>
+              </div>
+            </div>
+
+            <!-- LEVEL 3: PROGRESSIVE DISCLOSURE WIRE JSON (OR IMMEDIATE KIOLEC SYNTH) -->
+            {#if hasKiolecDeck}
+              <div class="deck-switch-bar">
+                <div class="seg-toggle" role="tablist" aria-label="Kiolec inspector view">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={kiolecSubTab === 'synth'}
+                    class="seg-btn"
+                    class:is-active={kiolecSubTab === 'synth'}
+                    on:click={() => selectKiolecSubTab('synth')}
+                  >
+                    KLC2 Synth
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={kiolecSubTab === 'packet'}
+                    class="seg-btn"
+                    class:is-active={kiolecSubTab === 'packet'}
+                    on:click={() => selectKiolecSubTab('packet')}
+                  >
+                    44-Byte Wire JSON
+                  </button>
+                </div>
+                <span class="klc-badge">KLC2 · 44 B · 6-bit</span>
+              </div>
+
+              {#if kiolecSubTab === 'packet'}
+                <pre class="payload-pre"><code>{currentScenario.payloadJson}</code></pre>
+              {/if}
+            {:else}
+              <div class="wire-disclosure">
+                <div class="wire-summary-bar">
+                  <code class="wire-summary-code">{currentScenario.wireSummary}</code>
+                  <button
+                    type="button"
+                    class="wire-toggle-btn"
+                    aria-expanded={wireJsonExpanded}
+                    on:click={toggleWireJson}
+                  >
+                    <span>{wireJsonExpanded ? 'Hide Wire JSON' : 'Inspect Wire JSON'}</span>
+                    <span aria-hidden="true">{wireJsonExpanded ? '▴' : '▾'}</span>
+                  </button>
+                </div>
+
+                {#if wireJsonExpanded}
+                  <pre class="payload-pre is-disclosed"><code>{currentScenario.payloadJson}</code></pre>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/if}
+
+        <!-- PERMANENTLY MOUNTED <slot /> (<KiolecPlayer compact />) — NEVER IN {#if} -->
+        <div
+          bind:this={synthHostEl}
+          class="synth-host"
+          hidden={!showSynthNow}
+          on:pointerdown={lockOnKiolecInteraction}
+          on:focusin={handleSynthFocusIn}
+          on:focusout={handleSynthFocusOut}
+          on:input={lockOnKiolecInteraction}
+          on:change={lockOnKiolecInteraction}
+          on:kiolec-face={handleKiolecFace}
+          on:kiolec-play={handleKiolecPlay}
+          on:kiolec-stop={handleKiolecStop}
+        >
+          <slot />
+        </div>
+
+        <!-- FOOTER SOURCE / ARCHITECTURE GUIDE LINKS -->
+        <div class="inspector-footer">
+          {#if inspectedStage}
+            <div class="stage-footer-links">
+              <div class="note-links-row">
+                {#each inspectedStage.notes as note (note.href)}
+                  <a class="note-deep-link" href={url(note.href)}>
+                    Read {note.label} →
+                  </a>
+                {/each}
+              </div>
+              {#if !showSynthNow}
+                <ul class="github-list">
+                  {#each inspectedStage.github as src (src.href)}
+                    <li>
+                      <a
+                        class="github-link"
+                        href={src.href}
+                        title={`${src.repo}/${src.path}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span class="gh-repo">{src.repo}:</span>
+                        <span class="gh-path">{src.path.split('/').slice(-2).join('/')}</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+          {:else}
+            <a class="note-deep-link" href={url(currentScenario.noteHref)}>
+              Read {currentScenario.noteLabel} →
+            </a>
+          {/if}
+        </div>
+      </aside>
     </div>
   </div>
 </div>
 
 <style>
-  .arch-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-    align-items: stretch;
+  .arch-shell { width: 100%; max-width: 100%; min-width: 0; padding: 1px; margin-bottom: 1.25rem; clip-path: var(--chamfer-outer); background: var(--chamfer-border); }
+  .arch-shell-surface { width: 100%; min-width: 0; clip-path: var(--chamfer-inner); background: var(--surface-shell); box-shadow: var(--rim-top); overflow: hidden; }
+
+  /* TOP SCENARIO BAR */
+  .circuit-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.625rem 1rem; padding: 0.625rem 1.125rem; border-bottom: 1px solid var(--hairline); background: rgb(10 16 23 / 0.78); }
+  .flow-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; min-width: 0; }
+  .flow-eyebrow { font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); font-weight: 600; letter-spacing: var(--tracking-eyebrow); color: var(--text-color-muted); white-space: nowrap; }
+  .scenario-tabs { display: flex; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
+  .scenario-tab { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 0.4375rem; min-height: 2.1875rem; padding: 0.3125rem 0.75rem; border-radius: 3px; border: 1px solid var(--hairline); background: var(--surface-inset); color: var(--text-color-secondary); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease; }
+  .scenario-tab:hover { color: var(--text-color); border-color: var(--hairline-strong); }
+  .scenario-tab.is-active { color: #ffffff; border-color: var(--hairline-accent); background: color-mix(in srgb, var(--primary) 15%, var(--surface-inset)); }
+
+  .tab-pip { width: 0.375rem; height: 0.375rem; border-radius: 1px; flex-shrink: 0; }
+  .tab-pip.is-primary { background: var(--primary); }
+  .tab-pip.is-amber { background: color-mix(in srgb, var(--primary-dimmed) 35%, var(--lineage-v3)); }
+  .tab-pip.is-live { background: var(--signal-live); }
+  .tab-wave-icon { fill: var(--primary); flex-shrink: 0; }
+
+  .tab-progress-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--primary); transform-origin: left center; pointer-events: none; }
+  .tab-progress-bar.is-return { background: var(--signal-live); }
+
+  .topbar-utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4375rem; }
+  .trace-status { display: inline-flex; align-items: center; gap: 0.4375rem; padding-right: 0.1875rem; font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 600; letter-spacing: var(--tracking-mono); color: var(--text-color-muted); white-space: nowrap; }
+  .status-pip { width: 0.4375rem; height: 0.4375rem; border-radius: 1px; background: var(--text-color-muted); }
+  .status-pip.is-live { background: var(--signal-live); box-shadow: 0 0 8px color-mix(in srgb, var(--signal-live) 70%, transparent); }
+  .status-pip.is-locked { background: var(--primary); }
+
+  .util-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.125rem; padding: 0.25rem 0.625rem; border-radius: 3px; border: 1px solid var(--hairline); background: var(--surface-inset); color: var(--text-color-secondary); font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color 140ms ease, color 140ms ease; }
+  .util-btn:hover { color: var(--text-color); border-color: var(--hairline-accent); }
+  .util-btn.is-accent { color: var(--primary); border-color: var(--hairline-accent); }
+
+  /* SPLIT WORKSPACE: ZERO-JUMP LOCKED DESKTOP HEIGHT */
+  .circuit-workspace { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); align-items: stretch; min-width: 0; }
+  @media (min-width: 1120px) {
+    .circuit-workspace { height: 35.75rem; }
   }
 
-  .loop-pane,
-  .visor-pane {
+  /* LEFT CIRCUIT PANE: DUAL-HEMISPHERE TONAL TEMPERATURE (COOL MIND TOP / GROUNDED EMERALD BODY BOTTOM) */
+  .circuit-canvas-pane {
     display: flex;
     flex-direction: column;
-    padding: 1.25rem;
-    background: var(--surface-panel);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-card);
-    box-shadow: var(--rim-top);
-    min-width: 0;
-  }
-
-  .pane-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding-bottom: 0.75rem;
-    margin-bottom: 0.875rem;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .pane-tag {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    color: var(--text-color-muted);
-  }
-  .pane-active-face {
-    padding: 0.2rem 0.55rem;
-    border-radius: 2px;
-    background: var(--surface-inset);
-    border: 1px solid var(--hairline);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    color: var(--primary);
-  }
-  .step-next-btn {
-    padding: 0.25rem 0.6rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline-accent);
-    background: color-mix(in srgb, var(--primary) 10%, transparent);
-    color: var(--primary);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 140ms ease;
-  }
-  .step-next-btn:hover {
-    background: color-mix(in srgb, var(--primary) 18%, transparent);
-  }
-
-  /* SCENARIO SELECTOR */
-  .scenario-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin-bottom: 0.875rem;
-  }
-  .scenario-tab {
-    flex: 1 0 auto;
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    padding: 0.45rem 0.45rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: rgb(14 22 31 / 0.85);
-    color: var(--text-color-secondary);
-    font-size: var(--text-xs-mono);
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    padding: 0.875rem 1.125rem;
+    border-right: 1px solid var(--hairline);
+    min-width: 0;
+    background:
+      linear-gradient(
+        180deg,
+        oklch(0.75 0.14 var(--hue) / 0.05) 0%,
+        oklch(0.75 0.14 var(--hue) / 0.015) 49.5%,
+        rgb(52 211 153 / 0.018) 50.5%,
+        rgb(52 211 153 / 0.042) 100%
+      );
   }
-  .scenario-tab:hover {
-    border-color: var(--hairline-strong);
-    color: var(--text-color);
-  }
-  .scenario-tab.is-active {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 13%, rgb(14 22 31));
-    color: var(--primary);
-    font-weight: 600;
-  }
+  .circuit-group { display: flex; flex-direction: column; gap: 0.625rem; width: 100%; min-width: 0; }
 
-  .scenario-summary {
-    margin: 0 0 0.75rem;
-    font-size: var(--text-sm);
-    line-height: 1.48;
-    color: var(--text-color-secondary);
-  }
+  .hemisphere-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); letter-spacing: var(--tracking-eyebrow); color: var(--text-color-muted); }
+  .hemi-label { font-weight: 600; }
+  .hemi-label.is-mind { color: color-mix(in srgb, var(--primary) 62%, var(--text-color-muted)); }
+  .hemi-label.is-body { color: color-mix(in srgb, var(--signal-live) 60%, var(--text-color-muted)); }
+  .hemisphere-bar.is-body .inspect-hint { letter-spacing: 0.01em; color: var(--text-color-muted); font-weight: 500; }
+  .legend-pair { display: inline-flex; align-items: center; gap: 0.875rem; letter-spacing: var(--tracking-mono); }
+  .legend-item { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .legend-swatch { display: inline-block; width: 0.75rem; height: 2.5px; }
+  .legend-swatch.is-fwd { background: var(--primary); }
+  .legend-swatch.is-ret { background: var(--signal-live); }
 
-  /* 4-STEP REAL EXECUTION CHAIN */
-  .loop-steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.4rem;
-    flex-grow: 1;
-  }
-  .loop-step {
+  .loop-stadium {
     position: relative;
     display: grid;
-    grid-template-columns: 1.4rem minmax(0, 1fr);
-    gap: 0.55rem;
-    width: 100%;
-    padding: 0.55rem 0.7rem;
-    text-align: left;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: rgb(12 19 27 / 0.45);
-    color: inherit;
-    opacity: 0.74;
-    cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
-  }
-  .loop-step:hover {
-    opacity: 0.94;
-    border-color: var(--hairline-strong);
-    background: rgb(18 28 39 / 0.72);
-  }
-  .loop-step.is-active {
-    opacity: 1;
-    border-color: var(--primary);
-    box-shadow: inset 2px 0 0 var(--primary);
-    background: color-mix(in srgb, var(--primary) 10%, rgb(14 22 31));
-  }
-  .step-idx {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    color: var(--text-color-muted);
-    padding-top: 0.08rem;
-  }
-  .loop-step.is-active .step-idx { color: var(--primary); }
-  .step-body {
-    display: grid;
-    gap: 0.16rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(12.75rem, auto) auto;
+    grid-template-areas:
+      'n01  n02 n03'
+      'ltag hub rtag'
+      'n06  n05 n04';
+    gap: 1.875rem 1.25rem;
+    align-items: center;
+    padding: 0.875rem 0.25rem 0.5rem;
     min-width: 0;
   }
-  .step-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-  }
-  .step-layer {
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-eyebrow);
-    color: var(--text-color-muted);
-  }
-  .loop-step.is-active .step-layer { color: var(--signal-live); }
-  .step-title {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--text-color);
-    line-height: 1.3;
-  }
-  .step-detail {
-    font-size: var(--text-sm);
-    line-height: 1.42;
-    color: var(--text-color-secondary);
-  }
+  .area-n01 { grid-area: n01; }
+  .area-n02 { grid-area: n02; }
+  .area-n03 { grid-area: n03; }
+  .area-n04 { grid-area: n04; }
+  .area-n05 { grid-area: n05; }
+  .area-n06 { grid-area: n06; }
 
-  .loop-footer {
-    margin-top: 0.875rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--hairline);
-  }
-  .pane-link {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--primary);
-    text-decoration: none;
-  }
-  .pane-link:hover { text-decoration: underline; }
+  /* ENERGIZED PCB SVG CONDUITS & EQUATOR */
+  .circuit-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+  .equator-line { stroke: rgb(255 255 255 / 0.24); stroke-width: 1.25; stroke-dasharray: 5 4; }
+  .visor-tap { fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 1.25; stroke-dasharray: 3 3; transition: stroke 180ms ease; }
+  .visor-tap.is-lit { stroke: color-mix(in srgb, var(--primary) 72%, transparent); }
+  .visor-tap.is-ret.is-lit { stroke: color-mix(in srgb, var(--signal-live) 72%, transparent); }
 
-  /* 5-SKIN C-FIRMWARE WASM DISPLAY CONSOLE */
-  .visor-bezel {
-    padding: 1.125rem;
-    background: var(--surface-recessed);
-    border-radius: var(--radius-control);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-grow: 1;
-    min-height: 13.25rem;
-    margin-bottom: 0.875rem;
-  }
-  .visor-screen-wrap {
-    width: 100%;
-    max-width: 22rem;
-    border-radius: 3px;
-    overflow: hidden;
-    background: #000;
-  }
+  .conduit-halo { fill: none; stroke: var(--primary); stroke-width: 6.5; stroke-opacity: 0.18; stroke-linecap: round; }
+  .conduit-halo.is-return { stroke: var(--signal-live); }
 
-  .visor-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 320 / 170;
-    background: #000;
-  }
+  .conduit-base { fill: none; stroke: rgb(255 255 255 / 0.14); stroke-width: 1.75; transition: stroke 180ms ease, stroke-width 180ms ease; }
+  .conduit-base.is-scenario { stroke: color-mix(in srgb, var(--primary) 46%, rgb(255 255 255 / 0.14)); stroke-width: 2; }
+  .conduit-base.is-scenario.is-return { stroke: color-mix(in srgb, var(--signal-live) 46%, rgb(255 255 255 / 0.14)); stroke-width: 2; }
+  .conduit-base.is-firing { stroke: color-mix(in srgb, var(--primary) 90%, #ffffff); stroke-width: 2.5; }
+  .conduit-base.is-firing.is-return { stroke: color-mix(in srgb, var(--signal-live) 90%, #ffffff); stroke-width: 2.5; }
+
+  .comet-tail { fill: none; stroke: var(--primary); stroke-width: 4; stroke-opacity: 0.44; stroke-linecap: butt; stroke-dasharray: 14 86; animation: comet-flow 1.45s linear infinite; }
+  .comet-head { fill: none; stroke: color-mix(in srgb, var(--primary) 40%, #ffffff); stroke-width: 3.25; stroke-linecap: butt; stroke-dasharray: 4.5 95.5; animation: comet-flow 1.45s linear infinite; }
+  .comet-tail.is-return { stroke: var(--signal-live); }
+  .comet-head.is-return { stroke: color-mix(in srgb, var(--signal-live) 35%, #ffffff); }
+  .comet-tail.is-fast { stroke-dasharray: 10 40; animation-duration: 0.68s; }
+  .comet-head.is-fast { stroke-dasharray: 3.5 46.5; animation-duration: 0.68s; }
+  .comet-tail.is-static, .comet-head.is-static { animation: none; stroke-dashoffset: 52; }
+  @keyframes comet-flow { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+  .bridge-tag { position: relative; z-index: 2; padding: 0.2rem 0.5rem; border-radius: 2px; border: 1px solid var(--hairline-strong); background: var(--surface-recessed); font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); color: var(--text-color-muted); pointer-events: none; white-space: nowrap; transition: border-color 160ms ease, color 160ms ease; }
+  .bridge-tag.is-left { grid-area: ltag; justify-self: start; }
+  .bridge-tag.is-left.is-active { color: var(--signal-live); border-color: color-mix(in srgb, var(--signal-live) 58%, var(--hairline)); }
+  .bridge-tag.is-right { grid-area: rtag; justify-self: end; }
+  .bridge-tag.is-right.is-active { color: var(--primary); border-color: var(--hairline-accent); }
+
+  /* CENTER WASM VISOR HUB + 5-SKIN HARDWARE PRESET STRIP */
+  .visor-hub { grid-area: hub; justify-self: center; position: relative; z-index: 2; width: 100%; max-width: 16.5rem; padding: 0.4375rem; border-radius: 4px; border: 1px solid var(--hairline-strong); background: var(--surface-recessed); transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .visor-hub.is-speaking { border-color: var(--hairline-accent); box-shadow: 0 0 20px -6px color-mix(in srgb, var(--primary) 46%, transparent); }
+  .visor-hud-top { display: flex; align-items: center; justify-content: space-between; gap: 0.375rem; margin-bottom: 0.3125rem; font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); }
+  .visor-hud-label { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--text-color); }
+  .visor-face-key { color: var(--primary); font-weight: 600; }
+  .visor-stance-tag { color: var(--text-color-muted); }
+  .speaking-pip { width: 0.375rem; height: 0.375rem; border-radius: 1px; background: var(--signal-live); box-shadow: 0 0 6px var(--signal-live); }
+
+  .visor-screen { width: 100%; border-radius: 2px; overflow: hidden; background: #030609; border: 1px solid rgb(255 255 255 / 0.08); cursor: pointer; transition: border-color 140ms ease; }
+  .visor-screen:hover { border-color: var(--hairline-accent); }
+  .visor-canvas { display: block; width: 100%; height: auto; aspect-ratio: 320 / 170; }
   .visor-canvas.is-pixelated { image-rendering: pixelated; }
 
-  .skin-row {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.375rem;
-    margin-bottom: 0.875rem;
-  }
-  .disp-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.32rem;
-    min-height: 2.125rem;
-    padding: 0.32rem 0.35rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: rgb(14 22 31 / 0.85);
-    color: var(--text-color-secondary);
-    font-size: var(--text-xs-mono);
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
-  }
-  .disp-btn:hover { border-color: var(--hairline-strong); color: var(--text-color); }
-  .disp-btn.is-active {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 13%, rgb(14 22 31));
-    color: var(--primary);
-    font-weight: 600;
-  }
+  .visor-skin-strip { display: flex; gap: 3px; margin-top: 0.375rem; }
+  .skin-preset-btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 1.5625rem; padding: 0.1875rem 0.3125rem; border-radius: 2px; border: 1px solid var(--hairline); background: var(--surface-inset); color: var(--text-color-muted); font-family: var(--font-mono-tech); font-size: 0.6875rem; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease; }
+  .skin-preset-btn:hover { color: var(--text-color); border-color: var(--hairline-strong); }
+  .skin-preset-btn.is-active { color: #ffffff; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 22%, var(--surface-inset)); font-weight: 600; }
 
-  .visor-lab {
-    display: grid;
-    gap: 0.625rem;
-    padding-top: 0.75rem;
-    margin-bottom: 0.875rem;
-    border-top: 1px solid var(--hairline);
-  }
-
-  .theme-bar {
+  /* 6 DECLUTTERED 2-LINE CIRCUIT NODES WITH HIGH-CONTRAST ACTIVE SPOTLIGHT */
+  .loop-node {
+    position: relative;
+    z-index: 2;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.375rem;
-  }
-  .hue-presets {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-  }
-  .hue-btn,
-  .scope-btn,
-  .talk-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.28rem;
-    min-height: 1.65rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: rgb(14 22 31 / 0.8);
-    color: var(--text-color-secondary);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    letter-spacing: var(--tracking-mono);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3125rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.75rem 0.8125rem;
+    border-radius: 4px;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    background: var(--surface-elevated);
+    opacity: 0.72;
+    text-align: left;
     cursor: pointer;
-    transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
+    transition: border-color 160ms ease, background-color 160ms ease, opacity 180ms ease, box-shadow 180ms ease;
   }
-  .hue-btn:hover,
-  .scope-btn:hover,
-  .talk-btn:hover {
-    border-color: var(--hairline-strong);
-    color: var(--text-color);
-  }
-  .hue-btn.is-active,
-  .scope-btn.is-active,
-  .talk-btn.is-active {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 15%, rgb(14 22 31));
-    color: var(--primary);
-  }
-  .hue-swatch {
-    width: 0.42rem;
-    height: 0.42rem;
-    border-radius: 1px;
-    flex-shrink: 0;
-  }
-  .mode-toggles {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-  .scope-seg {
-    display: inline-flex;
-    gap: 0.18rem;
-  }
+  .loop-node.is-dimmed { opacity: 0.45; border-color: rgb(255 255 255 / 0.05); }
+  .loop-node:hover, .loop-node:focus-visible { opacity: 1; border-color: var(--hairline-accent); }
 
-  .cat-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    margin-bottom: 0.5rem;
-  }
-  .cat-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    min-height: 1.9rem;
-    padding: 0.28rem 0.55rem;
-    border-radius: 2px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-color-muted);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-mono);
-    cursor: pointer;
-    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
-  }
-  .cat-tab:hover { color: var(--text-color); }
-  .cat-tab.is-active {
-    color: var(--primary);
+  .loop-node.is-active {
+    opacity: 1;
     border-color: var(--hairline-accent);
-    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface-elevated));
+    box-shadow:
+      inset 2px 0 0 var(--primary),
+      0 0 22px -6px color-mix(in srgb, var(--primary) 44%, transparent);
   }
-  .cat-count { color: inherit; }
-
-  .face-catalog {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: 0.375rem;
-    max-height: 9.5rem;
-    overflow-y: auto;
-    padding: 0.25rem 0;
+  .loop-node.is-active.is-return {
+    border-color: color-mix(in srgb, var(--signal-live) 60%, var(--hairline));
+    background: color-mix(in srgb, var(--signal-live) 11%, var(--surface-elevated));
+    box-shadow:
+      inset 2px 0 0 var(--signal-live),
+      0 0 22px -6px color-mix(in srgb, var(--signal-live) 44%, transparent);
   }
-
-  .visor-footer {
-    margin-top: auto;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--hairline);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-  }
-
-  .lab-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.6rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: var(--surface-inset);
-    color: var(--text-color-secondary);
-    font-family: var(--font-mono-tech);
-    font-size: var(--text-xs-mono);
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
-  }
-  .lab-toggle-btn:hover,
-  .lab-toggle-btn.is-open {
-    border-color: var(--hairline-accent);
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 10%, var(--surface-inset));
-  }
-  .face-chip {
-    min-height: 1.95rem;
-    padding: 0.3rem 0.6rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline);
-    background: rgb(14 22 31 / 0.85);
-    color: var(--text-color-secondary);
-    font-size: var(--text-xs-mono);
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
-  }
-  .face-chip:hover {
-    border-color: var(--hairline-strong);
-    color: var(--text-color);
-  }
-  .face-chip.is-active {
+  .loop-node.is-locked {
+    opacity: 1;
     border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 16%, rgb(14 22 31));
-    color: var(--primary);
-    font-weight: 600;
+    background: color-mix(in srgb, var(--primary) 15%, var(--surface-elevated));
+    box-shadow: inset 2px 0 0 var(--primary), 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
   }
 
-  button:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+  .node-header-row { display: flex; align-items: center; gap: 0.4375rem; width: 100%; min-width: 0; }
+  .node-badge { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.0625rem 0.3125rem; border-radius: 2px; background: var(--surface-recessed); flex-shrink: 0; }
+  .node-led { width: 0.375rem; height: 0.375rem; border-radius: 1px; background: rgb(255 255 255 / 0.22); }
+  .loop-node.is-active .node-led, .loop-node.is-locked .node-led { background: var(--primary); box-shadow: 0 0 6px var(--primary); animation: led-pulse 1.4s ease-in-out infinite; }
+  .loop-node.is-active.is-return .node-led { background: var(--signal-live); box-shadow: 0 0 6px var(--signal-live); }
+  @keyframes led-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  .node-idx { font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 600; color: var(--text-color-muted); }
+  .loop-node.is-active .node-idx, .loop-node.is-locked .node-idx { color: #ffffff; }
+
+  .node-title { flex: 1 1 auto; min-width: 0; font-size: 0.90625rem; font-weight: 650; line-height: 1.22; letter-spacing: -0.015em; color: #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .loop-node.is-active .node-title, .loop-node.is-locked .node-title { color: #ffffff; }
+
+  .node-inspect-icon { flex-shrink: 0; font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); color: rgb(255 255 255 / 0.28); transition: color 140ms ease, transform 140ms ease; }
+  .loop-node:hover .node-inspect-icon, .loop-node.is-locked .node-inspect-icon { color: var(--primary); }
+  .loop-node:hover .desktop-cue { display: inline-block; transform: translate(1px, -1px); }
+  .mobile-cue { display: none; }
+
+  .node-role { font-size: 0.78125rem; line-height: 1.35; color: var(--text-color-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .loop-node.is-active .node-role, .loop-node.is-locked .node-role { color: var(--text-color-secondary); }
+
+  /* RIGHT ZONE: 3-LEVEL HIERARCHY INSPECTOR */
+  .inspector-pane { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5625rem; padding: 0.9375rem 1.1875rem; background: var(--surface-panel); min-width: 0; min-height: 0; overflow-y: auto; }
+  .inspector-top-stack { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .inspector-top-stack.is-dense { gap: 0.4375rem; }
+
+  .inspector-back-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .back-trace-btn { display: inline-flex; align-items: center; min-height: 1.875rem; padding: 0.1875rem 0.5625rem; border-radius: 3px; border: 1px solid var(--hairline-strong); background: var(--surface-inset); color: var(--primary); font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); font-weight: 500; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+  .back-trace-btn:hover { border-color: var(--hairline-accent); background: color-mix(in srgb, var(--primary) 10%, var(--surface-inset)); }
+  .hemisphere-tag { font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); letter-spacing: var(--tracking-eyebrow); color: var(--text-color-muted); }
+
+  /* LEVEL 1: PROMINENT HEADLINE & LEAD TAKEAWAY */
+  .stage-heading-group { display: flex; flex-direction: column; gap: 0.3125rem; }
+  .inspector-eyebrow { font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 600; letter-spacing: var(--tracking-eyebrow); color: var(--primary); }
+  .inspector-title { margin: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.24; letter-spacing: -0.02em; color: #f8fafc; }
+  .inspector-title.is-hero { font-size: 1.1875rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
+  .inspector-prose { margin: 0.0625rem 0 0; font-size: 0.8125rem; line-height: 1.48; color: var(--text-color-secondary); }
+  .inspector-prose.is-lead { font-size: 0.875rem; line-height: 1.52; color: #cbd5e1; }
+  .inspector-top-stack.is-dense .inspector-title.is-hero { font-size: 1.0625rem; }
+  .inspector-top-stack.is-dense .inspector-prose.is-lead { font-size: 0.8125rem; line-height: 1.46; }
+
+  /* LEVEL 2: FOCAL ACTIVE STEP CALLOUT CARD */
+  .beat-timeline { border-radius: 3px; border: 1px solid var(--hairline-strong); background: var(--surface-recessed); overflow: hidden; }
+  .beat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--hairline); background: var(--surface-inset); }
+  .beat-cell { position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.3125rem; min-height: 2.25rem; padding: 0.3125rem 0.5rem; border: 0; border-right: 1px solid var(--hairline); background: transparent; color: var(--text-color-muted); text-align: left; cursor: pointer; min-width: 0; transition: background-color 140ms ease, color 140ms ease; }
+  .beat-cell:last-child { border-right: 0; }
+  .beat-cell:hover { color: var(--text-color); background: rgb(255 255 255 / 0.03); }
+  .beat-cell.is-active { color: #ffffff; background: color-mix(in srgb, var(--primary) 15%, transparent); }
+  .beat-cell.is-active.is-return { background: color-mix(in srgb, var(--signal-live) 14%, transparent); }
+  .beat-num { font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 600; color: var(--primary); flex-shrink: 0; }
+  .beat-cell.is-return .beat-num { color: var(--signal-live); }
+  .beat-lbl { font-size: 0.75rem; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .beat-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--primary); transform-origin: left center; pointer-events: none; }
+  .beat-cell.is-return .beat-progress { background: var(--signal-live); }
+
+  .beat-hero-body {
+    padding: 0.8125rem 0.9375rem;
+    border-left: 3px solid var(--primary);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 8%, var(--surface-recessed)) 0%, var(--surface-recessed) 70%);
+  }
+  .beat-hero-body.is-return {
+    border-left-color: var(--signal-live);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--signal-live) 8%, var(--surface-recessed)) 0%, var(--surface-recessed) 70%);
+  }
+  .inspector-top-stack.is-dense .beat-hero-body { padding: 0.5625rem 0.75rem; }
+
+  .beat-chip-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3125rem 0.5rem; margin-bottom: 0.4375rem; }
+  .inspector-top-stack.is-dense .beat-chip-row { margin-bottom: 0.25rem; }
+  .step-stage-chip { padding: 0.125rem 0.4375rem; border-radius: 2px; background: color-mix(in srgb, var(--primary) 16%, var(--surface-inset)); font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 600; color: var(--primary); }
+  .beat-hero-body.is-return .step-stage-chip { background: color-mix(in srgb, var(--signal-live) 16%, var(--surface-inset)); color: var(--signal-live); }
+  .step-face-chip { font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); color: var(--text-color-muted); }
+
+  .beat-hero-copy { margin: 0; font-size: 0.875rem; line-height: 1.54; color: #f1f5f9; }
+  .inspector-top-stack.is-dense .beat-hero-copy { font-size: 0.8125rem; line-height: 1.44; }
+
+  /* LEVEL 3: 1-LINE WIRE SUMMARY BAR + ON-DEMAND JSON DISCLOSURE */
+  .wire-disclosure { display: flex; flex-direction: column; gap: 0.4375rem; min-width: 0; }
+  .wire-summary-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.6875rem; border-radius: 3px; border: 1px solid var(--hairline); background: var(--surface-recessed); min-width: 0; }
+  .wire-summary-code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); color: var(--text-color-secondary); background: transparent; padding: 0; }
+  .wire-toggle-btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.3125rem; min-height: 1.75rem; padding: 0.1875rem 0.5625rem; border-radius: 2px; border: 1px solid var(--hairline-strong); background: var(--surface-inset); color: var(--primary); font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+  .wire-toggle-btn:hover { border-color: var(--hairline-accent); background: color-mix(in srgb, var(--primary) 12%, var(--surface-inset)); }
+
+  .deck-switch-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.375rem; }
+  .seg-toggle { display: inline-flex; padding: 2px; border-radius: 3px; border: 1px solid var(--hairline); background: var(--surface-recessed); gap: 2px; }
+  .seg-btn { min-height: 1.625rem; padding: 0.15rem 0.5rem; border-radius: 2px; border: 0; background: transparent; color: var(--text-color-muted); font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; }
+  .seg-btn:hover { color: var(--text-color); }
+  .seg-btn.is-active { background: color-mix(in srgb, var(--primary) 20%, var(--surface-inset)); color: #ffffff; }
+  .klc-badge { font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); color: var(--text-color-muted); white-space: nowrap; }
+
+  .block-label { display: block; font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); font-weight: 600; letter-spacing: var(--tracking-eyebrow); color: var(--text-color-muted); }
+  .payload-pre { margin: 0; padding: 0.5625rem 0.6875rem; max-height: 12.25rem; overflow: auto; border-radius: 3px; border: 1px solid var(--hairline); background: var(--surface-recessed); font-family: var(--font-mono-tech); font-variant-numeric: tabular-nums; font-size: var(--text-xs-mono); line-height: 1.42; color: var(--text-color-secondary); }
+  .payload-pre.is-disclosed { max-height: 10.75rem; }
+
+  .target-strip, .contract-block { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.6875rem; border-radius: 3px; border: 1px solid var(--hairline); background: var(--surface-recessed); }
+  .target-row, .contract-line { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: baseline; gap: 0.5rem; font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); line-height: 1.4; }
+  .target-key, .contract-dir { font-weight: 600; color: var(--text-color-muted); }
+  .contract-line.is-out .contract-dir { color: var(--signal-live); }
+  .target-val, .contract-line code { color: var(--text-color); background: transparent; padding: 0; overflow-wrap: anywhere; }
+  .target-val.is-accent { color: var(--primary); }
+
+  .subsystems-block { display: flex; flex-direction: column; gap: 0.3125rem; }
+  .subsystem-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3125rem; }
+  .subsystem-chip { padding: 0.125rem 0.4375rem; border-radius: 2px; border: 1px solid var(--hairline); background: var(--surface-recessed); font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); color: var(--text-color-secondary); }
+
+  .synth-host { min-width: 0; }
+  .synth-host[hidden] { display: none !important; }
+
+  .inspector-footer { margin-top: auto; padding-top: 0.4375rem; border-top: 1px solid var(--hairline); }
+  .stage-footer-links { display: flex; flex-direction: column; gap: 0.3125rem; }
+  .note-links-row { display: flex; flex-wrap: wrap; gap: 0.375rem 0.875rem; }
+  .note-deep-link { font-size: 0.8125rem; font-weight: 500; color: var(--primary); text-decoration: none; }
+  .note-deep-link:hover { text-decoration: underline; }
+  .github-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+  .github-link { display: inline-flex; align-items: baseline; gap: 0.25rem; padding: 0.125rem 0.375rem; border-radius: 2px; border: 1px solid var(--hairline); background: var(--surface-recessed); font-family: var(--font-mono-tech); font-size: var(--text-xs-mono); color: var(--text-color-secondary); text-decoration: none; }
+  .github-link:hover { color: var(--primary); border-color: var(--hairline-accent); }
+  .gh-repo { color: var(--text-color-muted); }
+  .gh-path { overflow-wrap: anywhere; }
+
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  @media (max-width: 1119px) {
+    .circuit-workspace { grid-template-columns: minmax(0, 1fr); }
+    .circuit-canvas-pane { border-right: none; border-bottom: 1px solid var(--hairline); }
   }
 
-  .lineage-key {
-    width: 0.4rem;
-    height: 0.4rem;
-    flex-shrink: 0;
-  }
-  .lineage-key.is-v1 { background: var(--lineage-v1); }
-  .lineage-key.is-v2 { background: var(--lineage-v2); }
-  .lineage-key.is-v3 { background: var(--lineage-v3); }
-
-  @media (max-width: 1180px) {
-    .skin-row {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  @media (max-width: 819px) {
+    .circuit-svg, .bridge-tag, .desktop-cue { display: none; }
+    .mobile-cue { display: inline; }
+    .loop-stadium {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto;
+      grid-template-areas:
+        'hub hub'
+        'n01 n02'
+        'n06 n03'
+        'n05 n04';
+      gap: 0.625rem;
+      padding: 0.25rem 0;
     }
+    .visor-hub { max-width: 21rem; margin-bottom: 0.25rem; }
+    .node-header-row { flex-wrap: wrap; }
+    .node-inspect-icon { margin-left: auto; }
+    .node-title { flex: 1 1 100%; order: 3; white-space: normal; overflow: visible; text-overflow: clip; }
+    .node-role { white-space: normal; overflow: visible; text-overflow: clip; }
+    .beat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .beat-cell:nth-child(2) { border-right: 0; }
+    .beat-cell:nth-child(1), .beat-cell:nth-child(2) { border-bottom: 1px solid var(--hairline); }
+    .wire-summary-bar { flex-wrap: wrap; }
   }
-  @media (max-width: 1020px) {
-    .arch-stage { grid-template-columns: 1fr; }
-    .skin-row {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-  }
+
   @media (max-width: 767px), (pointer: coarse) {
-    .step-next-btn,
-    .scenario-tab,
-    .loop-step,
-    .disp-btn,
-    .lab-toggle-btn,
-    .hue-btn,
-    .scope-btn,
-    .talk-btn,
-    .cat-tab,
-    .face-chip {
-      min-height: 44px;
-    }
+    .scenario-tab, .util-btn, .skin-preset-btn, .back-trace-btn, .seg-btn, .wire-toggle-btn, .beat-cell, .loop-node { min-height: 44px; }
+    .note-deep-link, .github-link { min-height: 44px; display: inline-flex; align-items: center; }
   }
 
   @media (max-width: 640px) {
-    .arch-stage {
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-    .loop-pane,
-    .visor-pane {
-      padding: 0.875rem;
-    }
-    .step-next-btn {
-      min-height: 44px;
-      padding: 0.3rem 0.7rem;
-    }
-    .scenario-tab { flex-basis: 29%; }
-    .scenario-tabs {
-      gap: 0.4rem;
-    }
-    .loop-step:not(.is-active) .step-detail {
-      display: none;
-    }
-    .skin-row {
-      display: flex;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-      gap: 0.35rem;
-      padding-bottom: 0.1rem;
-    }
-    .skin-row::-webkit-scrollbar { display: none; }
-    .disp-btn {
-      flex-shrink: 0;
-      min-height: 44px;
-      padding: 0.35rem 0.7rem;
-    }
-    .hue-btn,
-    .scope-btn,
-    .talk-btn {
-      min-height: 44px;
-      padding: 0.25rem 0.6rem;
-    }
-    .cat-tabs {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-      padding-bottom: 0.15rem;
-    }
-    .cat-tabs::-webkit-scrollbar { display: none; }
-    .cat-tab {
-      flex-shrink: 0;
-      white-space: nowrap;
-      min-height: 44px;
-    }
-    .face-catalog {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      max-height: none;
-      scrollbar-width: thin;
-      padding: 0.45rem;
-    }
-    .face-chip {
-      flex-shrink: 0;
-      white-space: nowrap;
-      min-height: 44px;
-    }
+    .circuit-topbar, .circuit-canvas-pane, .inspector-pane { padding: 0.875rem; }
+    .flow-eyebrow, .hemisphere-bar .legend-pair { display: none; }
+    .flow-bar-left { width: 100%; }
+    .scenario-tabs { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .scenario-tabs::-webkit-scrollbar { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .comet-tail, .comet-head, .node-led { animation: none; }
   }
 </style>
