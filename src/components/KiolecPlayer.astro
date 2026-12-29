@@ -1,4 +1,7 @@
-<kiolec-player class="kiolec-console not-prose">
+---
+interface Props { compact?: boolean }
+---
+<kiolec-player class:list={['kiolec-console not-prose', { compact: Astro.props.compact }]}>
   <div class="kiolec-surface">
     <header class="kiolec-header">
       <p class="kiolec-eyebrow">
@@ -181,6 +184,7 @@
         } catch {
           // Ignore already-stopped nodes
         }
+        if (this.source) this.dispatchEvent(new Event('kiolec-stop', { bubbles: true }))
         this.source = undefined
         playhead.setAttribute('hidden', '')
         playLabel.textContent = 'Play Kiolec'
@@ -290,6 +294,7 @@
         try {
           const ctx = (this.context ??= new AudioContext())
           await ctx.resume()
+          if (!this.isConnected) return
           const buffer = ctx.createBuffer(1, samples.length, KIOLEC_SAMPLE_RATE_HZ)
           const channel = buffer.getChannelData(0)
           for (let i = 0; i < samples.length; i += 1) {
@@ -326,10 +331,12 @@
           }
 
           source.start()
+          this.dispatchEvent(new Event('kiolec-play', { bubbles: true }))
           playLabel.textContent = 'Stop'
         } catch {
           stopPlayback()
           statDuration.textContent = 'Audio blocked by browser'
+          if (this.classList.contains('compact')) playLabel.textContent = 'Audio blocked · Retry'
         }
       })
 
@@ -683,5 +690,15 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.75rem 1rem;
     }
+  }
+  .compact.kiolec-console { container-type: inline-size; margin: 0 0 1rem; clip-path: none; }
+  .compact::before, .compact::after, .compact .kiolec-header,
+  .compact .kiolec-wire-row, .compact .kiolec-telemetry,
+  .compact .kiolec-chip:nth-child(n+3) { display: none; }
+  .compact .kiolec-surface { padding: 0; box-shadow: none; gap: 0.75rem; }
+  .compact .kiolec-play-btn { width: 100%; }
+  .compact .kiolec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @container (max-width: 465px) {
+    .compact .kiolec-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

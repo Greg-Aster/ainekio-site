@@ -10,7 +10,7 @@ import {
 } from '../lib/robot-faces'
 import { url } from '../utils/url-utils'
 
-type ScenarioId = 'voice-walk' | 'jam-reflex' | 'room-greet' | 'nightly-memory'
+type ScenarioId = 'kiolec' | 'voice-walk' | 'jam-reflex' | 'room-greet' | 'nightly-memory'
 type LayerTag = 'ON THE ROBOT' | 'HOME PC BRIDGE' | 'LOCAL AI'
 type FaceCategory =
   | 'cognitive'
@@ -97,6 +97,15 @@ const SCENARIOS: readonly ScenarioSpec[] = [
         face: 'walk',
       },
     ],
+  },
+  {
+    id: 'kiolec',
+    label: 'Kiolec',
+    summary:
+      'Ainekio speaks English with you. When you turn on audible inner dialogue, it thinks aloud in Kiolec. Try a phrase and change the mood to hear the difference.',
+    href: '/posts/2026-12-28-kiolec/',
+    linkLabel: 'how Kiolec works',
+    steps: [],
   },
   {
     id: 'jam-reflex',
@@ -368,7 +377,7 @@ function selectScenario(id: ScenarioId) {
   activeStepIdx = 0
   const scenario = SCENARIOS.find(s => s.id === id)
   if (scenario) {
-    syncStepFace(scenario.steps[0].face)
+    syncStepFace(scenario.steps[0]?.face ?? 'thinking')
   }
 }
 
@@ -497,9 +506,11 @@ onDestroy(() => {
   <div class="loop-pane">
     <div class="pane-header">
       <span class="pane-tag">MIND ↔ BODY LOOP</span>
+      {#if activeScenarioId !== 'kiolec'}
       <button type="button" class="step-next-btn" on:click={advanceStep}>
         Next step →
       </button>
+      {/if}
     </div>
 
     <div class="scenario-tabs" role="tablist" aria-label="Example robot behaviors">
@@ -519,6 +530,11 @@ onDestroy(() => {
 
     <p class="scenario-summary">{currentScenario.summary}</p>
 
+    {#if activeScenarioId === 'kiolec'}
+      <div on:kiolec-play={() => syncStepFace('talk_happy')} on:kiolec-stop={() => syncStepFace('thinking')}>
+        <slot />
+      </div>
+    {:else}
     <ol class="loop-steps">
       {#each currentScenario.steps as step, idx (step.title)}
         <li>
@@ -541,6 +557,7 @@ onDestroy(() => {
         </li>
       {/each}
     </ol>
+    {/if}
 
     <div class="loop-footer">
       <a class="pane-link" href={url(currentScenario.href)}>
@@ -761,12 +778,13 @@ onDestroy(() => {
 
   /* SCENARIO SELECTOR */
   .scenario-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.375rem;
     margin-bottom: 0.875rem;
   }
   .scenario-tab {
+    flex: 1 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1172,8 +1190,8 @@ onDestroy(() => {
       min-height: 44px;
       padding: 0.3rem 0.7rem;
     }
+    .scenario-tab { flex-basis: 29%; }
     .scenario-tabs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.4rem;
     }
     .loop-step:not(.is-active) .step-detail {
