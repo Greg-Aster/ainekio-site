@@ -1,4 +1,5 @@
 ---
+import { latestV2Video } from '../lib/video-catalog'
 import AinekioHome from '../components/AinekioHome.astro'
 import MainGridLayout from '../layouts/MainGridLayout.astro'
 import {
@@ -7,15 +8,23 @@ import {
   buildOrganizationJsonLd,
   getVideoMetaBySrc,
   toVideoObjectJsonLd,
+  toYouTubeVideoObjectJsonLd,
 } from '../lib/seo-media'
 
 const description =
   'Build guides, live 3D browser simulator, and dev journal for Ainekio: 3D-printed V1, V2 "Kanzagroth", and V3 "Killdozer" walking robots paired with private home AI for voice conversation and long-term memory.'
 
 const siteOrigin = Astro.site ?? new URL('https://ainek.io')
-const featuredVideo = getVideoMetaBySrc(
-  '/gallery/ainekio-v2-neural-walk-first-run.mp4',
-)
+const featuredVideo = latestV2Video.src && getVideoMetaBySrc(latestV2Video.src)
+const featuredJsonLd = latestV2Video.youtubeId
+  ? toYouTubeVideoObjectJsonLd({
+      id: latestV2Video.youtubeId,
+      title: latestV2Video.title,
+      description: latestV2Video.caption,
+      uploadDate: latestV2Video.date,
+      thumbnailUrl: latestV2Video.poster,
+    }, siteOrigin)
+  : featuredVideo && toVideoObjectJsonLd(featuredVideo, siteOrigin)
 const orgJsonLd = buildOrganizationJsonLd(siteOrigin)
 
 const homeJsonLd = [
@@ -49,7 +58,7 @@ const homeJsonLd = [
       'llama.cpp / ONNX Runtime',
     ],
   },
-  ...(featuredVideo ? [toVideoObjectJsonLd(featuredVideo, siteOrigin)] : []),
+  ...(featuredJsonLd ? [featuredJsonLd] : []),
 ]
 ---
 

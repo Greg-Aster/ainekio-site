@@ -4,7 +4,7 @@ import {
   youtubeEmbedAllow,
   youtubeEmbedReferrerPolicy,
 } from '@/utils/youtube-embed'
-import { galleryItems } from '../lib/video-catalog'
+import { galleryItems, latestV2Video } from '../lib/video-catalog'
 import { url } from '../utils/url-utils'
 
 interface SlideSpec {
@@ -75,6 +75,10 @@ const generationDecks: GenerationDeck[] = [
     linkLabel: 'Explore V2',
     slides: [
       {
+        galleryId: latestV2Video.id,
+        shortLabel: 'Latest V2 video · ' + latestV2Video.date,
+      },
+      {
         galleryId: 'v2-kanzagroth-carpet-three-quarter',
         shortLabel: 'Physical V2 on carpet',
       },
@@ -85,10 +89,6 @@ const generationDecks: GenerationDeck[] = [
       {
         galleryId: 'v2-jam-protection-test',
         shortLabel: 'Video · Servo jam reflex',
-      },
-      {
-        galleryId: 'v2-dmv-unscripted-motion-test',
-        shortLabel: 'Video · Unscripted voice & motion',
       },
       {
         galleryId: 'v2-kanzagroth-curious-floor-front',
@@ -186,7 +186,9 @@ function resolveSlide(spec: SlideSpec): ResolvedSlide {
 }
 
 const decks = generationDecks.map(deck => {
-  const resolvedSlides = deck.slides.map(resolveSlide)
+  const resolvedSlides = deck.slides
+    .filter((slide, i, slides) => slides.findIndex(s => s.galleryId === slide.galleryId) === i)
+    .map(resolveSlide)
   const videoCount = resolvedSlides.filter(s => s.isVideo).length
   const photoCount = resolvedSlides.length - videoCount
   return {
@@ -415,7 +417,6 @@ const lightboxPayload = decks.map(deck => ({
     private cardHovered: boolean[] = []
     private timers: Array<number | undefined> = []
     private startTimeouts: Array<number | undefined> = []
-    private inViewport = true
     private modalOpen = false
     private activeDeckIdx = 0
     private activeSlideIdx = 0
@@ -586,14 +587,17 @@ const lightboxPayload = decks.map(deck => ({
       if ('IntersectionObserver' in window) {
         this.io = new IntersectionObserver(
           entries => {
-            this.inViewport = entries.some(entry => entry.isIntersecting)
+            for (const entry of entries) {
+              const idx = Number((entry.target as HTMLElement).dataset.deckIndex)
+              this.restartCardTimer(idx, entry.intersectionRatio >= 0.1, idx * STAGGER_MS)
+            }
           },
           { threshold: 0.1 },
         )
-        this.io.observe(this)
+        cards.forEach(card => this.io?.observe(card))
+      } else {
+        cards.forEach((_, idx) => this.restartCardTimer(idx, true, idx * STAGGER_MS))
       }
-
-      this.startAllTimers()
 
       document.addEventListener('astro:before-swap', () => this.cleanupModal(), {
         once: true,
@@ -613,23 +617,7 @@ const lightboxPayload = decks.map(deck => ({
       return window.matchMedia('(prefers-reduced-motion: reduce)').matches
     }
 
-    private startAllTimers() {
-      this.stopAllTimers()
-      if (this.prefersReducedMotion()) return
-
-      this.decks.forEach((_, deckIdx) => {
-        const timeoutId = window.setTimeout(() => {
-          this.tickCard(deckIdx)
-          this.timers[deckIdx] = window.setInterval(
-            () => this.tickCard(deckIdx),
-            AUTO_ADVANCE_MS,
-          )
-        }, AUTO_ADVANCE_MS + deckIdx * STAGGER_MS)
-        this.startTimeouts[deckIdx] = timeoutId
-      })
-    }
-
-    private restartCardTimer(deckIdx: number) {
+    private restartCardTimer(deckIdx: number, visible = true, delay = 0) {
       if (this.startTimeouts[deckIdx] !== undefined) {
         window.clearTimeout(this.startTimeouts[deckIdx])
         this.startTimeouts[deckIdx] = undefined
@@ -638,11 +626,14 @@ const lightboxPayload = decks.map(deck => ({
         window.clearInterval(this.timers[deckIdx])
         this.timers[deckIdx] = undefined
       }
-      if (this.prefersReducedMotion()) return
-      this.timers[deckIdx] = window.setInterval(
-        () => this.tickCard(deckIdx),
-        AUTO_ADVANCE_MS,
-      )
+      if (!visible || this.prefersReducedMotion()) return
+      this.startTimeouts[deckIdx] = window.setTimeout(() => {
+        this.tickCard(deckIdx)
+        this.timers[deckIdx] = window.setInterval(
+          () => this.tickCard(deckIdx),
+          AUTO_ADVANCE_MS,
+        )
+      }, AUTO_ADVANCE_MS + delay)
     }
 
     private stopAllTimers() {
@@ -659,7 +650,6 @@ const lightboxPayload = decks.map(deck => ({
     private tickCard(deckIdx: number) {
       if (
         this.modalOpen ||
-        !this.inViewport ||
         document.hidden ||
         this.cardHovered[deckIdx] ||
         this.prefersReducedMotion()

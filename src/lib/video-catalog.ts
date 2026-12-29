@@ -13,6 +13,14 @@ export interface CanonicalVideoMeta {
 
 export const galleryItems = gallery
 
+export const latestV2Video = galleryItems
+  .filter(item =>
+    item.kind === 'physical-video' &&
+    /^(ainekio-)?v2-/.test(item.id) &&
+    item.poster && (item.youtubeId || item.src),
+  )
+  .sort((a, b) => b.date.localeCompare(a.date))[0]
+
 export const videoMetaBySrc = new Map<string, CanonicalVideoMeta>()
 
 for (const item of gallery) {
