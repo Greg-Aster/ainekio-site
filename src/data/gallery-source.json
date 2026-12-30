@@ -1,5 +1,14 @@
 [
   {
+    "id": "v2-kiolec-floor-test",
+    "kind": "physical-video",
+    "source": "media-originals/photos/v2-kiolec-floor-test.mp4",
+    "title": "Physical Ainekio V2 speaking Kiolec (KLC2) on the floor",
+    "caption": "Physical Ainekio V2 \"Kanzagroth\" waking up on carpet and speaking Kiolec (KLC2) through its onboard ESP32-P4 synthesizer and speaker, alternating between softened inner-dialogue murmurs and outward Kiolec speech while shifting visor expressions.",
+    "date": "2026-12-30",
+    "posterTime": 15
+  },
+  {
     "id": "v2-dmv-unscripted-motion-test",
     "kind": "physical-video",
     "title": "Ainekio at DMV: Unscripted Motion Test & Improvised Movement #3",

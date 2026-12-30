@@ -1,7 +1,7 @@
 ---
 title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
 published: 2026-12-28T09:00:00-08:00
-updated: 2026-12-28T21:55:00-08:00
+updated: 2026-12-30T13:00:00-08:00
 description: "How we built Kiolec—a reversible 6-bit phonetic cipher paired with an on-chip 16 kHz formant-prosody synthesizer on the ESP32-P4—where its five core ideas came from, where KLC1 fell short, and what KLC2 fixes."
 image: "/posts/2026-12-28-kiolec/kiolec-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -28,20 +28,38 @@ Spoken English is great when Ainekio is talking *to* you, and terrible when you 
 
 Running full neural text-to-speech on every passing inner thought burns gigabytes of memory, streams tens of kilobytes of audio per second over Wi-Fi, and turns the room into a two-sided English monologue where you cannot tell whether the robot is addressing you or muttering to itself. Worse, traditional speech is slow—a human sentence drags on long after a local model has already moved to its next action.
 
-So we built **Kiolec** (now on **`KLC2`**): a reversible bit-packed phonetic cipher paired with a procedural `16 kHz` formant-prosody synthesizer that runs directly on the `ESP32-P4` with zero external speech server. It gets thoughts out fast across tiny packets, tracks the expression on the robot's face while speaking, and sounds genuinely cute.
+So we built **Kiolec** (now on **`KLC2`**, open-sourced at **[`Greg-Aster/kiolec`](https://github.com/Greg-Aster/kiolec)**): a reversible bit-packed phonetic cipher paired with a procedural `16 kHz` formant-prosody synthesizer that runs directly on the `ESP32-P4` with zero external speech server. It gets thoughts out fast across tiny packets, tracks the expression on the robot's face while speaking, and sounds genuinely cute.
 
 <figure className="my-6">
   <img src="/posts/2026-12-28-kiolec/kiolec-hero.webp" alt="Editorial workshop illustration of the four-legged crimson-and-charcoal Ainekio V2 Kanzagroth quadruped crouched attentively on a dark engineering bench, tilting its cyan visor eyes in thought beside delicate glowing cyan-and-amber pentatonic waveform bars and compact 6-bit matrix cells." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
   <figcaption><strong>Two distinct voices by ear:</strong> Quiet, face-coupled Kiolec murmurs for internal thought alongside full spoken English for outward conversation.</figcaption>
 </figure>
 
-## 1. Test Kiolec (`KLC2`) in your browser
+## 1. Hear Kiolec on physical V2
+
+Here is physical [V2 Kanzagroth](/posts/ainekio-v2/) waking up on the floor and speaking `KLC2` directly through its onboard `ESP32-P4` synthesizer and speaker. It alternates between softened `[thinking]` inner-dialogue murmurs and brighter outward Kiolec speech while its visor eyes and posture shift live:
+
+<figure className="my-6">
+  <video controls playsinline preload="metadata" width="1280" height="720" poster="/gallery/v2-kiolec-floor-test-poster.webp" className="w-full rounded-xl">
+    <source src="/gallery/v2-kiolec-floor-test.mp4" type="video/mp4" />
+    <a href="/gallery/v2-kiolec-floor-test.mp4">Download the 27-second physical V2 Kiolec floor recording.</a>
+  </video>
+  <figcaption><strong>Physical V2 speaking <code>KLC2</code> on carpet (<code>27 s</code>):</strong> Two quiet <code>[thinking]</code> murmurs bookending an outward greeting and leg stretch—all three utterances combined total <code>268 bytes</code> on the wire.</figcaption>
+</figure>
+
+| Time | Channel & Visor | Lossless UTF-8 Decoded from `KLC2` | Wire Packet |
+| --- | --- | --- | ---: |
+| `0:05` | Inner murmur · `thinking` | `"Four twenty-five on a Tuesday afternoon. Real floorboards under my feet again, not the Martia simulator."` | `84 B` |
+| `0:12` | Outward Kiolec · `happy` | `"Hey Greg. I see you crouched there with the camera again. Give me one second to stretch my legs before we wander."` | `85 B` |
+| `0:20` | Inner murmur · `thinking` | `"Strange... last night I dreamed the wood ceiling folded like the spine of an enormous book, and the floor glowed cyan along its edges."` | `99 B` |
+
+## 2. Test Kiolec (`KLC2`) in your browser
 
 Type any thought below—or tap a sample chip—to run the exact `KLC2` encoder, consonant-locus planner, and `16 kHz` single-precision formant synthesizer used in **[Ainekio OS](/posts/ainekio-os/)** and on the robot. Switch between **Inner dialogue** and **Outward Kiolec**, test the eight **Face & affect** presets, slide **Vocal tract** size to shift body personality, or tap **Minimal pairs (KLC2)** to hear consonant stops and fricatives separate.
 
 <KiolecPlayer />
 
-## 2. Inner dialogue in Kiolec, conversation in English
+## 3. Inner dialogue in Kiolec, conversation in English
 
 Giving the robot its own compact vocal language sets up a clean default split in Ainekio OS ([voice loop guide](/posts/voice-loop/)):
 
@@ -50,7 +68,7 @@ Giving the robot its own compact vocal language sets up a clean default split in
 
 The moment inner speech is unmuted, you never have to check a screen to know who the robot is talking to. A quick melodic murmur means Ainekio is working through an idea on its own; plain English means it is talking to you.
 
-## 3. How Kiolec works: from UTF-8 text to 16 kHz voice in 29 bytes
+## 4. How Kiolec works: from UTF-8 text to 16 kHz voice in 29 bytes
 
 Traditional robot audio waits for a heavy host TTS daemon to render a waveform, then streams raw PCM chunks over Wi-Fi (`32,000 bytes/s` for uncompressed `16 kHz` 16-bit mono audio). On a compact Linux board like the Radxa Q6A, keeping Kokoro resident can peak around `1.5 GiB` of RAM.
 
@@ -70,7 +88,7 @@ Under the hood, every utterance passes through three deterministic stages shared
 2. **Cell articulation and pentatonic prosody planner:** On the receiver, pure-integer cell planning unpacks each 6-bit token into vowel nuclei (`a`, `e`, `i`, `o`, `u`, schwa) and 24 consonant articulation targets across eight manners (`stop`, `buzz`, `nasal`, `liquid`, `hiss`, `breath`, `dental`, `palatal`). Phrase prosody assigns vowel pitches exclusively along an 8-degree **Major Pentatonic scale** (`[0, 2, 4, 7, 9, 12, 14, 16]` semitones over `1.33` octaves) and shapes grammar cadences at punctuation—questions (`?`) lift at the tail, commas (`,`) hold a mid-phrase step, and periods (`.`) resolve cleanly to the root tonic.
 3. **16 kHz source-filter synthesis on the `ESP32-P4` FPU:** Every `20 ms` (`320` samples), the hardware single-precision floating-point unit mixes a band-limited PolyBLEP sawtooth glottal wave with a fundamental chest sine, a `+0.35%` detuned triangle chorus, and manner-colored `xorshift32` consonant air noise. That excitation feeds two parallel Direct Form II Transposed resonant biquad filters ($F_1$ and $F_2$ vocal-tract formants) with delayed `5.4 Hz` vibrato and smooth soft-clip saturation before draining to the `ES8311` codec and `NS4150B` speaker amp.
 
-## 4. Where every piece came from: five established ideas in one stack
+## 5. Where every piece came from: five established ideas in one stack
 
 Nothing in Kiolec was pulled from thin air, and nothing was copied from a hidden fictional language. It combines five older ideas from speech science, telegraphy, linguistics, and social robotics that rarely sit in the same codebase:
 
@@ -82,7 +100,7 @@ Nothing in Kiolec was pulled from thin air, and nothing was copied from a hidden
 
 None of those individual ingredients is new, so we would never claim to have invented formant synthesis or 6-bit text compression. What is genuinely original as an integrated engineering system is uniting lossless 6-bit subword compression, on-chip microcontroller formant-pentatonic synthesis, live homeostatic and face-driven prosody, and dual-channel cognitive routing (audible inner murmurs vs. outward English) inside a single sub-50-byte robotic protocol.
 
-## 5. Why not Animalese, GGWave, R2-D2 chirps, or neural TTS?
+## 6. Why not Animalese, GGWave, R2-D2 chirps, or neural TTS?
 
 Whenever people hear Kiolec, the immediate question is why we didn't reach for an existing voice effect or data-over-sound tool. Here is the honest trade-off table:
 
@@ -95,7 +113,7 @@ Whenever people hear Kiolec, the immediate question is why we didn't reach for a
 | **Astromech / R2-D2 NLUs** | Scripted or random FM sweeps, whistles, and ring-modulated chirps | Instant emotional punch for quick alarms, chirps, or sighs | Carries zero linguistic text—pure sound effects, which breaks our rule against fake scripted behaviors |
 | **Kiolec (`KLC2`)** | Lossless 6-bit English subword packet + procedural 2-oscillator formant-prosody synth on `ESP32-P4` | Stylized robot voice—not meant to replace plain spoken English | `25–60 B` single Wi-Fi packet, `6,096 B` P4 static RAM, `0 B` daemon RAM, warm sung timbre, live face/affect coupling, and dedicated inner murmur |
 
-## 6. An imperfect language—and what just shipped in `KLC2`
+## 7. An imperfect language—and what just shipped in `KLC2`
 
 Kiolec is still an imperfect language, and pretending otherwise would miss what makes iterating on it fun.
 
@@ -109,4 +127,12 @@ Today's repository updates replace `KLC1` across firmware, Body Control, and Ain
 
 Even with `KLC2`, Kiolec has honest limits by design. Because it encodes English spelling rather than a full phonetic dictionary, silent letters still leave subtle traces and `"c"` shares one stop locus across *cat* and *city*. And a two-formant `16 kHz` pentatonic voice will never be sight-read by human ears like plain English without context. That trade-off is intentional: English handles outward conversation with people, while `KLC2` gives Ainekio's inner thoughts a fast, tiny, face-coupled voice of their own.
 
-All C11, Python `ctypes`, TypeScript Core, and browser golden-vector parity suites pass on `KLC2`. Flashing the physical V2 board to tune room speaker acoustics is next on the bench—right alongside [consolidating V2's breakout stack onto a custom carrier PCB](/posts/2026-12-28-moving-forward/).
+## 8. Standalone `KLC2` repository and live workbench
+
+We packaged the `KLC2` codec, synthesizer, and wire specification into a standalone MIT-licensed repository at **[`Greg-Aster/kiolec`](https://github.com/Greg-Aster/kiolec)** so anyone can embed or inspect it outside the Ainekio stack:
+
+- **Embedded C11 reference library & CLI (`c/`):** Zero `malloc`, `< 7 KiB` static state, `-Wdouble-promotion` clean single-precision DSP, and a native `kiolec` CLI for encoding packets, rendering `16 kHz` `.wav` files, and decoding hex or base64 payloads.
+- **Pure TypeScript SDK (`src/`) & Python `ctypes` wrapper (`python/`):** Zero runtime dependencies across Node, browsers, and edge workers, tested to `≤ 1 LSB` sample parity against the C11 synthesizer across canonical golden vectors (`fixtures/kiolec-v2-vectors.json`).
+- **Complete wire & DSP specification ([`spec/KLC2_SPEC.md`](https://github.com/Greg-Aster/kiolec/blob/main/spec/KLC2_SPEC.md)) & [Live Kiolec Studio](https://greg-aster.github.io/kiolec/):** Interactive browser workbench for encoding UTF-8 phrases, auditioning voice and face presets, exporting `.wav` or `.klc` packets, and inspecting live receiver-side face changes on raw `KLC2` bytes.
+
+With `KLC2` verified across C11, Python, TypeScript, and physical V2's onboard speaker, [consolidating V2's breakout stack onto a custom carrier PCB](/posts/2026-12-28-moving-forward/) is next on the bench.

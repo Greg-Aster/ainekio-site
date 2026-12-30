@@ -76,7 +76,18 @@ const generationDecks: GenerationDeck[] = [
     slides: [
       {
         galleryId: latestV2Video.id,
-        shortLabel: 'Latest V2 video · ' + latestV2Video.date,
+        shortLabel:
+          latestV2Video.id === 'v2-kiolec-floor-test'
+            ? 'Video · Kiolec floor speech'
+            : 'Latest V2 video · ' + latestV2Video.date,
+      },
+      {
+        galleryId: 'v2-kiolec-floor-test',
+        shortLabel: 'Video · Kiolec floor speech',
+      },
+      {
+        galleryId: 'v2-dmv-unscripted-motion-test',
+        shortLabel: 'Video · Unscripted DMV test',
       },
       {
         galleryId: 'v2-kanzagroth-carpet-three-quarter',
@@ -1047,7 +1058,7 @@ const lightboxPayload = decks.map(deck => ({
   .gen-slide-caption {
     position: absolute;
     left: 0.75rem;
-    right: 6.75rem;
+    right: 7.5rem;
     bottom: 0.625rem;
     z-index: 3;
     font-family: var(--font-mono-tech);
