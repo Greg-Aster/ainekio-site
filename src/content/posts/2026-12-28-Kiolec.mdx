@@ -1,7 +1,7 @@
 ---
 title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
 published: 2026-12-28T09:00:00-08:00
-updated: 2026-12-30T13:00:00-08:00
+updated: 2026-12-30T14:35:00-08:00
 description: "How we built Kiolec—a reversible 6-bit phonetic cipher paired with an on-chip 16 kHz formant-prosody synthesizer on the ESP32-P4—where its five core ideas came from, where KLC1 fell short, and what KLC2 fixes."
 image: "/posts/2026-12-28-kiolec/kiolec-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -85,8 +85,13 @@ Kiolec sends the text and expressive state in one tiny **`KLC2` wire packet**—
 Under the hood, every utterance passes through three deterministic stages shared across C11 firmware, Python Body Control (`ctypes`), and TypeScript:
 
 1. **12-byte header + 6-bit bijective subword cells:** Bytes `0..3` carry the ASCII magic `"KLC2"` (`4B 4C 43 32` in the player's hex readout—hexadecimal is just how tools display raw binary bytes on screen, not part of the language). Bytes `4..11` pack mode flags, quarter-semitone root pitch, tempo, vowel warmth, cell count, face/affect state, and vocal-tract scale. After the header come MSB-packed **6-bit cells (`0..63`)**: `60` primary tokens covering single lowercase letters, 14 high-frequency English digraphs (`an`, `er`, `in`, `on`, `ou`, `th`, `ea`, `or`, `to`, `he`, `en`, `re`, `st`, `nd`), two trigrams (`the`, `ing`), digits, and core punctuation, plus four escape cells (`SHIFT_UP`, `CAPS_LK`, `SYM_ASC`, `UTF8_RAW`) for capitals, ASCII symbols, and full UTF-8. Because the mapping is strictly bijective, `decode(encode(text))` always recovers the exact original string byte-for-byte.
-2. **Cell articulation and pentatonic prosody planner:** On the receiver, pure-integer cell planning unpacks each 6-bit token into vowel nuclei (`a`, `e`, `i`, `o`, `u`, schwa) and 24 consonant articulation targets across eight manners (`stop`, `buzz`, `nasal`, `liquid`, `hiss`, `breath`, `dental`, `palatal`). Phrase prosody assigns vowel pitches exclusively along an 8-degree **Major Pentatonic scale** (`[0, 2, 4, 7, 9, 12, 14, 16]` semitones over `1.33` octaves) and shapes grammar cadences at punctuation—questions (`?`) lift at the tail, commas (`,`) hold a mid-phrase step, and periods (`.`) resolve cleanly to the root tonic.
+2. **Cell articulation, pentatonic grammar, and face-linked emotional cadence:** On the receiver, cell planning unpacks each 6-bit token into vowel nuclei (`a`, `e`, `i`, `o`, `u`, schwa) and 24 consonant articulation targets across eight manners (`stop`, `buzz`, `nasal`, `liquid`, `hiss`, `breath`, `dental`, `palatal`). Baseline phrase prosody places vowels on an 8-degree **Major Pentatonic scale** (`[0, 2, 4, 7, 9, 12, 14, 16]` semitones) with punctuation cadences—questions (`?`) lift at the tail, commas (`,`) hold a mid-phrase step, and periods (`.`) resolve to the root tonic. On top of grammar, the robot's active **face expression** reshapes emotional cadence across the exact same wire bytes—shifting speaking tempo, pitch contour, vowel sustain, formant brightness, and hesitation pauses (`+94 ms` inquisitive pause before a `curious` upward lift, `+161 ms` mid-phrase pause on `confused`, or brisk odd-beat bounce on `happy`).
 3. **16 kHz source-filter synthesis on the `ESP32-P4` FPU:** Every `20 ms` (`320` samples), the hardware single-precision floating-point unit mixes a band-limited PolyBLEP sawtooth glottal wave with a fundamental chest sine, a `+0.35%` detuned triangle chorus, and manner-colored `xorshift32` consonant air noise. That excitation feeds two parallel Direct Form II Transposed resonant biquad filters ($F_1$ and $F_2$ vocal-tract formants) with delayed `5.4 Hz` vibrato and smooth soft-clip saturation before draining to the `ES8311` codec and `NS4150B` speaker amp.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-kiolec/kiolec-face-cadence.webp" alt="Eight-panel hardware contact sheet showing Ainekio's 320x170 RGB565 Visor face expressions—Neutral, Happy, Curious, Angry, Confused, Thinking, Affectionate, and Sleepy—each paired directly above its synthesized KLC2 pitch contour, syllable timing bars, and mid-phrase hesitation gaps on the same 29-byte packet." width="1920" height="1128" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Same 29-byte packet, eight emotional cadences:</strong> Live <code>320 × 170</code> Visor expressions paired directly above the real <code>KLC2</code> pitch contours, syllable durations (<code>1.46 s</code> angry to <code>2.08 s</code> sleepy), and hesitation gaps synthesized from <code>"I think I heard something."</code></figcaption>
+</figure>
 
 ## 5. Where every piece came from: five established ideas in one stack
 
