@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
 Export the articulated, cutaway-ready Ainekio V3 "Killdozer" studio GLB
-into apps/ainekio/public/models/ainekio-v3.glb from Slave/hardware/v2-12servo/v3-2.blend.
+into public/models/ainekio-v3.glb from Slave/hardware/v2-12servo/v3-10.blend
+(scene 'V3 - Killdozer').
 
 Preserves:
   1. Exact V3_RobotRoot + V3_{RL,RR,FL,FR}_{Shoulder,Carrier,Crank,Knee,Rod,Ankle,AnkleS1,AnkleIdler,AnkleK2}
      pivot hierarchy matching apps/simulator/src/viewport/virtualRobotRig.ts, with V3_RobotRoot
      elevated to y = +0.180934 m so leveled crawler soles rest flush on the y = 0 studio floor.
   2. Dedicated V3_FaceDisplay quad bound dynamically by src/lib/robot-faces.ts.
-  3. Clean Ext_V3_* vs Int_V3_* modular mesh buckets so Full Shell, X-Ray Cutaway, Bare Core,
-     and Explode Assembly all work in RobotModelViewer.svelte while keeping internal Q6A compute,
-     4x 21700 battery pack, ESP32-P4, PCA9685, and DS3225 PRO servos visible inside the hull.
+  3. Clean Ext_V3_* vs Int_V3_* modular mesh buckets so Full Shell, X-Ray Cutaway, Internals Only,
+     and Explode Assembly all work in RobotModelViewer.svelte while showcasing the consolidated
+     Rev-A4 single motherboard (Int_V3_Motherboard), compute saddle/rails (Int_V3_ComputeMounts),
+     Radxa Dragon Q6A compute & sensor suite (Int_V3_Electronics), 4x 21700 battery pack & cradle
+     (Int_V3_Power), and 12x DS3225 PRO four-bar + double-parallelogram drivetrains.
 """
 
 from __future__ import annotations
@@ -26,13 +29,13 @@ SIBLING_AINEKIO = REPO_ROOT.parent / "Ainekio"
 AINEKIO_ROOT = SIBLING_AINEKIO if SIBLING_AINEKIO.exists() else Path("/home/greggles/Ainekio")
 MERKIN_ROOT = Path("/home/greggles/Merkin")
 BLENDER_BIN = Path("/home/greggles/blender-5.2.2-linux-x64/blender")
-BLEND_FILE = AINEKIO_ROOT / "Slave/hardware/v2-12servo/v3-2.blend"
+BLEND_FILE = AINEKIO_ROOT / "Slave/hardware/v2-12servo/v3-10.blend"
 V3_GEOMETRY_JSON = AINEKIO_ROOT / "Slave/software/models/v3-12servo/geometry.json"
 GLTF_TRANSFORM = MERKIN_ROOT / "node_modules/.bin/gltf-transform"
 OUT_GLB = REPO_ROOT / "public/models/ainekio-v3.glb"
 
 BLENDER_SCRIPT = r"""
-import json, math, sys
+import json, math, re, sys
 from pathlib import Path
 import bpy, bmesh, mathutils
 
@@ -45,28 +48,62 @@ SH_Z_ROBOT_MM = 140.0
 STANDING_ROOT_HEIGHT_M = 0.180934
 V3_LEGS_ORDER = ("rear_left", "rear_right", "front_left", "front_right")
 
-sc = bpy.data.scenes["v3"]
+SCENE_CANDIDATES = ("V3 - Killdozer", "v3")
+sc = next((bpy.data.scenes[s] for s in SCENE_CANDIDATES if s in bpy.data.scenes), None)
+if sc is None:
+    raise RuntimeError(f"Could not find V3 scene in {list(bpy.data.scenes.keys())}")
+src_scene_name = sc.name
 if bpy.context.window is not None:
     bpy.context.window.scene = sc
 vl = sc.view_layers[0]
-orig = sc.objects["V3 | Robot Origin"]
 
-# Force all 4 legs to exact CAD neutral (0, 0, 0) with active double-parallelogram constraints
+DUP_SUFFIX_RE = re.compile(r"\.\d{3}$")
+
+def strip_dup(name: str) -> str:
+    return DUP_SUFFIX_RE.sub("", name)
+
+scene_objs_by_base = {}
+for o in sc.objects:
+    scene_objs_by_base.setdefault(strip_dup(o.name), []).append(o)
+for k in scene_objs_by_base:
+    scene_objs_by_base[k].sort(key=lambda obj: obj.name)
+
+def find_scene_obj(base_name: str):
+    exact = sc.objects.get(base_name)
+    if exact is not None:
+        return exact
+    matches = scene_objs_by_base.get(base_name)
+    return matches[0] if matches else None
+
+orig = find_scene_obj("V3 | Robot Origin")
+if orig is None:
+    raise RuntimeError(f"Missing 'V3 | Robot Origin' in scene '{sc.name}'")
+
+# Ensure the rear-hinged service clamshell lid is closed (0, 0, 0) for studio display
+# even when the CAD scene was saved with the service hood open (-90 deg) for PCB work
+clamshell_hinge = find_scene_obj("V3 | Clamshell Service Hinge [Pivot]")
+if clamshell_hinge is not None:
+    clamshell_hinge.animation_data_clear()
+    clamshell_hinge.rotation_euler = (0.0, 0.0, 0.0)
+    clamshell_hinge.update_tag()
+
+# Force all 4 legs in this scene to exact CAD neutral (0, 0, 0) with active double-parallelogram constraints
 for leg_key in ("RL", "RR", "FL", "FR"):
-    for obj_name in (f"V3 | {leg_key} | Shoulder Origin", f"V3 | {leg_key} | Linkage Calculation"):
-        obj = bpy.data.objects.get(obj_name)
+    for obj_base in (f"V3 | {leg_key} | Shoulder Origin", f"V3 | {leg_key} | Linkage Calculation"):
+        obj = find_scene_obj(obj_base)
         if obj is not None:
+            obj.animation_data_clear()
             for prop in ("h_deg", "alpha_deg", "theta_deg"):
                 if prop in obj:
                     obj[prop] = 0.0
             obj.update_tag()
-    for cname in (
+    for cbase in (
         f"V3 | {leg_key} | Ankle Axis (F)",
         f"V3 | {leg_key} | AnkleLink - S1 Pivot",
         f"V3 | {leg_key} | AnkleLink - Knee Idler Axis (D)",
         f"V3 | {leg_key} | AnkleLink - K2 Pivot",
     ):
-        co = bpy.data.objects.get(cname)
+        co = find_scene_obj(cbase)
         if co is not None:
             for c in co.constraints:
                 c.mute = False
@@ -82,19 +119,19 @@ pivots = {}
 ankle_level_rad = {}
 for leg_key in ("RL", "RR", "FL", "FR"):
     leg_pivots = {}
-    for pkey, pname in (
+    for pkey, pbase in (
         ("ankle", f"V3 | {leg_key} | Ankle Axis (F)"),
         ("ankleS1", f"V3 | {leg_key} | AnkleLink - S1 Pivot"),
         ("ankleIdler", f"V3 | {leg_key} | AnkleLink - Knee Idler Axis (D)"),
         ("ankleK2", f"V3 | {leg_key} | AnkleLink - K2 Pivot"),
     ):
-        po = bpy.data.objects.get(pname)
+        po = find_scene_obj(pbase)
         if po is not None:
             m_rob = inv_orig @ po.evaluated_get(deps).matrix_world
             leg_pivots[pkey] = [float(v) for v in m_rob.translation]
     pivots[leg_key] = leg_pivots
 
-    foot_obj = bpy.data.objects.get(f"V3 | {leg_key} | Komatsu - Sloped Split-Toe Crawler Foot")
+    foot_obj = find_scene_obj(f"V3 | {leg_key} | Komatsu - Sloped Split-Toe Crawler Foot")
     if foot_obj is not None and "ankle" in leg_pivots:
         fe = foot_obj.evaluated_get(deps)
         fm = fe.to_mesh()
@@ -112,83 +149,155 @@ for leg_key in ("RL", "RR", "FL", "FR"):
             if abs(pitch) > math.radians(0.5):
                 ankle_level_rad[f"V3_{leg_key}_Ankle"] = (pitch, leg_pivots["ankle"])
 
-# Track collection membership path for each visible object
+EXCLUDED_COL_SUBSTRINGS = (
+    "Superseded electronics",
+    "Internal tooling",
+    "Internal archive",
+    "Checkpoint ",
+    "Service jig",
+    "before apply",
+    "before repair",
+    "before edits",
+    "before seam",
+    "before upper seat",
+    "(Archived)",
+    "Reference - DSSERVO",
+)
+
+def is_allowed_top_branch(col_base: str) -> bool:
+    return col_base.startswith("V3 | ") or col_base.startswith("KD | ")
+
+# Track collection membership path for each visible object in 'V3 - Killdozer'
 obj_col_paths = {}
-def collect_col_objs(lc, path=(), under_v3=False):
-    if lc.exclude or lc.hide_viewport or lc.collection.hide_viewport:
+def collect_col_objs(lc, path=(), under_active_v3=False):
+    c = lc.collection
+    if lc.exclude or lc.hide_viewport or c.hide_viewport or c.hide_render:
         return set()
-    now_v3 = under_v3 or (lc.name == "V3 | DSSERVO Robot")
-    next_path = path + (lc.name,)
+    col_base = strip_dup(c.name)
+    if any(tok in col_base for tok in EXCLUDED_COL_SUBSTRINGS):
+        return set()
+
+    now_active = under_active_v3 or is_allowed_top_branch(col_base)
+    next_path = path + (col_base,)
     res = set()
-    if now_v3:
-        for o in lc.collection.objects:
-            if not o.hide_viewport and not o.hide_render:
+    if now_active:
+        for o in c.objects:
+            if (
+                not o.hide_viewport
+                and not o.hide_render
+                and not o.hide_get(view_layer=vl)
+                and o.display_type not in ("WIRE", "BOUNDS")
+            ):
                 res.add(o)
                 obj_col_paths.setdefault(o.name, []).append(next_path)
     for ch in lc.children:
-        res |= collect_col_objs(ch, next_path, now_v3)
+        res |= collect_col_objs(ch, next_path, now_active)
     return res
 
 vis_objs = collect_col_objs(vl.layer_collection)
 
-# Skip tiny fasteners/bearings/backup helpers while KEEPING internal Q6A, batteries, ESP32-P4, PCA9685, and servos!
+# Skip tiny thread-heavy screws/nuts/bearings/helpers while preserving captive thumbscrews,
+# motherboard components, compute saddle rails/spacers/shims, and drivetrain clamp/bridge hardware.
 SKIP_TOKENS = (
-    "screw", "hex nut", "locknut", "m2.6", "m3x", "m3 ", "m2.5", "25t spline", "shim",
-    "bearing 683zz", "bearing f688zz", "presep_", "preartpass_", "preclip_", "prelapjoint_",
+    "screw", " bolt", "hex nut", " nut ", "nut af", "locknut",
+    "m2.6", "m3x", "m3 ", "m3 ×", "m2.5", "25t spline",
+    "bearing 683zz", "bearing f688zz", "683zz bearing",
+    "presep_", "preartpass_", "preclip_", "prelapjoint_",
     "premid", "preouter", "prepod", "prerear", "preisogrid", "wire grommet",
     "6-pin header", "header pins", "flex route", "msp2807_rear",
 )
 
-def should_skip(name: str) -> bool:
+KEEP_OVERRIDES = (
+    "thumbscrew",
+    "nut strip",
+    "nut plate",
+    "hex receiver",
+)
+
+def in_motherboard_collections(obj_name: str) -> bool:
+    for p in obj_col_paths.get(obj_name, []):
+        for c in p:
+            if "Single motherboard study" in c or "provisional motherboard population" in c or c.startswith("KD | E15"):
+                return True
+    return False
+
+def should_skip(obj) -> bool:
+    name = strip_dup(obj.name)
+    if in_motherboard_collections(obj.name):
+        return False
     low = name.lower()
+    if any(k in low for k in KEEP_OVERRIDES):
+        return False
     return any(tok in low for tok in SKIP_TOKENS)
 
 def classify_pivot_and_bucket(obj):
-    name = obj.name
-    low = name.lower()
-    col_names = [c for p in obj_col_paths.get(name, []) for c in p]
+    raw_name = obj.name
+    base_name = strip_dup(raw_name)
+    low = base_name.lower()
+    col_names = [c for p in obj_col_paths.get(raw_name, []) for c in p]
     in_shell_col = any("Komatsu Industrial Shell" in c for c in col_names)
 
-    chain = []
+    chain_bases = []
     cur = obj
     while cur is not None and cur != orig:
-        chain.append(cur.name)
+        chain_bases.append(strip_dup(cur.name))
         cur = cur.parent
 
+    # 1. Articulated leg pivots (check deepest child pivots first so ankle/shin children bind accurately)
     for leg in ("RL", "RR", "FL", "FR"):
-        if name == f"V3 | {leg} | Komatsu - Sloped Split-Toe Crawler Foot" or any(f"V3 | {leg} | Ankle Axis (F)" == n for n in chain):
+        if (
+            base_name == f"V3 | {leg} | Komatsu - Sloped Split-Toe Crawler Foot"
+            or f"V3 | {leg} | Ankle Axis (F)" in chain_bases
+            or f"KD | {leg} • Rear Strut Lower Track" in chain_bases
+        ):
             return f"V3_{leg}_Ankle", f"Int_V3_{leg}_Ankle"
-        if any(f"V3 | {leg} | AnkleLink - K2 Pivot" == n for n in chain):
+        if f"V3 | {leg} | AnkleLink - K2 Pivot" in chain_bases:
             return f"V3_{leg}_AnkleK2", f"Int_V3_{leg}_AnkleK2"
-        if any(f"V3 | {leg} | AnkleLink - Knee Idler Axis (D)" == n for n in chain):
+        if f"V3 | {leg} | AnkleLink - Knee Idler Axis (D)" in chain_bases:
             return f"V3_{leg}_AnkleIdler", f"Int_V3_{leg}_AnkleIdler"
-        if any(f"V3 | {leg} | AnkleLink - S1 Pivot" == n for n in chain):
+        if f"V3 | {leg} | AnkleLink - S1 Pivot" in chain_bases:
             return f"V3_{leg}_AnkleS1", f"Int_V3_{leg}_AnkleS1"
-        if any(f"V3 | {leg} | Knee Axis (D)" == n for n in chain):
+        if (
+            f"V3 | {leg} | Knee Axis (D)" in chain_bases
+            or f"KD | {leg} • Rear Strut Upper Track" in chain_bases
+        ):
             is_shin_armor = "shin - 02 contoured shin armor shell" in low or "shin shell" in low
             prefix = "Ext" if is_shin_armor else "Int"
             suffix = "ShinArmor" if is_shin_armor else "Knee"
             return f"V3_{leg}_Knee", f"{prefix}_V3_{leg}_{suffix}"
-        if any(f"V3 | {leg} | Rod Input Axis (P)" == n for n in chain):
+        if f"V3 | {leg} | Rod Input Axis (P)" in chain_bases:
             return f"V3_{leg}_Rod", f"Int_V3_{leg}_Rod"
-        if any(f"V3 | {leg} | Carrier Axis (O)" == n for n in chain):
+        if f"V3 | {leg} | Carrier Axis (O)" in chain_bases:
             is_thigh_armor = "thigh shell" in low
             prefix = "Ext" if is_thigh_armor else "Int"
             suffix = "ThighArmor" if is_thigh_armor else "Carrier"
             return f"V3_{leg}_Carrier", f"{prefix}_V3_{leg}_{suffix}"
-        if any(f"V3 | {leg} | Crank Axis (C)" == n for n in chain):
+        if f"V3 | {leg} | Crank Axis (C)" in chain_bases:
             return f"V3_{leg}_Crank", f"Int_V3_{leg}_Crank"
-        if any(f"V3 | {leg} | Shoulder Origin" == n for n in chain):
+        if f"V3 | {leg} | Shoulder Origin" in chain_bases:
             is_hip_ext = in_shell_col or "hip drum" in low
             prefix = "Ext" if is_hip_ext else "Int"
             suffix = "HipDrum" if is_hip_ext else "Shoulder"
             return f"V3_{leg}_Shoulder", f"{prefix}_V3_{leg}_{suffix}"
 
-    # Body-root classification into modular Ext_ / Int_ buckets for X-Ray, Core, and Explode
-    if any("Power & Battery" in c for c in col_names):
+    # 2. Consolidated Rev-A4 Single Motherboard & Compute Saddle / Stack
+    if in_motherboard_collections(raw_name) or any("motherboard study" in n.lower() for n in chain_bases):
+        return "V3_RobotRoot", "Int_V3_Motherboard"
+    if any(
+        "Independent compute mounts" in c or "Saddle • retention pads" in c or "Compute fasteners" in c
+        for c in col_names
+    ):
+        return "V3_RobotRoot", "Int_V3_ComputeMounts"
+
+    # 3. Power, Battery Cradle & Hold-Down Strap
+    if any("Power & Battery" in c for c in col_names) or "battery" in low:
         return "V3_RobotRoot", "Int_V3_Power"
-    if any("Electronics & Control" in c for c in col_names):
+
+    # 4. Upper Compute (Radxa Dragon Q6A + Heatsink) & Visor / Brow Sensor Suite
+    if any("Electronics & Control" in c for c in col_names) or "visor " in low or "msp2807" in low:
         return "V3_RobotRoot", "Int_V3_Electronics"
+
+    # 5. Exterior Shell Modules & Sponson/Fender-Parented Latch Hardware
     if any("Dorsal Radiator Core" in c for c in col_names):
         return "V3_RobotRoot", "Ext_V3_DorsalCore"
     if any("Rear Ribbed Cargo Trunk" in c for c in col_names):
@@ -199,15 +308,23 @@ def classify_pivot_and_bucket(obj):
         return "V3_RobotRoot", "Ext_V3_Beacon"
     if any("Cast Display Bezel" in c for c in col_names):
         return "V3_RobotRoot", "Ext_V3_DisplayBezel"
+    if "fender liner" in low:
+        return "V3_RobotRoot", "Int_V3_FenderLiners"
     if any("Lower Belly Hull" in c for c in col_names):
-        if "fender liner" in low:
-            return "V3_RobotRoot", "Int_V3_FenderLiners"
         return "V3_RobotRoot", "Ext_V3_BellyHull"
-    if any("Left Sculpted Side Sponson" in c for c in col_names):
+    if any("Rear Vent & Bumper" in c or "Rear Piano Hinge" in c for c in col_names):
+        return "V3_RobotRoot", "Ext_V3_RearVent"
+    if any("Rear Lower Gunmetal Housing" in c for c in col_names):
+        return "V3_RobotRoot", "Ext_V3_RearLowerHousing"
+    if any("Left Sculpted Side Sponson" in c for c in col_names) or any(
+        "Left Sponson" in n or "LR Fender" in n for n in chain_bases
+    ):
         return "V3_RobotRoot", "Ext_V3_LeftSponson"
-    if any("Right Sculpted Side Sponson" in c for c in col_names):
+    if any("Right Sculpted Side Sponson" in c for c in col_names) or any(
+        "Right Sponson" in n or "RR Fender" in n for n in chain_bases
+    ):
         return "V3_RobotRoot", "Ext_V3_RightSponson"
-    if in_shell_col:
+    if in_shell_col or "lid latch" in low:
         return "V3_RobotRoot", "Ext_V3_FrontArmor"
     return "V3_RobotRoot", "Int_V3_ChassisCore"
 
@@ -235,7 +352,7 @@ def make_empty(name: str, loc_bl, parent=None):
     return e
 
 # Place V3_RobotRoot at z = +STANDING_ROOT_HEIGHT_M in Blender (-> y = +0.180934 m in glTF)
-# so neutral crawler soles sit flush on y = 0 in RobotModelViewer.svelte!
+# so neutral crawler soles sit flush on y = 0 in RobotModelViewer.svelte
 robot_root = make_empty("V3_RobotRoot", mathutils.Vector((0.0, 0.0, STANDING_ROOT_HEIGHT_M)), None)
 node_objs = {"V3_RobotRoot": robot_root}
 node_origin_body_mm = {"V3_RobotRoot": mathutils.Vector((0.0, 0.0, 0.0))}
@@ -311,6 +428,7 @@ for phys_name in V3_LEGS_ORDER:
             node_origin_body_mm[k2_node] = k2_body
 
 mat_cache = {}
+mat_summary = {}
 mat_counter = 0
 
 def material_has_image_tex(mat) -> bool:
@@ -321,9 +439,38 @@ def material_has_image_tex(mat) -> bool:
         return False
     return any(n.type == "TEX_IMAGE" and getattr(n, "image", None) is not None for n in mat.node_tree.nodes)
 
-def get_export_material(m) -> bpy.types.Material:
+def get_export_material(m, owner_obj=None) -> bpy.types.Material:
     global mat_counter
-    key = f"mat::{m.name}" if m is not None else "__none__"
+    if m is None:
+        oc = tuple(round(float(x), 3) for x in owner_obj.color[:3]) if owner_obj is not None else (1.0, 1.0, 1.0)
+        oname = strip_dup(owner_obj.name).lower() if owner_obj is not None else ""
+        if "radxa" in oname and "slot" in oname:
+            key = "__none_radxa_slot__"
+            col, metal, rough = [0.52, 0.55, 0.58, 1.0], 0.78, 0.32
+        elif oc != (1.0, 1.0, 1.0):
+            key = f"__none_objcol_{oc[0]:.3f}_{oc[1]:.3f}_{oc[2]:.3f}__"
+            col, metal, rough = [oc[0], oc[1], oc[2], 1.0], 0.12, 0.45
+        else:
+            key = "__none__"
+            col, metal, rough = [0.085, 0.095, 0.108, 1.0], 0.35, 0.48
+        if key in mat_cache:
+            return mat_cache[key]
+        out_m = bpy.data.materials.new(name=f"v3_mat_{mat_counter:03d}")
+        mat_counter += 1
+        out_m.use_nodes = True
+        nt = out_m.node_tree
+        nt.nodes.clear()
+        out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        nt.links.new(bsdf.outputs["BSDF"], out_n.inputs["Surface"])
+        bsdf.inputs["Base Color"].default_value = tuple(col)
+        bsdf.inputs["Metallic"].default_value = metal
+        bsdf.inputs["Roughness"].default_value = rough
+        mat_cache[key] = out_m
+        return out_m
+
+    base_mat_name = strip_dup(m.name)
+    key = f"mat::{base_mat_name}"
     if key in mat_cache:
         return mat_cache[key]
 
@@ -350,42 +497,58 @@ def get_export_material(m) -> bpy.types.Material:
     metal = 0.35
     rough = 0.48
     emissive = None
-    if m is not None:
-        col = [float(c) for c in m.diffuse_color[:4]]
-        metal = float(m.metallic)
-        rough = float(m.roughness)
-        if m.use_nodes and m.node_tree:
-            for n in m.node_tree.nodes:
-                if n.type == "BSDF_PRINCIPLED":
-                    bc = n.inputs["Base Color"].default_value
-                    col = [float(bc[0]), float(bc[1]), float(bc[2]), 1.0]
-                    metal = float(n.inputs["Metallic"].default_value)
-                    rough = float(n.inputs["Roughness"].default_value)
-                    if "Emission Color" in n.inputs and "Emission Strength" in n.inputs:
-                        es = float(n.inputs["Emission Strength"].default_value)
-                        if es > 0.01:
-                            ec = n.inputs["Emission Color"].default_value
-                            scale = min(1.0, es)
-                            emissive = [
-                                min(1.0, float(ec[0]) * scale),
-                                min(1.0, float(ec[1]) * scale),
-                                min(1.0, float(ec[2]) * scale),
-                            ]
-                    break
-        low_m = m.name.lower()
-        if "ws2812" in low_m and "emitter" in low_m:
-            emissive = [0.96, 0.88, 0.58]
-        elif "amber beacon" in low_m:
-            emissive = [1.0, 0.38, 0.02]
-        elif "cast gunmetal" in low_m:
-            col = [0.13, 0.145, 0.165, 1.0]
-            metal, rough = 0.58, 0.42
-        elif "dark iron" in low_m:
-            col = [0.055, 0.060, 0.068, 1.0]
-            metal, rough = 0.40, 0.52
-        elif "hazard black" in low_m or "black housing" in low_m:
-            col = [0.022, 0.024, 0.028, 1.0]
-            metal, rough = 0.05, 0.58
+    col = [float(c) for c in m.diffuse_color[:4]]
+    metal = float(m.metallic)
+    rough = float(m.roughness)
+    if m.use_nodes and m.node_tree:
+        for n in m.node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                bc = n.inputs["Base Color"].default_value
+                col = [float(bc[0]), float(bc[1]), float(bc[2]), 1.0]
+                metal = float(n.inputs["Metallic"].default_value)
+                rough = float(n.inputs["Roughness"].default_value)
+                if "Emission Color" in n.inputs and "Emission Strength" in n.inputs:
+                    es = float(n.inputs["Emission Strength"].default_value)
+                    if es > 0.01:
+                        ec = n.inputs["Emission Color"].default_value
+                        scale = min(1.0, es)
+                        emissive = [
+                            min(1.0, float(ec[0]) * scale),
+                            min(1.0, float(ec[1]) * scale),
+                            min(1.0, float(ec[2]) * scale),
+                        ]
+                break
+
+    low_m = base_mat_name.lower()
+    if "ws2812" in low_m and "emitter" in low_m:
+        emissive = [0.96, 0.88, 0.58]
+    elif "amber beacon" in low_m:
+        emissive = [1.0, 0.38, 0.02]
+    elif "pcb green" in low_m:
+        # Rich satin dark emerald FR-4 solder mask so single motherboard & Q6A read crisply under X-Ray & Core lighting
+        col = [0.026, 0.215, 0.095, 1.0]
+        metal, rough = 0.08, 0.36
+    elif "e15 • gold" in low_m:
+        col = [0.83, 0.64, 0.20, 1.0]
+        metal, rough = 0.88, 0.26
+    elif "e15 • tin" in low_m:
+        col = [0.68, 0.71, 0.74, 1.0]
+        metal, rough = 0.82, 0.30
+    elif "e15 • black" in low_m or "header insulator" in low_m:
+        col = [0.045, 0.048, 0.055, 1.0]
+        metal, rough = 0.08, 0.44
+    elif "brushed alloy" in low_m:
+        col = [0.46, 0.49, 0.53, 1.0]
+        metal, rough = 0.76, 0.34
+    elif "cast gunmetal" in low_m:
+        col = [0.13, 0.145, 0.165, 1.0]
+        metal, rough = 0.58, 0.42
+    elif "dark iron" in low_m:
+        col = [0.055, 0.060, 0.068, 1.0]
+        metal, rough = 0.40, 0.52
+    elif "hazard black" in low_m or "black housing" in low_m:
+        col = [0.022, 0.024, 0.028, 1.0]
+        metal, rough = 0.05, 0.58
 
     out_m = bpy.data.materials.new(name=f"v3_mat_{mat_counter:03d}")
     mat_counter += 1
@@ -405,14 +568,23 @@ def get_export_material(m) -> bpy.types.Material:
     out_m.metallic = metal
     out_m.roughness = rough
     mat_cache[key] = out_m
+    mat_summary[base_mat_name] = {
+        "rgb": [round(col[0], 3), round(col[1], 3), round(col[2], 3)],
+        "metal": round(metal, 3),
+        "rough": round(rough, 3),
+    }
     return out_m
 
 buckets = {}
+bucket_part_counts = {}
 total_polys = 0
 kept_parts = 0
 
 for obj in sorted(vis_objs, key=lambda o: o.name):
-    if obj.type != "MESH" or should_skip(obj.name):
+    allow_type = obj.type == "MESH" or (
+        obj.type in ("CURVE", "FONT") and in_motherboard_collections(obj.name)
+    )
+    if not allow_type or should_skip(obj):
         continue
     eval_obj = obj.evaluated_get(deps)
     tmp_mesh = bpy.data.meshes.new_from_object(eval_obj, preserve_all_data_layers=True, depsgraph=deps)
@@ -438,7 +610,7 @@ for obj in sorted(vis_objs, key=lambda o: o.name):
     if m_full.determinant() < 0:
         tmp_mesh.flip_normals()
 
-    # Weld sub-millimetre internal PCB/Radxa reference vertices (>18k polys) so GLB stays compact
+    # Weld sub-millimetre internal Radxa Q6A reference vertices (>18k polys) so GLB stays compact
     if len(tmp_mesh.polygons) > 18000 and bucket_name.startswith("Int_"):
         bm_dec = bmesh.new()
         bm_dec.from_mesh(tmp_mesh)
@@ -456,14 +628,16 @@ for obj in sorted(vis_objs, key=lambda o: o.name):
         continue
 
     mapped_mats = (
-        [get_export_material(sm) for sm in orig_slots]
+        [get_export_material(sm, obj) for sm in orig_slots]
         if orig_slots
-        else [get_export_material(obj.active_material)]
+        else [get_export_material(obj.active_material, obj)]
     )
     buckets.setdefault((pivot_node, bucket_name), []).append((obj.name, tmp_mesh, mapped_mats, skip_slot_indices))
+    bucket_part_counts[bucket_name] = bucket_part_counts.get(bucket_name, 0) + 1
     kept_parts += 1
 
 exported_buckets = []
+bucket_tri_counts = {}
 for (pivot_node, bucket_name), parts in sorted(buckets.items()):
     parent_obj = node_objs[pivot_node]
     bm_merged = bmesh.new()
@@ -516,7 +690,9 @@ for (pivot_node, bucket_name), parts in sorted(buckets.items()):
         bm_merged.free()
         continue
     bmesh.ops.triangulate(bm_merged, faces=bm_merged.faces[:])
-    total_polys += len(bm_merged.faces)
+    tri_cnt = len(bm_merged.faces)
+    total_polys += tri_cnt
+    bucket_tri_counts[bucket_name] = tri_cnt
     out_mesh = bpy.data.meshes.new(bucket_name)
     for gm in group_mats:
         out_mesh.materials.append(gm)
@@ -582,10 +758,13 @@ bpy.ops.export_scene.gltf(
 )
 
 report_path.write_text(json.dumps({
+    "scene": src_scene_name,
     "parts_count": kept_parts,
     "total_tris": total_polys,
     "pivots": sorted(node_objs.keys()),
     "buckets": exported_buckets,
+    "bucket_part_counts": bucket_part_counts,
+    "bucket_tri_counts": bucket_tri_counts,
 }, indent=2), encoding="utf-8")
 """
 
@@ -631,9 +810,15 @@ def main() -> int:
         ext_cnt = sum(1 for b in report["buckets"] if b.startswith("Ext_"))
         int_cnt = sum(1 for b in report["buckets"] if b.startswith("Int_"))
         print(
-            f"Exported {OUT_GLB} ({size_mb:.2f} MB) | {report['total_tris']} tris | "
+            f"Exported {OUT_GLB} from scene '{report.get('scene')}' ({size_mb:.2f} MB) | "
+            f"{report['total_tris']} tris | {report['parts_count']} parts | "
             f"{len(report['pivots'])} rig pivots | {ext_cnt} Ext + {int_cnt} Int buckets"
         )
+        for bname in sorted(report["bucket_part_counts"]):
+            print(
+                f"  - {bname}: {report['bucket_part_counts'][bname]} parts, "
+                f"{report['bucket_tri_counts'].get(bname, 0)} tris"
+            )
     return 0
 
 

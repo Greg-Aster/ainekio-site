@@ -10,35 +10,41 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Shipped NeuralPose v11 with a 15,000-example physics-filtered Freestyle DSL, upgraded on-chip Kiolec inner speech to face-coupled KLC2, and laid out the custom PCB roadmap across V1, V2, and V3."
-  location: "V2 Kanzagroth · ESP32-P4 · Ainekio OS"
-  updated: 2026-12-28
-  mileage: "NeuralPose v11 · Kiolec KLC2 · Custom PCB roadmap"
-  section: "Unscripted sub-1B choreography, ultra-compact on-chip inner voice synthesis, and consolidated carrier hardware"
-  nextStop: "Physical floor trials of NeuralPose v11 and Kiolec speaker output alongside first custom carrier PCB fabrication."
-  note: "All three robot generations retain off-the-shelf breakout build support alongside the new consolidated custom carrier PCBs."
+  status: "Added an automotive-style OBD-II diagnostic system with five cluster warning icons, four self-indexing trouble code families, fault-onset freeze-frames, and Robot Status System (RSS) awareness; updated Moving Forward with V3 single-motherboard renders and pre-fab SPICE results; and expanded Kiolec and Bounded Autonomy with an eight-lane voice mixer and calmer room co-presence."
+  location: "Body Control · V2 Kanzagroth · V3 Killdozer · Ainekio OS"
+  updated: 2027-01-01
+  mileage: "OBD-II & Robot Status (RSS) · V3 Rev A4 & V2 Rev D SPICE · 8-Lane Kiolec Mixer"
+  section: "Automotive robot diagnostics, pre-fab custom PCB simulation, and voice/autonomy refinements"
+  nextStop: "Tighten OBD-II thresholds on floor runs and wire diagnostic trouble codes toward Ainekio OS's self-coding agent, route final copper on V3 Rev A4, and revise V2 Rev D's 5 V rail before PCB fab."
+  note: "Dated revision histories—including the 12-Joint Calibration Workbench update—live on the System Changelog (/changelog/)."
   areas:
-    - label: "NeuralPose v11 & Freestyle DSL"
-      status: "15k curriculum · ~190 ms · 505 MiB"
-      detail: "13-primitive DSL cuts output to ~65 tokens and passes 14/14 Christmas Day floor prompts in 500 Hz MuJoCo simulation."
-    - label: "Kiolec Inner Voice"
-      status: "KLC2 · 6.1 KB P4 BSS · 0 B daemon"
-      detail: "Face-coupled lossless 6-bit melodic-formant language speaks inner dialogue on-chip in dozens of bytes while outward speech stays in English."
-    - label: "Custom PCB Roadmap"
-      status: "V1 P4 · V2 Zero 3W · V3 Q6A"
-      detail: "Consolidating multi-board breakouts onto custom PCBs across ESP32-P4, Orange Pi Zero 3W, and Radxa Q6A while keeping off-the-shelf builds alive."
+    - label: "OBD-II Diagnostics & RSS"
+      status: "5 warning icons · 4 DTC families · Freeze-frames"
+      detail: "Consolidates scattered hardware faults into five warning icons, A/S/M/C trouble codes, and fault-onset 12-joint freeze-frames in Body Control, projected into Ainekio OS's Robot Status System."
+    - label: "Pre-Fab Custom PCB Simulation"
+      status: "V3 Rev A4 6-layer · V2 Rev D 288-case audit"
+      detail: "Solved five high-current braking and reverse-battery surges on V3's 162 × 64 mm motherboard in SPICE, and caught a 5 V droop window on V2's 94 × 49 mm carrier before fabrication."
+    - label: "Kiolec Voice Mixer & Restraint"
+      status: "8 voice lanes · Silent scratchpads · Quiet company"
+      detail: "Added per-role Kokoro / Kiolec / Piper voice mixing (documented in the Kiolec post) and retired the 40-second stillness boredom timer in Bounded Autonomy."
 entries:
+  - title: "OBD-II diagnostics for walking robots"
+    date: 2027-01-01
+    location: "Body Control, V2 Kanzagroth & Ainekio OS"
+    mileage: "5 warning icons · A/S/M/C trouble codes · Freeze-frames · Robot Status (RSS)"
+    summary: "Modeled Ainekio's consolidated fault diagnostics on automotive OBD-II—combining five cluster warning icons, four self-indexing trouble code families, fault-onset 12-joint freeze-frames, and live Mode $01 streams wired into the Robot Status System."
+    url: "/posts/2027-01-01-obd2-robot-diagnostics/"
   - title: "Moving forward: custom PCBs and three distinct robot classes"
     date: 2026-12-28
     location: "V1, V2 Kanzagroth & V3 Killdozer"
-    mileage: "Custom PCBs · Orange Pi Zero 3W · Radxa Q6A"
-    summary: "Why multi-board wiring headaches are pushing Ainekio toward custom PCBs (while keeping off-the-shelf builds supported), with an at-a-glance capability matrix across V1 (ESP32-P4), V2 Kanzagroth (Orange Pi Zero 3W carrier), and V3 Killdozer (Radxa Dragon Q6A)."
+    mileage: "Custom PCBs · V3 Rev A4 & V2 Rev D SPICE · Orange Pi Zero 3W · Radxa Q6A"
+    summary: "Why multi-board wiring headaches are pushing Ainekio toward custom PCBs (while keeping off-the-shelf builds supported) across V1, V2 Kanzagroth, and V3 Killdozer. (Updated Jan 1, 2027 with V3 single-motherboard renders and pre-fab SPICE simulation results for V3 Rev A4 and V2 Rev D.)"
     url: "/posts/2026-12-28-moving-forward/"
   - title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
     date: 2026-12-28
     location: "Ainekio OS & ESP32-P4 Firmware"
-    mileage: "KLC2 6-bit codec · Face-coupled prosody · Browser synth"
-    summary: "How Kiolec pairs a lossless 6-bit subword cipher with on-chip source-filter pentatonic synthesis in 29 bytes, where its five core ideas came from, and how KLC2 fixes consonant articulation and live face coupling."
+    mileage: "KLC2 6-bit codec · 8-lane voice mixer · Silent scratchpads"
+    summary: "How Kiolec pairs a lossless 6-bit subword cipher with on-chip source-filter pentatonic synthesis in 29 bytes, where its five core ideas came from, and how KLC2 fixes consonant articulation and live face coupling. (Updated Jan 1, 2027 with Ainekio OS's eight-lane voice mixer and silent model-scratchpad filtering.)"
     url: "/posts/2026-12-28-kiolec/"
   - title: "NeuralPose v11, the Bubbling Cauldron, and Improvising on a Potato"
     date: 2026-12-27
@@ -286,4 +292,4 @@ entries:
 
 These dated entries record workbench milestones across Ainekio V1, V2 "Kanzagroth", V3 "Killdozer", and Ainekio OS as they happened.
 
-For current evergreen documentation, browse the [Reference Library](/archive/). Early July 2026 planning notes remain archived in [July 2026 Early Planning Notes](/posts/v1-original-posts/).
+For current evergreen documentation, browse the [Reference Library](/archive/), or inspect per-system hardware and software revisions on the [System Changelog](/changelog/). Early July 2026 planning notes remain archived in [July 2026 Early Planning Notes](/posts/v1-original-posts/).

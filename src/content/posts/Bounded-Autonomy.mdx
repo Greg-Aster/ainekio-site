@@ -1,7 +1,7 @@
 ---
 title: "Bounded Robot Autonomy: Reactive, Semi Mode, Full Auto & Hardware Safety Boundaries"
 published: 2026-08-27T07:45:00-07:00
-updated: 2026-12-20
+updated: 2027-01-01T09:00:00-08:00
 description: "How Ainekio governs self-initiated robot behavior with the 5 Hz SubconsciousCore neural governor across Reactive, Semi Mode, and Full Auto, separates three intent horizons, and keeps physical motion safe."
 image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -22,6 +22,8 @@ reading:
   related: ["ainekio-os", "ainekio-companion", "metahuman-integration", "2026-12-05-subconscious-core-and-retiring-active-operator"]
 ---
 
+> **Updated Jan 1, 2027:** Retired the hardcoded 40-second stillness boredom timer in `SubconsciousCore` in favor of learned social-context restraint (so the robot can sit calmly beside a working person without interrupting) and added automatic stationary pauses for `MoGe-2` depth estimation on the secondary GPU.
+
 Letting a language model initiate physical motion on a walking robot only works if agency and actuator safety have a hard wall between them. In **[Ainekio OS](/posts/ainekio-os/)** ([`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)), every self-initiated action passes through the same [embodied bridge](/posts/metahuman-integration/), trust-tier checks, and onboard `ESP32-P4` geometric and electrical safety gates ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) as a direct human command.
 
 ## The three robot operating modes
@@ -40,13 +42,19 @@ Ainekio OS retired its old `9B` LLM Active Operator polling loop in favor of **`
 
 1. **Zero-start Semi Mode:** All operations initialize at **`0%`**, so connecting the robot never triggers immediate motion. Salience rises and decays continuously from live camera tracks, conversation, and internal state, firing only when a bar reaches **`100%`** and resetting to `0%`.
 2. **Parallel reflexes in Full Auto:** Instead of blocking on a single-track mutex while walking, `SubconsciousCore` emits five parallel heads—shifting LCD expressions, queuing short non-blocking greetings, steering or parking an errand when a person interrupts, and waking the main Qwen 4 MoE brain only when deliberative reasoning is actually needed.
+3. **Quiet company without boredom timers:** Rather than running a hardcoded stillness countdown that pushes the robot to wander or chatter every forty seconds, `SubconsciousCore` weighs real social context—whether a person is nearby, how recently someone spoke, and whether the robot's last remark went unanswered—so it can sit calmly beside a working person without interrupting.
+
+<figure className="my-6">
+  <img src="/posts/bounded-autonomy/stillness-timer-vs-learned-presence.webp" alt="Two-panel 180-second graph comparing the retired 40-second stillness timer firing four wake interruptions beside a quiet desk against learned watchful presence, paired with secondary GPU MoGe-2 depth load dropping from 42 percent to 0 percent whenever the legs are stationary." width="1600" height="800" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Three minutes beside a quiet desk: retiring the 40-second stillness clock prevents repeated autonomous interruptions, while pausing <code>MoGe-2</code> depth between steps drops secondary-GPU load to 0%.</figcaption>
+</figure>
 
 ### Full Auto, 2D visual pointing & 3D spatial affordances
 
 In **Full Auto**, Ainekio pursues multi-step embodied goals across six native tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`):
 
 - **8-sector (`8 × 45°`) spatial curiosity:** Body Control maintains a heading-relative 8-sector compass map of open floor (`freeFloorMeters`), `MoGe-2` depth clearance, and recognized person identities ([vision loop guide](/posts/vision-loop/)) so Ainekio turns toward unvisited sectors purposefully.
-- **Direct visual pointing & `< 0.30 m` depth braking:** Walking commands run through onboard `MicroDuck` locomotion with `< 0.30 m` monocular depth braking, supporting direct 2D `target_point` approaches projected into `MoGe-2` while rejecting blind target approaches (`target_not_visible`) whenever no target is in view.
+- **Direct visual pointing, `< 0.30 m` depth braking & stationary pause:** Walking commands run through onboard `MicroDuck` locomotion with `< 0.30 m` monocular depth braking, supporting direct 2D `target_point` approaches projected into `MoGe-2` while rejecting blind target approaches (`target_not_visible`) whenever no target is in view. Between steps, `MoGe-2` depth estimation pauses automatically whenever the legs are stationary so secondary-GPU load drops to zero.
 
 <figure className="my-6">
   <img src="/posts/bounded-autonomy/eight-sector-curiosity-and-modes.webp" alt="Bounded robot autonomy diagram comparing Reactive, Semi Mode (300 s [0,100] assessments), Full Auto (15-node 99.7% KV-cached tool loop), and 5 trust tiers alongside the 8-sector (8x45 degree) 3D spatial affordance polar map and <0.30 m MoGe-2 corridor brake ring." width="3200" height="1760" loading="lazy" className="w-full rounded-xl" />

@@ -2,7 +2,7 @@
 title: 'Ainekio V3 "Killdozer": DS3225 PRO Quadruped & Onboard Linux SBC Guide'
 published: 2026-11-13
 updated: 2026-12-25
-description: 'Canonical CAD, electronics, leg-kinematics, and simulator reference for Ainekio V3 "Killdozer": 12× DS3225 PRO HV servos, Option A-1 self-leveling crawler feet, panoramic Cyclops display, and onboard Radxa Dragon Q6A + ESP32-P4.'
+description: 'Canonical CAD, dual-track electronics (ESP32-P4 breakout & 6-layer Rev-A4 KiCad motherboard), leg-kinematics, and simulator reference for Ainekio V3 "Killdozer": 12× DS3225 PRO HV servos, Option A-1 self-leveling crawler feet, Cyclops display, and onboard Radxa Dragon Q6A.'
 image: "/posts/ainekio-v3/v3-armored-three-quarter.webp"
 authorName: "Greg the Mechanic"
 showImageOnPost: true
@@ -22,7 +22,7 @@ reading:
 import RobotModelViewer from '../../components/RobotModelViewer.svelte'
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
-**Ainekio V3 "Killdozer"** is our heavy-duty quadruped platform—currently verified in CAD, compiled `ESP32-P4` firmware, and live physics simulation on [simulator.ainek.io](https://simulator.ainek.io/#model=v3) with initial test STLs exported while full physical 3D printing is queued.
+**Ainekio V3 "Killdozer"** is our heavy-duty quadruped platform—currently verified in CAD, compiled `ESP32-P4` firmware, a SPICE-verified six-layer **Rev A4** single-motherboard layout, and live physics simulation on [simulator.ainek.io](https://simulator.ainek.io/#model=v3). Dated hardware and PCB milestones are tracked on the **[V3 System Changelog](/changelog/#v3)**.
 
 Walking the `650 g` micro-servo [V2 "Kanzagroth"](/posts/ainekio-v2/) exposed two physical limits of hobby micro servos:
 
@@ -72,8 +72,9 @@ V3's hull is consolidated for standard FDM 3D printers, inside-out `M3` fastenin
 | **Leg & ankle linkage** | `Option A-1` four-bar (`54 / 22 / 46 / 56 / 135 mm`, `-35°` bellcrank) + 1:1 double-parallelogram self-leveling crawler ankle (`±27.5°`, `≤ 0.27°` error), PETG spiral knee spring, and `22 N` servo-saver rod |
 | **Chassis & service access** | Continuous sealed belly tub, `40°` sloped rear undertray, `F688ZZ`/`683ZZ` bearings, `Clip 26` leaf-spring latch, `72 mm` rear piano hinge (`Ø2.0 mm` stainless pin), 46-piece `M3` rear subframe |
 | **Face & cameras** | Recessed `2.8"` `MSP2807` (`ILI9341` `320×240` SPI TFT) running the shared 5-skin procedural C/WASM face engine (`cyclops` default across 59 expressions) + dual brow `Arducam B0066` (`OV5647` CSI) pods |
-| **Onboard compute** | Stacked `Radxa Dragon Q6A` Linux SBC (`+ Armor 7056A` heatsink) + `Waveshare ESP32-P4-WIFI6` + `CD74HC4067` mux + `GY-LSM6DS3` IMU |
-| **Power & charging** | Belly `4× 21700` (`2S2P`, direct `7.4 V` servo rail) + `14 AWG` copper-busbar `PCA9685` + `Mini560` `5 V` logic buck + rear `HiLetgo 2S` USB-C charger |
+| **Onboard compute (off-the-shelf path)** | Stacked `Radxa Dragon Q6A` Linux SBC (`+ Armor 7056A` heatsink) + `Waveshare ESP32-P4-WIFI6` + copper-busbar `PCA9685` + `CD74HC4067` mux + `LSM6DS3` IMU |
+| **Single motherboard (Rev A4 custom PCB)** | Six-layer `162 × 64 mm` board plugging straight onto the `Radxa Dragon Q6A` headers, integrating one real-time 12-servo microcontroller, per-leg current sensing, reverse-battery protection, braking over-voltage dump resistors, a hardware safety watchdog, and built-in USB-C charging ([custom PCB & SPICE update](/posts/2026-12-28-moving-forward/)) |
+| **Power & charging** | Belly `4× 21700` (`2S2P`, direct `7.4 V` servo rail) with either discrete `5 V` buck + rear `2S` USB-C charging (off-the-shelf path) or integrated reverse-protected USB-C fast charging (Rev A4 motherboard) |
 | **Simulated RL policies** | `v3-microduck-p4` (`66.9 KB`, `0.31 m/s` trot, `40 mm` lift) & `neural_pose_v3` postures (`8/8` scenarios passed) |
 
 <figure className="my-6">

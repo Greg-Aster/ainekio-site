@@ -1,0 +1,742 @@
+---
+import { changelogTracks, totalChangelogEntries } from '../data/changelog'
+import MainGridLayout from '../layouts/MainGridLayout.astro'
+import { url } from '../utils/url-utils'
+
+const siteOrigin = Astro.site ?? new URL('https://ainek.io')
+
+const allCategories = Array.from(
+  new Set(
+    changelogTracks.flatMap(track =>
+      track.entries.map(entry => entry.category),
+    ),
+  ),
+).sort()
+
+const latestOverallDate = changelogTracks
+  .flatMap(track => track.entries.map(entry => entry.date))
+  .sort()
+  .at(-1)
+
+const changelogJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Ainekio System Changelog & Version History',
+  description:
+    'Chronological hardware, firmware, locomotion, simulator, and Ainekio OS revision history across Ainekio V1, V2 Kanzagroth, V3 Killdozer, Body Control, and Ainekio OS.',
+  url: Astro.url.href,
+  publisher: { '@id': new URL('/#organization', siteOrigin).href },
+}
+---
+
+<MainGridLayout
+  title="Ainekio System Changelog — V1, V2, V3, Body Control & Ainekio OS"
+  description="Dated hardware, firmware, locomotion, simulator, and cognitive runtime changes across Ainekio V1, V2 Kanzagroth, V3 Killdozer, Body Control, and Ainekio OS."
+  oneColumn={true}
+>
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify(changelogJsonLd)}
+  />
+
+  <div class="changelog-shell" data-changelog-root>
+    <article class="changelog-doc" data-pagefind-body>
+      <header class="changelog-header">
+        <div class="changelog-rule-bar">
+          <span class="changelog-index">
+            VERSION TRACKER // {totalChangelogEntries} DATED REVISIONS · UPDATED {latestOverallDate}
+          </span>
+          <nav class="changelog-shortcuts" aria-label="Changelog shortcuts">
+            <a href={url('/updates/')}>Build Journal →</a>
+            <span aria-hidden="true">·</span>
+            <a href={url('/posts/project-overview/')}>System Overview →</a>
+            <span aria-hidden="true">·</span>
+            <a href={url('/archive/?kind=reference')}>Reference Library →</a>
+          </nav>
+        </div>
+
+        <h1>System changelog</h1>
+        <p class="changelog-lead">
+          Dated revision history across Ainekio V1, V2 &ldquo;Kanzagroth&rdquo;, V3 &ldquo;Killdozer&rdquo;, Body Control, and Ainekio OS—reconstructed from hardware CAD, firmware, and repository commits.
+        </p>
+      </header>
+
+      <nav class="track-selector" aria-label="Jump to system changelog track">
+        {changelogTracks.map(track => (
+          <a
+            href={`#${track.id}`}
+            class="track-card"
+            data-track-jump={track.id}
+          >
+            <span class="track-card-top">
+              <span class="track-card-stamp">
+                {track.lineage && (
+                  <span
+                    class:list={['lineage-key', `is-${track.lineage}`]}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{track.shortLabel}</span>
+              </span>
+              <span class="track-card-count">{track.entries.length}</span>
+            </span>
+            <span class="track-card-meta">
+              Latest {track.entries[0]?.date}
+            </span>
+          </a>
+        ))}
+      </nav>
+
+      <form
+        class="changelog-filters"
+        data-changelog-filters
+        aria-label="Filter changelog revisions"
+      >
+        <input
+          type="search"
+          name="q"
+          class="filter-search"
+          placeholder={`Search ${totalChangelogEntries} revisions (PCB, OBD-II, KLC2, MicroDuck, LoRA…)`}
+          aria-label="Search revisions by keyword, date, or tag"
+          autocomplete="off"
+        />
+
+        <select name="track" aria-label="Filter by robot or system">
+          <option value="">All systems ({totalChangelogEntries})</option>
+          {changelogTracks.map(track => (
+            <option value={track.id}>
+              {track.shortLabel} ({track.entries.length})
+            </option>
+          ))}
+        </select>
+
+        <select name="category" aria-label="Filter by subsystem category">
+          <option value="">All categories</option>
+          {allCategories.map(cat => (
+            <option value={cat}>{cat}</option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          class="filter-reset"
+          data-filter-reset
+          hidden
+        >
+          Reset
+        </button>
+      </form>
+
+      <p class="filter-status" data-filter-status hidden aria-live="polite"></p>
+
+      <div class="tracks-stack">
+        {changelogTracks.map(track => (
+          <section
+            id={track.id}
+            class="track-section"
+            data-track-section={track.id}
+            aria-labelledby={`track-title-${track.id}`}
+          >
+            <div class="track-header">
+              <div class="track-rule-bar">
+                <span class="track-index">
+                  {track.lineage && (
+                    <span
+                      class:list={['lineage-key', `is-${track.lineage}`]}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{track.code}</span>
+                </span>
+                <div class="track-links">
+                  <a href={url(track.guideHref)}>{track.guideLabel} →</a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={track.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="is-muted"
+                  >
+                    {track.repoLabel} ↗
+                  </a>
+                </div>
+              </div>
+
+              <div class="track-heading-row">
+                <div>
+                  <h2 id={`track-title-${track.id}`}>{track.title}</h2>
+                  <p class="track-desc">{track.description}</p>
+                </div>
+                <span class="track-status-tag">{track.statusStamp}</span>
+              </div>
+            </div>
+
+            <ol class="revision-list">
+              {track.entries.map(entry => (
+                <li
+                  class="revision-row"
+                  data-revision-row
+                  data-track={track.id}
+                  data-category={entry.category}
+                >
+                  <div class="revision-meta">
+                    <time class="revision-date" datetime={entry.date}>
+                      {entry.date}
+                    </time>
+                    <span class="revision-cat">{entry.category}</span>
+                    <code class="revision-tag">{entry.tag}</code>
+                  </div>
+
+                  <div class="revision-body">
+                    <h3 class="revision-title">{entry.title}</h3>
+                    <p class="revision-summary">{entry.summary}</p>
+                    {entry.postHref && (
+                      <a class="revision-link" href={url(entry.postHref)}>
+                        <span>{entry.postLabel || 'Read milestone'}</span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </article>
+  </div>
+</MainGridLayout>
+
+<script>
+  function initChangelogFilters() {
+    const root = document.querySelector<HTMLElement>('[data-changelog-root]')
+    if (!root || root.dataset.bound === 'true') return
+    root.dataset.bound = 'true'
+
+    const form = root.querySelector<HTMLFormElement>('[data-changelog-filters]')
+    const qInput = form?.querySelector<HTMLInputElement>('input[name="q"]')
+    const trackSelect = form?.querySelector<HTMLSelectElement>('select[name="track"]')
+    const catSelect = form?.querySelector<HTMLSelectElement>('select[name="category"]')
+    const resetBtn = form?.querySelector<HTMLButtonElement>('[data-filter-reset]')
+    const statusEl = root.querySelector<HTMLElement>('[data-filter-status]')
+    const sections = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-track-section]'),
+    )
+    const rows = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-revision-row]'),
+    )
+    const jumpCards = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>('[data-track-jump]'),
+    )
+
+    if (!form || !qInput || !trackSelect || !catSelect || !resetBtn || !statusEl) {
+      return
+    }
+
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('q')) qInput.value = params.get('q') || ''
+    if (params.get('track')) trackSelect.value = params.get('track') || ''
+    if (params.get('category')) catSelect.value = params.get('category') || ''
+
+    function applyFilters() {
+      const q = qInput!.value.trim().toLowerCase()
+      const trackVal = trackSelect!.value
+      const catVal = catSelect!.value
+      let visibleCount = 0
+
+      for (const row of rows) {
+        const matchTrack = !trackVal || row.dataset.track === trackVal
+        const matchCat = !catVal || row.dataset.category === catVal
+        const matchQuery =
+          !q || (row.textContent || '').toLowerCase().includes(q)
+        const show = matchTrack && matchCat && matchQuery
+        row.hidden = !show
+        if (show) visibleCount += 1
+      }
+
+      for (const section of sections) {
+        const hasVisible = Boolean(
+          section.querySelector('[data-revision-row]:not([hidden])'),
+        )
+        section.hidden = !hasVisible
+      }
+
+      for (const card of jumpCards) {
+        const active = Boolean(trackVal && card.dataset.trackJump === trackVal)
+        card.classList.toggle('is-active', active)
+      }
+
+      const isFiltered = Boolean(q || trackVal || catVal)
+      resetBtn!.hidden = !isFiltered
+      if (isFiltered) {
+        statusEl!.hidden = false
+        statusEl!.textContent =
+          visibleCount === 0
+            ? 'No revisions match the active filters.'
+            : `Showing ${visibleCount} of ${rows.length} dated revisions.`
+      } else {
+        statusEl!.hidden = true
+        statusEl!.textContent = ''
+      }
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault()
+      applyFilters()
+    })
+    qInput.addEventListener('input', applyFilters)
+    trackSelect.addEventListener('change', applyFilters)
+    catSelect.addEventListener('change', applyFilters)
+
+    resetBtn.addEventListener('click', () => {
+      qInput.value = ''
+      trackSelect.value = ''
+      catSelect.value = ''
+      applyFilters()
+    })
+
+    for (const card of jumpCards) {
+      card.addEventListener('click', () => {
+        if (trackSelect.value && trackSelect.value !== card.dataset.trackJump) {
+          trackSelect.value = ''
+          applyFilters()
+        }
+      })
+    }
+
+    applyFilters()
+  }
+
+  initChangelogFilters()
+  document.addEventListener('astro:page-load', initChangelogFilters)
+  document.addEventListener('merkin:page-load', initChangelogFilters)
+</script>
+
+<style>
+  .changelog-shell {
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem 0 2.5rem;
+    color: var(--text-color);
+  }
+
+  .changelog-doc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .changelog-rule-bar,
+  .track-rule-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .changelog-rule-bar {
+    margin-bottom: 1.5rem;
+  }
+
+  .changelog-index,
+  .track-index {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
+  }
+
+  .changelog-shortcuts,
+  .track-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .changelog-shortcuts span,
+  .track-links span {
+    color: rgb(255 255 255 / 0.22);
+  }
+
+  .changelog-shortcuts a,
+  .track-links a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+
+  .track-links a.is-muted {
+    color: var(--text-color-muted);
+  }
+
+  .changelog-shortcuts a:hover,
+  .track-links a:hover {
+    color: var(--text-color);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 3.8vw, 2.85rem);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    margin: 0 0 0.75rem;
+    color: var(--text-color);
+  }
+
+  .changelog-lead {
+    max-width: 68ch;
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: var(--text-color-muted);
+  }
+
+  .lineage-key {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    flex-shrink: 0;
+    background: var(--primary);
+  }
+  .lineage-key.is-v1 {
+    background: var(--lineage-v1, #38bdf8);
+  }
+  .lineage-key.is-v2 {
+    background: var(--lineage-v2, #ef4444);
+  }
+  .lineage-key.is-v3 {
+    background: var(--lineage-v3, #f59e0b);
+  }
+
+  /* Track Quick-Jump Strip */
+  .track-selector {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .track-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--hairline);
+    background: var(--surface-elevated);
+    box-shadow: var(--rim-top);
+    text-decoration: none;
+    color: var(--text-color);
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .track-card:hover {
+    border-color: var(--hairline-accent);
+    text-decoration: none;
+  }
+
+  .track-card.is-active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface-elevated));
+  }
+
+  .track-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .track-card-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-color);
+  }
+
+  .track-card-count {
+    font-family: var(--font-mono-tech);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-color-muted);
+  }
+
+  .track-card-meta {
+    font-family: var(--font-mono-tech);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--text-color-muted);
+  }
+
+  /* Filter Bar */
+  .changelog-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .changelog-filters input,
+  .changelog-filters select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-elevated);
+    color: var(--text-color);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .changelog-filters input::placeholder {
+    color: var(--text-color-muted);
+  }
+
+  .changelog-filters input:focus-visible,
+  .changelog-filters select:focus-visible,
+  .filter-reset:focus-visible,
+  .track-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .filter-reset {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-elevated);
+    color: var(--primary);
+    font-family: var(--font-mono-tech);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .filter-reset:hover {
+    border-color: var(--primary);
+  }
+
+  .filter-status {
+    margin: -0.75rem 0 0;
+    font-family: var(--font-mono-tech);
+    font-size: 0.76rem;
+    color: var(--text-color-muted);
+  }
+
+  /* Tracks & Revision Rows */
+  .tracks-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .track-section {
+    scroll-margin-top: 5.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .track-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .track-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .track-heading-row h2 {
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin: 0 0 0.375rem;
+    color: var(--text-color);
+  }
+
+  .track-desc {
+    max-width: 68ch;
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.58;
+    color: var(--text-color-muted);
+  }
+
+  .track-status-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-elevated);
+    font-family: var(--font-mono-tech);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-color-muted);
+    white-space: nowrap;
+  }
+
+  .revision-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .revision-row {
+    display: grid;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    gap: 0.75rem 1.5rem;
+    padding: 1.125rem 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .revision-row[hidden],
+  .track-section[hidden] {
+    display: none !important;
+  }
+
+  .revision-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  .revision-date {
+    font-family: var(--font-mono-tech);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .revision-cat {
+    display: inline-block;
+    padding: 0.125rem 0.425rem;
+    border-radius: 3px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-elevated);
+    font-family: var(--font-mono-tech);
+    font-size: 0.67rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
+  }
+
+  .revision-tag {
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    color: var(--text-color-muted);
+    background: transparent;
+    padding: 0;
+    word-break: break-word;
+  }
+
+  .revision-body {
+    min-width: 0;
+    max-width: 68ch;
+  }
+
+  .revision-title {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.35rem;
+    color: var(--text-color);
+  }
+
+  .revision-summary {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text-color-muted);
+  }
+
+  .revision-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--primary);
+    text-decoration: none;
+  }
+
+  .revision-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+
+  @media (max-width: 1024px) {
+    .track-selector {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .changelog-filters {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .filter-search {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .track-selector {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .changelog-filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .revision-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    .revision-meta {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .track-status-tag {
+      white-space: normal;
+    }
+  }
+</style>

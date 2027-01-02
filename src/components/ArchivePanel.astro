@@ -46,23 +46,41 @@ const referencePriority: Record<string, number> = {
 
 const starterIds = new Set(['project-overview', 'what-ainekio-can-do'])
 
-const posts = [...allPosts].sort((a, b) => {
-  const readA = getReading(a)
-  const readB = getReading(b)
-  const kindRank = { reference: 0, theory: 1, journal: 2, original: 3 }
-  if (kindRank[readA.kind] !== kindRank[readB.kind]) {
-    return kindRank[readA.kind] - kindRank[readB.kind]
-  }
-  if (readA.kind === 'reference') {
-    const prioA = referencePriority[a.id] ?? 50
-    const prioB = referencePriority[b.id] ?? 50
-    if (prioA !== prioB) return prioA - prioB
-  }
-  return (
-    b.data.published.getTime() - a.data.published.getTime() ||
-    a.id.localeCompare(b.id)
-  )
-})
+const kindRank = { reference: 0, theory: 1, journal: 2, original: 3 } as const
+
+// Precompute curated reading-order rank so users can toggle between Latest (default) and Guides-first order
+const curatedOrder = [...allPosts]
+  .sort((a, b) => {
+    const readA = getReading(a)
+    const readB = getReading(b)
+    if (kindRank[readA.kind] !== kindRank[readB.kind]) {
+      return kindRank[readA.kind] - kindRank[readB.kind]
+    }
+    if (readA.kind === 'reference') {
+      const prioA = referencePriority[a.id] ?? 50
+      const prioB = referencePriority[b.id] ?? 50
+      if (prioA !== prioB) return prioA - prioB
+    }
+    return (
+      b.data.published.getTime() - a.data.published.getTime() ||
+      a.id.localeCompare(b.id)
+    )
+  })
+  .map(p => p.id)
+
+const curatedRankMap = new Map(curatedOrder.map((id, idx) => [id, idx]))
+
+// Default archive order: newest & recently updated articles first so new posts and revised articles surface immediately
+const effectiveTime = (p: (typeof allPosts)[number]) =>
+  p.data.updated && p.data.updated.getTime() > p.data.published.getTime()
+    ? p.data.updated.getTime()
+    : p.data.published.getTime()
+
+const posts = [...allPosts].sort(
+  (a, b) =>
+    effectiveTime(b) - effectiveTime(a) ||
+    (curatedRankMap.get(a.id) ?? 999) - (curatedRankMap.get(b.id) ?? 999),
+)
 
 const topicOptions = Object.entries(topics).map(([id, topic]) => ({
   id,
@@ -89,9 +107,18 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     <header class="library-header">
       <div class="library-rule-bar">
         <span class="library-index">LIBRARY // {posts.length} TECHNICAL DOCUMENTS</span>
+        <nav class="library-shortcuts" aria-label="Library shortcuts">
+          <a href={url('/posts/project-overview/')}>Start Here →</a>
+          <span aria-hidden="true">·</span>
+          <a href={url('/archive/?kind=reference')}>Reference Guides →</a>
+          <span aria-hidden="true">·</span>
+          <a href={url('/updates/')}>Build Journal →</a>
+          <span aria-hidden="true">·</span>
+          <a href={url('/changelog/')}>System Changelog →</a>
+        </nav>
       </div>
       <h1 data-library-title data-default-heading={heading}>{heading}</h1>
-      <p class="library-lead">Reference guides, Mind &amp; Theory essays, dated build logs, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
+      <p class="library-lead">Latest build journal posts, evergreen V1/V2/V3 reference guides, and Mind &amp; Theory essays—searchable by subsystem, robot generation, and document type.</p>
     </header>
 
     <form class="library-filters" method="get" data-library-filters aria-label="Filter articles">
@@ -99,7 +126,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
         class="library-query"
         name="q"
         type="search"
-        placeholder="Search 69 documents (linkage, battery, visor, LoRA…)"
+        placeholder={`Search ${posts.length} documents (OBD-II, PCB, Kiolec, linkage…)`}
         aria-label="Search title or summary"
         autocomplete="off"
       />
@@ -126,6 +153,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           </option>
         ))}
       </select>
+      <select name="sort" aria-label="Sort articles">
+        <option value="updated">Newest &amp; updated</option>
+        <option value="latest">Published date</option>
+        <option value="curated">Guides &amp; reading order</option>
+      </select>
       <button type="reset" class="library-reset" data-library-reset hidden>
         Reset
       </button>
@@ -142,15 +174,21 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
         {posts.length} articles shown
       </p>
       <p class="library-topic-note" data-library-topic-note>
-        Start-here primers &amp; V1/V2/V3 reference guides first, followed by Mind &amp; Theory essays and dated build logs.
+        Sorted by newest &amp; recently updated first — switch to “Guides &amp; reading order” for start-here primers and system references.
       </p>
     </div>
 
-    <div class="library-list">
+    <div class="library-list" data-library-list>
       {posts.map((post, index) => {
         const reading = getReading(post)
         const postHref = getPostUrlBySlug(post.id)
         const isStarter = starterIds.has(post.id)
+        const publishedMs = post.data.published.getTime()
+        const updatedDate = post.data.updated && post.data.updated.getTime() > publishedMs
+          ? post.data.updated
+          : null
+        const effectiveUpdatedMs = updatedDate ? updatedDate.getTime() : publishedMs
+        const curatedRank = curatedRankMap.get(post.id) ?? 999
         return (
           <article
             class:list={[{ 'is-starter': isStarter }]}
@@ -158,6 +196,9 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
             data-topic={reading.topic}
             data-generation={reading.generation}
             data-kind={reading.kind}
+            data-published-ms={String(publishedMs)}
+            data-updated-ms={String(effectiveUpdatedMs)}
+            data-curated-rank={String(curatedRank)}
             data-search={`${post.data.title} ${post.data.description}`.toLowerCase()}
           >
             <div class="library-image">
@@ -178,8 +219,8 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
                   {generations[reading.generation]}
                 </span>
                 <span class="badge-kind">{kinds[reading.kind]}</span>
-                <time datetime={post.data.published.toISOString()}>
-                  {dateFormat.format(post.data.published)}
+                <time datetime={(updatedDate ?? post.data.published).toISOString()}>
+                  {updatedDate ? `Updated ${dateFormat.format(updatedDate)}` : dateFormat.format(post.data.published)}
                 </time>
               </div>
               <h2>
@@ -207,7 +248,8 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     root.dataset.initialized = 'true'
 
     const form = root.querySelector<HTMLFormElement>('[data-library-filters]')!
-    const names = ['topic', 'generation', 'kind', 'q'] as const
+    const listEl = root.querySelector<HTMLElement>('[data-library-list]')!
+    const names = ['topic', 'generation', 'kind', 'sort', 'q'] as const
     const controls = Object.fromEntries(
       names.map(name => [name, form.elements.namedItem(name)]),
     ) as Record<
@@ -225,15 +267,40 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     const kindTitles: Record<string, string> = {
       reference: 'System reference guides',
       theory: 'Mind & theory essays',
-      journal: 'Dated build journal entries',
+      journal: 'Build journal entries',
       original: 'July 2026 early planning notes',
+    }
+    let currentSort = 'updated'
+
+    function sortEntries(mode: string) {
+      if (mode === currentSort) return
+      currentSort = mode
+      const ordered = [...entries].sort((a, b) => {
+        if (mode === 'curated') {
+          return Number(a.dataset.curatedRank) - Number(b.dataset.curatedRank)
+        }
+        if (mode === 'updated') {
+          const diff = Number(b.dataset.updatedMs) - Number(a.dataset.updatedMs)
+          if (diff !== 0) return diff
+        } else {
+          const diff = Number(b.dataset.publishedMs) - Number(a.dataset.publishedMs)
+          if (diff !== 0) return diff
+        }
+        return Number(a.dataset.curatedRank) - Number(b.dataset.curatedRank)
+      })
+      listEl.append(...ordered)
     }
 
     function applyFilters(historyMode: 'push' | 'replace' | false) {
-      const { topic, generation, kind, q } = Object.fromEntries(
+      const { topic, generation, kind, sort, q } = Object.fromEntries(
         names.map(name => [name, controls[name].value]),
       )
-      const isFiltered = Boolean(topic || generation || kind || q.trim())
+      const effectiveSort = sort || 'updated'
+      sortEntries(effectiveSort)
+
+      const isFiltered = Boolean(
+        topic || generation || kind || q.trim() || effectiveSort !== 'updated',
+      )
       if (resetBtn) resetBtn.hidden = !isFiltered
 
       const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -257,19 +324,24 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
         ? selectedTopicOpt?.dataset.label || selectedTopicOpt?.text || 'Article library'
         : kindTitles[kind] || title.dataset.defaultHeading || 'Article library'
       note.textContent =
-        kind === 'reference'
-          ? 'Start-here overview & active V1, V2, and V3 system reference guides.'
+        kind === 'reference' && effectiveSort === 'curated'
+          ? 'Start-here overview & active V1, V2, and V3 system reference guides in recommended reading order.'
           : kind === 'theory'
-            ? 'Essays and theoretical reflections on Ainekio OS, companion cognition, local weights, and consciousness refinement.'
-            : generation === 'v1' || generation === 'v2' || generation === 'v3'
-              ? 'Includes cross-version comparison and architecture guides.'
-              : 'Start-here primers & V1/V2/V3 reference guides first, followed by Mind & Theory essays and dated build logs.'
+            ? 'Essays and architectural reflections on Ainekio OS, companion cognition, and local weight evolution.'
+            : effectiveSort === 'curated'
+              ? 'Start-here primers & V1/V2/V3 reference guides first, followed by Mind & Theory essays and build journal posts.'
+              : effectiveSort === 'latest'
+                ? 'Sorted strictly by original publication date.'
+                : 'Sorted by newest & recently updated first — switch to “Guides & reading order” for start-here primers and system references.'
       if (historyMode) {
         const address = new URL(location.href)
         for (const name of names) {
           const value = controls[name].value.trim()
-          if (value) address.searchParams.set(name, value)
-          else address.searchParams.delete(name)
+          if (value && !(name === 'sort' && value === 'updated')) {
+            address.searchParams.set(name, value)
+          } else {
+            address.searchParams.delete(name)
+          }
         }
         history[historyMode === 'push' ? 'pushState' : 'replaceState'](
           null,
@@ -281,7 +353,15 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 
     function readAddress() {
       const params = new URLSearchParams(location.search)
-      for (const name of names) controls[name].value = params.get(name) || ''
+      for (const name of names) {
+        if (name === 'sort') {
+          const explicitSort = params.get('sort')
+          controls.sort.value =
+            explicitSort || (params.get('kind') === 'reference' ? 'curated' : 'updated')
+        } else {
+          controls[name].value = params.get(name) || ''
+        }
+      }
       applyFilters(false)
     }
 
@@ -295,7 +375,9 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     controls.q.addEventListener('input', () => applyFilters('replace'))
     form.addEventListener('reset', event => {
       event.preventDefault()
-      for (const name of names) controls[name].value = ''
+      for (const name of names) {
+        controls[name].value = name === 'sort' ? 'updated' : ''
+      }
       applyFilters('push')
     })
     window.addEventListener('popstate', readAddress)
@@ -322,10 +404,24 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   }
   .library-rule-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
     padding-bottom: 0.5rem;
     margin-bottom: 0.75rem;
     border-bottom: 1px solid var(--hairline);
+  }
+  .library-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+  .library-shortcuts span {
+    color: rgb(255 255 255 / 0.22);
   }
   .library-index {
     font-family: var(--font-mono-tech);
@@ -365,7 +461,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   /* SINGLE COMPACT INLINE FILTER BAR (NO DUPLICATE QUICK-NAV PANEL OR OUTER CAGE) */
   .library-filters {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)) auto;
     align-items: center;
     gap: 0.5rem;
     margin: 0 0 0.75rem;
@@ -551,9 +647,9 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     font-size: var(--text-base);
   }
 
-  @media (max-width: 960px) {
+  @media (max-width: 1080px) {
     .library-filters {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .library-query {
       grid-column: 1 / -1;
@@ -561,6 +657,9 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
     .library-reset {
       grid-column: 1 / -1;
     }
+  }
+
+  @media (max-width: 960px) {
     .library-list article {
       grid-template-columns: 9rem minmax(0, 1fr);
     }
@@ -586,12 +685,12 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
       line-height: 1.45;
     }
     .library-filters {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.4rem;
       margin-bottom: 0.5rem;
     }
     .library-filters select {
-      padding: 0 0.35rem;
+      padding: 0 0.5rem;
       font-size: var(--text-xs-mono);
     }
     .library-topic-note {

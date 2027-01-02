@@ -56,7 +56,9 @@ const updatesJsonLd = {
         <div class="journal-rule-bar">
           <span class="journal-index">BUILD JOURNAL // {feed.entries.length} DATED MILESTONES</span>
           <nav class="journal-shortcuts" aria-label="Journal shortcuts">
-            <a href={url('/mind/')}>Mind &amp; Theory →</a>
+            <a href={url('/changelog/')}>System Changelog →</a>
+            <span aria-hidden="true">·</span>
+            <a href={url('/archive/?kind=theory')}>Mind &amp; Theory →</a>
             <span aria-hidden="true">·</span>
             <a href={url('/posts/project-overview/')}>System Overview →</a>
             <span aria-hidden="true">·</span>
@@ -78,7 +80,7 @@ const updatesJsonLd = {
           <a class="quick-tab" href={url('/archive/?kind=journal')}>
             Build logs <span class="tab-count">{feed.entries.length - theoryCount}</span>
           </a>
-          <a class="quick-tab" href={url('/mind/')}>
+          <a class="quick-tab" href={url('/archive/?kind=theory')}>
             Mind &amp; Theory <span class="tab-count">{theoryCount}</span>
           </a>
           {subsystemTopics.map(topic => (

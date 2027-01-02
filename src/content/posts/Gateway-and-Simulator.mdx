@@ -2,7 +2,7 @@
 title: "Body Control Gateway, 3D Web Simulator & MuJoCo Twins"
 published: 2026-08-27T08:45:00-07:00
 updated: 2026-12-25
-description: "How Ainekio's Body Control host gateway, 24/7 body.ainek.io Cloud Uplink, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual V1, V2, and V3 robots."
+description: "How Ainekio's Body Control host gateway, 24/7 body.ainek.io Cloud Uplink, OBD-II diagnostics, guided Calibration Workbench, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual V1, V2, and V3 robots."
 image: "/posts/gateway-sim/megameal-sim-bridge-architecture.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -30,7 +30,7 @@ Four connected pieces in [`Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-b
 3. **Body Control Workbench & Cockpit HUD:** Provides manual driving, live camera overlays, automated servo calibration, IMU leveling, Freestyle authoring, virtual simulation management, and wireless firmware updates ([Cockpit HUD guide](/posts/ainekio-cockpit/)).
 4. **Live Browser 3D Simulator & GPU Twins:** Runs hot-switchable V1, V2 "Kanzagroth", and V3 "Killdozer" robots on real browser physics with compiled `ESP32-P4` firmware and multiplayer rooms, alongside `4,096` parallel GPU environments for locomotion training.
 
-The gateway runs on a desktop PC or a compact Linux SBC (such as a Radxa Dragon Q6A) via `Master/start.sh` and `Master/stop.sh`, supporting local LAN, automatic robot Wi-Fi hotspot fallback, or a 24/7 headless **Cloud Uplink** through **Body Control Online** (`body.ainek.io`, backed by a Cloudflare Worker + Durable Object). When both a physical robot and a simulator are online, robot selection defaults to the connected physical body first.
+The gateway runs on a desktop PC or an onboard Linux single-board computer (such as a Radxa Dragon Q6A or Orange Pi Zero 3W) via `Master/start.sh` and `Master/stop.sh`, supporting local LAN with `.local` mDNS discovery, automatic robot Wi-Fi hotspot fallback, or a 24/7 headless **Cloud Uplink** through **Body Control Online** (`body.ainek.io`). Dated protocol and runtime milestones live on the **[Body Control & Simulator Changelog](/changelog/#body-control)**.
 
 ## Body Control workbench overview
 
@@ -40,9 +40,9 @@ For screenshots and a walkthrough of the live camera HUD, see the **[Ainekio Coc
 | --- | --- |
 | **Cockpit HUD & 5-Skin Faces** | Full-viewport live camera overlay with obstacle braking, Tap-to-Talk, translucent Ainekio OS message stream, joystick driving, and bit-exact `83 KB` WASM 5-skin procedural face theme controls ([vision & face guide](/posts/vision-loop/)). |
 | **Locomotion & Postures** | Direct controls and speed/stride sliders for Stand, Walk, Run, Crawl, Crab, and 24 named gestures. |
-| **Servo Feedback & Auto-Calibration** | Live commanded-vs-measured joint tracking across all 12 servos, automated floor and legs-free calibration with a `25°` tilt abort guard, and [per-joint thermal jam protection](/posts/jam-protection-and-thermal-safety/). |
-| **IMU & Leveling** | Live roll/pitch telemetry, one-click level-reference capture, stationary gyro bias calibration, and leveling gain tuning. |
-| **Freestyle & Neural Motion** | Editable choreography library, `< 2 ms` RAM-sensor `PoseManifold` intent compiler, `freestyle-dsl-v1` (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M` at `:8794/generate`), and single-frame C1 Hermite `pose_program` dispatch to on-chip `50 Hz` `NeuralPose v10` ([neural motion guide](/posts/three-system-neural-architecture/)). |
+| **OBD-II, Feedback & Calibration Workbench** | Car-style trouble codes across five warning lights, fault-onset 12-joint freeze-frames, one-click readiness/wiggle/stand self-tests, a guided 3-step Calibration Workbench, four-leg floor balancing, and [per-joint thermal jam protection](/posts/jam-protection-and-thermal-safety/) ([OBD-II diagnostics post](/posts/2027-01-01-obd2-robot-diagnostics/)). |
+| **IMU, Leveling & Nose Depth** | Live roll/pitch telemetry, one-click level-reference capture, stationary gyro bias calibration, and optional `8×8` nose time-of-flight range telemetry. |
+| **Freestyle & Neural Motion** | Editable choreography library, `< 2 ms` `PoseManifold` intent compiler, 13-primitive `freestyle-dsl-v1` (`15,000`-example curriculum, `~190 ms` latency), and single-frame C1 Hermite `pose_program` dispatch to on-chip `50 Hz` `NeuralPose v11` ([neural motion guide](/posts/three-system-neural-architecture/)). |
 | **Simulation & Maintenance** | Local browser-simulator hosting (preserving explicit LAN and Tailscale bind IPs), standalone `@freestyle` / `@body` routing (`sim_router_v1`), per-robot AI fencing, Quick Pair links, `body.ainek.io` Cloud Uplink, opt-in simulator standby, episode diagnostics, microSD clips, and Wi-Fi OTA firmware updates. |
 
 ## Command translation & idempotent receipts

@@ -123,16 +123,16 @@ const generationDecks: GenerationDeck[] = [
         shortLabel: 'Video · Gait transfer study',
       },
       {
-        galleryId: 'simulator-ruined-city-rescue',
-        shortLabel: '3D Simulator · Proving ground',
+        galleryId: 'v3-opt-a1-rear-three-quarter',
+        shortLabel: 'Rear three-quarter CAD',
       },
       {
         galleryId: 'v3-armored-interior-cutaway',
         shortLabel: 'Internal SBC & battery cutaway',
       },
       {
-        galleryId: 'simulator-mars-jezero-perseverance',
-        shortLabel: '3D Simulator · Mars Jezero Crater',
+        galleryId: 'simulator-ruined-city-rescue',
+        shortLabel: '3D Simulator · V3 proving ground',
       },
     ],
   },
@@ -198,7 +198,10 @@ function resolveSlide(spec: SlideSpec): ResolvedSlide {
 
 const decks = generationDecks.map(deck => {
   const resolvedSlides = deck.slides
-    .filter((slide, i, slides) => slides.findIndex(s => s.galleryId === slide.galleryId) === i)
+    .filter(
+      (slide, i, slides) =>
+        slides.findIndex(s => s.galleryId === slide.galleryId) === i,
+    )
     .map(resolveSlide)
   const videoCount = resolvedSlides.filter(s => s.isVideo).length
   const photoCount = resolvedSlides.length - videoCount
@@ -309,10 +312,16 @@ const lightboxPayload = decks.map(deck => ({
             </h3>
             <p>{gen.description}</p>
             <div class="gen-footer-actions">
-              <a class="gen-link" href={gen.hrefUrl}>
-                <span>{gen.linkLabel}</span>
-                <span aria-hidden="true">→</span>
-              </a>
+              <div class="gen-primary-links">
+                <a class="gen-link" href={gen.hrefUrl}>
+                  <span>{gen.linkLabel}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <span class="gen-link-sep" aria-hidden="true">·</span>
+                <a class="gen-changelog-link" href={url(`/changelog/#${gen.id}`)}>
+                  Version log
+                </a>
+              </div>
               <button
                 type="button"
                 class="gen-media-count-btn"
@@ -1151,6 +1160,29 @@ const lightboxPayload = decks.map(deck => ({
     gap: 0.5rem 0.75rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--hairline);
+  }
+  .gen-primary-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .gen-link-sep {
+    color: rgb(255 255 255 / 0.22);
+    font-size: var(--text-sm);
+  }
+  .gen-changelog-link {
+    font-family: var(--font-mono-tech);
+    font-size: var(--text-xs-mono);
+    font-weight: 500;
+    color: var(--text-color-muted);
+    text-decoration: none;
+    transition: color 140ms ease;
+  }
+  .gen-changelog-link:hover {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
   }
   .gen-link {
     display: inline-flex;

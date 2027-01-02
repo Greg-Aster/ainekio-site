@@ -48,11 +48,15 @@ export const siteConfig: SiteConfig = {
 export const navBarConfig: NavBarConfig = {
   links: [
     { name: 'Simulator', url: 'https://simulator.ainek.io/', external: true },
-    { name: 'Mind', url: '/mind/' },
     {
       name: 'Articles',
       url: '/archive/',
       matchPaths: ['/archive/', '/posts/', '/updates/'],
+    },
+    {
+      name: 'Changelog',
+      url: '/changelog/',
+      matchPaths: ['/changelog/'],
     },
     { name: 'Gallery', url: '/gallery/' },
     { name: 'About', url: '/about/' },

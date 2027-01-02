@@ -1,7 +1,7 @@
 ---
 title: "Kiolec: A Fast, Tiny Robot Language for Ainekio's Inner Thoughts"
 published: 2026-12-28T09:00:00-08:00
-updated: 2026-12-30T14:35:00-08:00
+updated: 2027-01-01T09:30:00-08:00
 description: "How we built Kiolec—a reversible 6-bit phonetic cipher paired with an on-chip 16 kHz formant-prosody synthesizer on the ESP32-P4—where its five core ideas came from, where KLC1 fell short, and what KLC2 fixes."
 image: "/posts/2026-12-28-kiolec/kiolec-hero.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -23,6 +23,8 @@ reading:
 ---
 
 import KiolecPlayer from "@components/KiolecPlayer.astro";
+
+> **Updated Jan 1, 2027:** Expanded [Section 3](#3-inner-dialogue-in-kiolec-conversation-in-english-and-an-eight-lane-mixer) with Ainekio OS's eight-lane voice router and live mixer, automatic `Kokoro` VRAM skip when unused, concurrent speech while walking, and keeping raw model scratchpads silent so only genuine companion thoughts speak in Kiolec.
 
 Spoken English is great when Ainekio is talking *to* you, and terrible when you want to hear the robot thinking to itself.
 
@@ -59,12 +61,17 @@ Type any thought below—or tap a sample chip—to run the exact `KLC2` encoder,
 
 <KiolecPlayer />
 
-## 3. Inner dialogue in Kiolec, conversation in English
+## 3. Inner dialogue in Kiolec, conversation in English, and an eight-lane mixer
 
-Giving the robot its own compact vocal language sets up a clean default split in Ainekio OS ([voice loop guide](/posts/voice-loop/)):
+Giving the robot its own compact vocal language sets up a clear split across Ainekio OS ([voice loop guide](/posts/voice-loop/)):
 
-- **Inner dialogue defaults to Kiolec:** Internal reflections, curiosity checks, and passing thoughts use Kiolec's softened inner-murmur profile (`0.72×` base tempo, pitched lower and filtered warmer so it never sounds shrill). A separate **Speak Inner Dialogue Aloud** toggle in Voice Settings keeps inner thoughts muted by default on open room microphones until you want to listen in.
-- **Conversational speech stays in your configured language:** Whenever Ainekio actually talks to you, it speaks in your outward human voice and language—plain English via Kokoro or Piper.
+- **Only real companion thoughts speak in Kiolec:** Reasoning models often draft messy technical scratchpads before answering—checking angles or tool arguments in third-person notes. Those scratchpads stay completely silent (and capped at a quarter of inner memory), while genuine first-person reflections, curiosity checks, and passing thoughts use Kiolec's softened inner-murmur profile (`0.72×` base tempo, pitched lower and filtered warmer). When unmuted, Kiolec murmurs play right ahead of any outward English reply—even while walking.
+- **Eight independent voice lanes and a live mixer:** Rather than forcing one global voice switch across the whole mind, each of Ainekio OS's eight speaking roles—conversation, inner monologue, spoken curiosity, private curiosity, reflections, dreams, train of thought, and reading aloud—routes independently to neural English (`Kokoro`), on-chip `Kiolec`, lightweight CPU speech (`Piper`), or `Muted`. If no active lane uses `Kokoro`, Ainekio OS skips launching the `1.5 GB` voice server altogether, and dedicated sliders let you tuck quiet Kiolec murmurs underneath full-volume spoken replies.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-kiolec/ainekio-os-voice-mixer-live.webp" alt="Live screenshot of the Ainekio OS Voice Settings panel showing six master and per-engine volume sliders on the left alongside eight independent per-role voice selectors on the right." width="1600" height="687" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Voice Settings in Ainekio OS: six master and per-engine balance sliders on the left, paired with independent <code>Kokoro</code>, <code>Kiolec</code>, <code>Piper</code>, or <code>Muted</code> selectors across all eight speaking roles.</figcaption>
+</figure>
 
 The moment inner speech is unmuted, you never have to check a screen to know who the robot is talking to. A quick melodic murmur means Ainekio is working through an idea on its own; plain English means it is talking to you.
 

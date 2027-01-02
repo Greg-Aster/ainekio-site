@@ -52,13 +52,13 @@ Work is divided across three layers so real-time motor control and stall protect
 ### 1. Onboard Robot Body
 
 - **Real-time control & safety:** An onboard `ESP32-P4` microcontroller handles servo drive, IMU leveling, position feedback, and per-joint thermal jam protection—so a stalled leg cuts power locally without waiting on a host computer ([jam protection guide](/posts/jam-protection-and-thermal-safety/)).
-- **On-chip neural walking & posture:** Trained `50 Hz` `MicroDuck` walking and `NeuralPose v10` posture policies run directly on the `ESP32-P4` microcontroller ([neural motion guide](/posts/three-system-neural-architecture/)).
+- **On-chip neural walking, posture & inner voice:** Trained `50 Hz` `MicroDuck` walking and `NeuralPose v11` posture policies ([neural motion guide](/posts/three-system-neural-architecture/)) plus zero-heap [`Kiolec`](/posts/2026-12-28-kiolec/) inner-voice synthesis run directly on the `ESP32-P4` microcontroller.
 - **Face, camera & audio:** Each robot carries an onboard display for expressive faces, a front camera, an IMU, and local audio hardware ([vision guide](/posts/vision-loop/), [voice guide](/posts/voice-loop/)).
 
 ### 2. Body Control Gateway & 3D Simulator
 
 - **Host bridge, Cockpit HUD & Cloud Uplink:** Runs on a nearby PC or single-board computer (or onboard V3 Killdozer), streaming camera video with live readiness checks, running depth and object perception, serving the web cockpit for manual driving and calibration, and linking optionally through the 24/7 `body.ainek.io` relay ([Cockpit guide](/posts/ainekio-cockpit/)).
-- **Sub-2 ms posture intents & `freestyle-dsl-v1` choreography:** Compiles sit-aware gaze, social gestures, and 12-primitive `freestyle-dsl-v1` choreography (`Qwen3.5-0.8B` or pure-CPU `Granite-4.0-H-350M` `Q4_K_M`) into single-frame C1 Hermite `pose_program` splines for on-chip `NeuralPose v10`, paired with ordered speech coarticulation and browser-speech echo guards.
+- **Sub-2 ms posture intents, `freestyle-dsl-v1` & OBD-II diagnostics:** Compiles sit-aware gaze, social gestures, and `freestyle-dsl-v1` choreography into smooth `pose_program` splines for on-chip `NeuralPose v11`, while tracking car-style OBD-II fault codes, fault-onset freeze-frames, and guided 12-joint calibration ([OBD-II diagnostics post](/posts/2027-01-01-obd2-robot-diagnostics/)).
 - **Browser digital twin:** Connects identically to live simulated V1, V2, and V3 robots across connected World Transit levels in [simulator.ainek.io](https://simulator.ainek.io/) ([gateway & simulator guide](/posts/gateway-and-simulator/)).
 
 ### 3. Ainekio OS (The Mind)
@@ -103,9 +103,10 @@ For detailed dimensions, wiring pinouts, and CAD breakdowns, open the dedicated 
 
 ## Where to go next
 
-- **[Mind & Theory](/mind/)** — Essays on consciousness refinement, salience, local weights, and Ainekio OS philosophy.
+- **[Mind & Theory](/archive/?kind=theory)** — Essays on consciousness refinement, salience, local weights, and Ainekio OS philosophy.
 - **[What Ainekio Can Do](/posts/what-ainekio-can-do/)** — Practical tour of working capabilities in a room.
 - **[Ainekio OS Architecture](/posts/ainekio-os/)** — How memory, workflows, voice, and local models work.
 - **[Gateway & 3D Simulator](/posts/gateway-and-simulator/)** — Running Body Control and driving all three robots in the browser.
 - **[Reference Library](/archive/?kind=reference)** — All subsystem guides filtered by topic or robot generation.
+- **[System Changelog](/changelog/)** — Dated version history across V1, V2, V3, Body Control, and Ainekio OS.
 - **[Build Journal](/updates/)** — Dated workbench milestones and progress logs.

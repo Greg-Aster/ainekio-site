@@ -81,35 +81,51 @@ Before changing any site's navbar or header:
 
 ## 5. Content Design, Editorial Discipline & Anti-Slop Standards
 
-Editorial standards grounded in **Diátaxis**, **GOV.UK Content Design**, **PlainLanguage.gov**, **Nielsen Norman Group (NN/g)** concise web writing, and the **Google Developer Documentation Style Guide**.
+Editorial and consolidation standards grounded in **Diátaxis** (Daniele Procida), **GOV.UK Content Design** ("One Page Per User Need"), **Nielsen Norman Group (NN/g)** web usability research (concise, scannable, objective prose; inverted pyramid; information scent), the **Google Developer Documentation Style Guide**, **PlainLanguage.gov**, **William Zinsser's *On Writing Well***, **Edward Tufte's** data-ink principles, and **Wikipedia's `WP:Signs of AI writing`** taxonomy.
 
-### Page Roles & Single Source of Truth (Diátaxis)
-Every page owns **one clear job** and never duplicates another page's job:
-- **Hub / Overview pages** (Homepage, About, Gallery, Archive, Updates): Orient visitors in plain English and route them to the right destination. No dense specs, firmware filenames, or multi-clause recaps.
-- **Reference Guides**: The **single canonical owner** for one subject (e.g., V2 specs live on `/posts/ainekio-v2/`, V3 Killdozer specs on `/posts/ainekio-v3-preview/`, OS architecture on `/posts/ainekio-os/`). Everywhere else, link in 3–5 words instead of re-summarizing.
-- **Build Journal**: Dated historical snapshots of what happened in a milestone. Never bloat journal posts with "current status" recap banners, and never copy journal play-by-play into evergreen reference guides.
+### Page Roles, Single Source of Truth & Consolidation Rules (Diátaxis + GOV.UK)
+Every page owns **one clear user need** and **one cohesive subject**:
+- **Hub / Overview pages** (Homepage, About, Gallery, Archive, Updates, Changelog): Orient visitors in plain English and route them to the right destination. No dense specs, firmware filenames, or multi-clause recaps.
+- **Reference Guides (`kind: reference`)**: The **single present-tense canonical owner** for one subsystem or robot generation (e.g., V1 on `/posts/ainekio-v1/`, V2 on `/posts/ainekio-v2/`, V3 on `/posts/ainekio-v3-preview/`, OS architecture on `/posts/ainekio-os/`). Never maintain two overlapping reference guides for the same subsystem; merge duplicates and `301`-redirect the retired URL in `public/_redirects`. Everywhere else, link in 3–5 words instead of re-summarizing.
+- **Mind & Theory (`kind: theory`)**: Conceptual *why* essays on companion cognition, autonomy, and weight evolution. Keep transient implementation details in Reference Guides or `/changelog/`.
+- **Build Journal (`kind: journal`)**: Focused engineering milestones documenting **one concrete turning point**—what problem hit on the bench/floor, what evidence showed why, and what changed.
+- **Update-Over-Append Rule (Zero Incremental Slop Posts)**:
+  - **Never publish a new post just to announce an incremental update to an existing feature or article.** Revise the owning Reference Guide or milestone article in place, bump `updated:` in frontmatter, and add a 1-sentence `> **Updated <Month Day, Year>:** ...` note at the top.
+  - **Zero multi-subject grab-bag posts**: Never stitch 3–4 unrelated weekly commits into one `"X, Y, Z, and W"` post. Each article covers one subject; minor engineering commits belong on `/changelog/`.
+  - **Safe retirement via `301` redirects**: Whenever redundant, stale, or grab-bag posts are consolidated into a canonical article, move any unique photos/videos/data into the surviving owner, add a `301` redirect in `public/_redirects`, and register the retired path in `scripts/check-reading-flow.mjs` so inbound links never `404`.
 
-### Plain-Language Prose Rules
-- **One idea per sentence**: Target 12–22 words; keep paragraphs to 2–3 lines on desktop.
-- **Conclusion first (inverted pyramid)**: State the point up front; leave supporting numbers in one structured table on the owning page.
-- **Human speech test**: If you can't read a sentence aloud in one breath without tripping over nested parentheses, semicolons, or backtick filenames, rewrite or cut it.
+### Quantified Readability & Structure Targets (NN/g + Google Dev Docs + PlainLanguage.gov)
+- **Target length (cut filler by ≥ 50%)**: Build Journal posts target **350–850 words**; Reference Guides target **450–1,100 words**. Every paragraph must earn its space; end the article as soon as the last technical point lands (no recap `"Conclusion"` sections).
+- **Inverted pyramid & information scent**: The first 2–3 sentences state what the system is or what problem was solved in plain English. Every `H2`/`H3` subheading front-loads concrete nouns and verbs so a reader scanning headings alone gets the complete story.
+- **Sentence & paragraph limits**:
+  - Average sentence length: **14–18 words**; hard ceiling: **25 words** in narrative prose.
+  - Paragraph length: **1–3 sentences** (`≤ 4 lines` on desktop), strictly one idea per paragraph.
+  - Active voice & clear actors: Name who or what acts (*"Firmware cuts PWM pulses after two seconds"*, not *"PWM pulses are selectively disarmed by the supervisory subsystem"*).
+- **Tables vs. prose (code-token ceiling)**:
+  - Limit narrative prose sentences to **at most 1–2 backtick tokens**.
+  - Move pinouts, tolerances, latencies, command lists, status codes, and before/after comparisons out of prose and into **concise, parallel-phrased tables**.
+- **Visual data-ink discipline (Tufte)**: Support claims with real hardware photos, 3D CAD studio renders, floor videos, live UI screenshots, or quantitative X/Y plots—never text-stuffed SVG "bullet-point slide" infographics.
 
-### Anti-AI-Slop Prohibitions
-- **No parenthetical spec-dump chains**: Never stack dimensions, weights, servo models, linkage chains, and benchmark errors inside prose parentheses.
-- **No copy-pasted status banners**: Do not stamp `> Workbench status: ...` recap blocks across unrelated articles.
-- **No hype adjectives or filler**: Cut empty modifiers (*reconciled, clean-room, end-to-end, unified, seamlessly, dramatically, comprehensive, cutting-edge*).
-- **No internal trivia in public prose**: Keep vertex counts (`3,860`-vert), Blender scene names (`Scene 'v3'`), STL part numbers (`Part_022`), `sdkconfig` flags, and internal PR/workflow tallies out of summaries and hub cards.
-- **No link-farm footers**: Do not repeat the same 6–8 cross-links at the bottom of every post.
+### Hard Anti-AI-Slop Ban List (`WP:Signs of AI writing` + Zinsser)
+An article **automatically fails** editorial review if it contains any of the following:
+- **Significance puffery & brochure clichés**: Banned words/phrases include *pivotal, testament, delves/delving, underscores, tapestry, intricate, fostering, vibrant, crucial/crucially, seamlessly, dramatically, comprehensive, cutting-edge, end-to-end, unified, clean-room, reconciled, battle-tested, production-grade*.
+- **Empty tailing participle clauses**: Banned sentence endings such as *"...thereby ensuring...", "...highlighting the importance of...", "...making it easier than ever to..."*.
+- **Negative parallelism & throat-clearing**: Do not open sections with *"It is not merely X, it is Y"*, *"In the world of robotics..."*, *"It is important to note that..."*, or rhetorical self-Q&A.
+- **Formulaic recap conclusions**: Never end an article with a generic *"Moving Forward"*, *"Conclusion"*, or *"Why This Matters"* paragraph that re-states what the reader just read.
+- **Boldface & triad spam**: Do not bold random phrases mid-sentence, and avoid reflexive three-adjective chains.
+- **Internal codebase leakage**: Never dump internal file paths (`packages/core/src/...`), file-split line counts (`5,275-line JS split`), localhost ports (`:48416`), raw hex addresses (`0x44–0x47`), environment variable names, test/export tallies (`2,363 exports`), or git hashes into public prose (those belong exclusively on `/changelog/` or in a single hardware wiring table on the owning Reference Guide).
+- **Stale present-tense contradictions**: Historical journal logs must describe past prototypes in **past tense** (e.g., *"the November prototype ran a 9B operator"*) and never claim superseded hardware/models as current present-tense architecture.
 
-### The 7-Question Editorial Gate
-Every page, section, and sentence must pass all seven questions before staying:
-1. **What is the single job of this page?** *(Must fit in one short sentence.)*
-2. **Is this already covered somewhere else?** *(If yes, link to the owning page instead of repeating it.)*
-3. **What is the point of this sentence?** *(Does it inform, clarify, or help the visitor decide what to do next?)*
-4. **Does this detail belong *here*, somewhere else, or nowhere?** *(Move specs to the owning Reference table; delete trivia.)*
-5. **Can a human read this sentence aloud in one breath?**
-6. **Is this current truth or historical log?** *(Keep history in the Build Journal; keep Reference pages present-tense.)*
-7. **Would deleting this make the page clearer?** *(Default to cutting.)*
+### The 8-Point Editorial Quality Gate (Independent Reviewer Rubric)
+Every surviving or revised article must pass all eight checks from an independent editorial review:
+1. **Single Subject & User Need:** Does the entire article cover **one** clear subject that fits in a plain 10-word sentence, without duplicating another page?
+2. **Inverted Pyramid Opening:** Do the first 3 sentences tell an intelligent newcomer what this is and why it matters without jargon?
+3. **Sentence & Paragraph Discipline:** Are prose sentences `≤ 25 words` (avg `14–18`), paragraphs `1–3 sentences`, and active voice used throughout?
+4. **Zero Spec-Dump / Code Leakage in Prose:** Are prose sentences free of parenthetical spec chains, internal filenames, ports, hex dumps, and `≥ 3` backtick tokens?
+5. **Zero `WP:Signs of AI writing` Tells:** Zero banned puffery words, zero negative-parallelism formulas, zero tailing `"thereby..."` clauses, and zero recap conclusion paragraphs?
+6. **Temporal & Factual Honesty:** Are Reference Guides accurate to current V1 / V2 / V3 / Body Control / Ainekio OS reality, and do historical Build Journal posts use past tense for superseded prototypes?
+7. **High-Signal Visuals:** Does every embedded image/graph show real hardware, 3D CAD, live UI, video, or quantitative data (no text-box slide slop)?
+8. **Cut Test:** Could 20% more words be cut without losing a single useful fact for the reader? *(If yes, cut them.)*
 
 ---
 

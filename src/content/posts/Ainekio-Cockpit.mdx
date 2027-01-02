@@ -2,7 +2,7 @@
 title: "Ainekio Cockpit: Full-Screen Camera HUD, Tap-to-Talk & Live AI Stream"
 published: 2026-11-16T09:00:00-08:00
 updated: 2026-12-25
-description: "Operator guide to Ainekio Cockpit and Body Control: full-viewport camera HUD, one-tap Tap-to-Talk, live Ainekio OS stream, 9 instant runtime switches, per-robot AI fencing, joystick and Freestyle driving, and calibration tools."
+description: "Operator guide to Ainekio Cockpit and Body Control: full-viewport camera HUD, one-tap Tap-to-Talk, live Ainekio OS stream, OBD-II diagnostics and freeze-frames, guided 12-joint Calibration Workbench, 9 runtime switches, and Freestyle driving."
 image: "/posts/cockpit/cockpit-hud-architecture.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
@@ -55,7 +55,7 @@ Opening **Settings** inside Cockpit exposes nine live switches that apply immedi
 
 1. **Auto-leveling:** Enables or pauses IMU roll/pitch self-leveling with a quiet deadband.
 2. **Jam detection:** Toggles closed-loop 4th-wire stall monitoring across all 12 servos ([jam & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
-3. **Unsnag & carpet recovery:** Coordinates on-chip `NeuralPose v10` stance alignment and automatic reverse carpet-unsnag ([neural motion guide](/posts/three-system-neural-architecture/)).
+3. **Unsnag & carpet recovery:** Coordinates on-chip `NeuralPose v11` stance alignment and automatic reverse carpet-unsnag ([neural motion guide](/posts/three-system-neural-architecture/)).
 4. **Auto self-right & gyro reflex:** Feeds live IMU state into reflex boundaries and enables pickup release and self-righting.
 5. **Walking heading correction:** Corrects yaw drift during straight-line walking.
 6. **On-chip vs. Host neural gait:** Switches walking live between on-chip microcontroller inference (zero Wi-Fi jitter) and host-streamed policies.
@@ -85,11 +85,11 @@ Alongside manual driving, Body Control fuses camera object detections, monocular
 
 ---
 
-## 6. Calibration, episode diagnostics & virtual simulation
+## 6. OBD-II diagnostics, Calibration Workbench & virtual simulation
 
-Outside the full-screen Cockpit overlay, Body Control's engineering tabs provide three key operator tools:
+Outside the full-screen Cockpit overlay, Body Control's engineering tabs (tracked on the **[Body Control Changelog](/changelog/#body-control)**) provide four operator tools:
 
-- **5-Skin WASM Face Theme Console:** Live `83 KB` C-firmware WebAssembly previewer and wire theme picker across all five procedural skins (`Visor`, `Cyclops`, `Retro OLED`, `Mecha Slit`, `Aperture`), `0°–359°` HSV hue presets, and `Identity` vs. `Monochrome` phosphor modes saved to onboard NVS flash ([vision & face guide](/posts/vision-loop/)).
-- **Automated Servo Calibration:** Automates 12-channel servo zeroing and load-balanced leg alignment in either `floor` or `legs_free` mode, protected by a `25°` tilt abort guard.
-- **Episode Telemetry Inspector:** Joins action receipts, Freestyle metadata, IMU turns, and peak 4th-wire tracking error into one chronological audit view for floor and simulator runs.
-- **Virtual Simulation Manager:** Hosts `simulator.ainek.io` locally (preserving explicit LAN and Tailscale bind IPs), routes standalone `@freestyle` and `@body` simulator prompts via `sim_router_v1`, issues Quick Pair links, and supervises opt-in standby or headless virtual robots ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).
+- **OBD-II Diagnostics & Self-Tests:** Groups up to 64 trouble codes (`A`/`S`/`M`/`C` families) under five subsystem warning icons (*Drive & Sensor Bus*, *Traction & Leg Stall*, *Alignment & Calibration*, *Camera & Optics*, *System & Power Caution*), locks 12-joint freeze-frame snapshots the moment a leg stalls, runs one-click readiness, single-joint wiggle, and four-leg stand tests, and projects active faults into Ainekio OS's Robot Status System at zero tokens when healthy ([OBD-II diagnostics post](/posts/2027-01-01-obd2-robot-diagnostics/)).
+- **5-Skin WASM Face Theme Console:** Live WebAssembly face previewer and theme picker across all five procedural skins (`Visor`, `Cyclops`, `Retro OLED`, `Mecha Slit`, `Aperture`), full HSV hue presets, and `Identity` vs. `Monochrome` phosphor modes saved to onboard flash ([vision & face guide](/posts/vision-loop/)).
+- **12-Joint Calibration Workbench:** Pairs an oriented nose-to-rear chassis map with a guided three-step workflow—seating the horn, capturing an unloaded 3-point 4th-wire sensor curve, and saving movement-free home alignment—plus automated four-leg floor balancing with a `25°` tilt abort guard.
+- **Episode Telemetry & Virtual Simulation Manager:** Joins action receipts, Freestyle metadata, IMU turns, and peak 4th-wire tracking error into one chronological view, while hosting `simulator.ainek.io` locally and supervising virtual or physical robots ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).

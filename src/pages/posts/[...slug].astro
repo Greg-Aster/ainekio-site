@@ -194,7 +194,7 @@ const hasMobileToc = topContents.length >= 2
           <p class="article-period is-theory" data-article-period="theory">
             <span class="period-tag">MIND &amp; THEORY //</span>
             <span>Theoretical essay and design reflection on Ainekio OS and companion cognition.</span>
-            <a href={url('/mind/')}>Explore Mind &amp; Theory →</a>
+            <a href={url('/archive/?kind=theory')}>Explore Mind &amp; Theory →</a>
             {(Boolean(reading.supersededBy) || post.data.published < new Date('2026-12-15T00:00:00Z')) && (
               <>
                 <span class="meta-sep" aria-hidden="true">·</span>
@@ -205,7 +205,7 @@ const hasMobileToc = topContents.length >= 2
         ) : (reading.kind === 'journal' || reading.kind === 'original') && (
           <p class="article-period" data-article-period="historical">
             <span class="period-tag">HISTORICAL LOG //</span>
-            <span>Workbench snapshot recorded {dateFormat.format(post.data.published)}. Active reference:</span>
+            <span>Workbench snapshot recorded {dateFormat.format(post.data.published)}{post.data.updated && post.data.updated > post.data.published ? ` · Updated ${dateFormat.format(post.data.updated)}` : ''}. Active reference:</span>
             <a href={getPostUrlBySlug(canonicalRef.id)}>{canonicalRef.data.title} →</a>
             {canonicalRef.id !== 'project-overview' && (
               <>

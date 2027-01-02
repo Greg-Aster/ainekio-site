@@ -53,10 +53,10 @@ Compared to eight-servo V1, V2 adds lateral hip roll (3 DOF per leg), inverted-l
 | **Actuators** | 12× `MG90S` metal-gear micro servos modified with a 4th potentiometer feedback wire |
 | **PWM driver** | `PCA9685` 16-channel 12-bit I2C driver (`50 Hz`, staggered phases, selective per-channel cutoff) |
 | **Position feedback** | `CD74HC4067` 16-channel analog mux (`C4–C15` → `GPIO49` / `ADC2_CH0`, select `S0–S3` on `GPIO27–30`) with One-Euro filtering, calibrated-range walk gating, mid-gait pickup wrench detection, and [per-joint thermal jam fuse](/posts/jam-protection-and-thermal-safety/) |
-| **Main controller** | `Waveshare ESP32-P4-WIFI6` (`ESP32-C6`) or `ESP32-P4-WIFI6-DB` (`rev >= 3.1` + `ESP32-C5` streaming SDIO), dual-core `360 MHz` RISC-V (`32 MB` PSRAM/flash) running `50 Hz` `MicroDuck` (`128 KB` L2 cache) and `50 Hz` `NeuralPose v10` (`838.5 KiB` `int8` PSRAM, PIE SIMD) on Core 1 |
-| **IMU** | `LSM6DS3` 6-axis accelerometer/gyroscope (`208 Hz` attitude filter) |
+| **Main controller** | `Waveshare ESP32-P4-WIFI6` (`ESP32-C6`) or `ESP32-P4-WIFI6-DB` (`rev >= 3.1` + `ESP32-C5` streaming SDIO), dual-core `360 MHz` RISC-V (`32 MB` PSRAM/flash) running `50 Hz` `MicroDuck` and `50 Hz` `NeuralPose v11` on Core 1; optional **Rev D `Orange Pi Zero 3W` carrier** (`94 × 49 mm`, currently in [pre-fabrication SPICE simulation](/posts/2026-12-28-moving-forward/)) |
+| **IMU & optional nose depth** | `LSM6DS3` 6-axis accelerometer/gyroscope (`208 Hz` attitude filter) + optional `VL53L8CX` `8×8` nose time-of-flight range sensor |
 | **Face & camera** | `1.9"` `ST7789` IPS LCD (`320 × 170`, shared 5-skin procedural face engine across 59 expressions) + chin-mounted `OV5647` MIPI-CSI camera (with calibrated chin lever-arm offset) |
-| **Audio** | Onboard `ES8311` codec, `NS4150B` amp, mic, `20 × 30 mm` `2 W` speaker, on-chip wake-word + VAD |
+| **Audio** | Onboard `ES8311` codec, `NS4150B` amp, mic, `20 × 30 mm` `2 W` speaker, on-chip wake-word + VAD, and on-chip [`Kiolec`](/posts/2026-12-28-kiolec/) inner-voice synthesis |
 | **Power & Keeper Bridge** | `2S 21700 (5000 mAh)` (`7.4 V` nom / `8.4 V` max) Li-ion power spine, `Mini560` `5 V / 5 A` buck, `HiLetgo 2S` USB-C charger |
 
 ## Study A (`28/16/31/37 mm`) four-bar legs
@@ -121,4 +121,4 @@ All V2 structural parts—Crimson Scout carapace panels, raised visor bezel, chi
 
 V2 grew directly out of V1's limits—adding lateral hip roll, four-bar knee leverage, closed-loop feedback on all 12 joints, and an `ESP32-P4` capable of running neural walking on-chip. For the full side-by-side breakdown, see the **[V1 vs. V2 Comparison](/posts/v1-v2-comparison/)**.
 
-For dated bench photos and iteration notes, browse **[all V2 Build Journal entries](/archive/?generation=v2&kind=journal)**—especially **[From Berkowitz to Kanzagroth](/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/)** and **[Don't Skip Leg Day, Bro](/posts/2026-11-28-dont-skip-leg-day-bro/)**.
+For dated bench photos and iteration notes, browse the **[V2 System Changelog](/changelog/#v2)** and **[all V2 Build Journal entries](/archive/?generation=v2&kind=journal)**—especially **[OBD-II Diagnostics for Walking Robots](/posts/2027-01-01-obd2-robot-diagnostics/)**, **[From Berkowitz to Kanzagroth](/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/)**, and **[Don't Skip Leg Day, Bro](/posts/2026-11-28-dont-skip-leg-day-bro/)**.

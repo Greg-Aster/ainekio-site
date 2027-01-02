@@ -1,0 +1,102 @@
+---
+title: "OBD-II diagnostics for walking robots"
+published: 2027-01-01T14:00:00-08:00
+description: "Why I modeled Ainekio's consolidated fault system on automotive OBD-II—combining five cluster warning icons, four self-indexing trouble code families, fault-onset freeze-frames, and live health awareness through the Robot Status System."
+image: "/posts/2027-01-01-obd2-diagnostics/ainekio-auto-shop-mechanic.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Body Control, OBD-II, Diagnostics, Robot Status, V2, Ainekio OS]
+category: "Build Journal"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: control
+  generation: both
+  kind: journal
+  next: project-overview
+  related: ["jam-protection-and-thermal-safety", "ainekio-cockpit", "ainekio-os", "gateway-and-simulator"]
+---
+
+Our team of one person brings a combined automotive knowledge base of 23 years of experience. When recurring hardware faults kept slowing down bench and floor runs, borrowing from the auto industry was the natural move.
+
+Early fuel-injected and computer-controlled cars originally shipped with either no onboard diagnostics at all or crude blink-code systems that made intermittent issues miserable to track down. Once **OBD-II** arrived—standardizing dashboard warning icons, stored Diagnostic Trouble Codes (`DTCs`), freeze-frame snapshots, and live sensor streams—cars became far easier to diagnose and repair, and that foundation has only gotten better over time.
+
+<figure className="my-6">
+  <img src="/posts/2027-01-01-obd2-diagnostics/ainekio-auto-shop-mechanic.webp" alt="Comic-book illustration of Ainekio V2 Kanzagroth standing on an auto repair shop workbench while a confused mechanic scratches his head holding an OBD-II scan tool reading NO LINK with its 16-pin plug dangling in mid-air." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption>No 16-pin port under the dash—just the diagnostic architecture that made modern cars repairable, adapted for a twelve-servo quadruped.</figcaption>
+</figure>
+
+Until this week, [V2 Kanzagroth](/posts/ainekio-v2/) was stuck in that pre-OBD stage. Joint tracking, battery voltage, camera state, and Wi-Fi health lived in separate tabs. Worse, whenever a leg snagged on carpet, [per-joint thermal protection](/posts/jam-protection-and-thermal-safety/) relaxed the servo within about two seconds—wiping out the live tracking error before I could walk over to check the screen.
+
+Consolidating those scattered checks into one **On-Board Diagnostics (OBD-II)** layer inside Body Control gives every fault a single owner.
+
+## Warning indicators, stored trouble codes, and freeze-frames
+
+Whenever a subsystem goes out of range now, Body Control lights a persistent **`OBD-II`** fault indicator on the top status bar (and inside the [Cockpit HUD](/posts/ainekio-cockpit/)) and logs a trouble code in a dedicated **On-Board Diagnostics** section.
+
+<figure className="my-6">
+  <img src="/posts/2027-01-01-obd2-diagnostics/body-control-obd2-live.webp" alt="Live screenshot of Body Control showing the persistent top OBD-II warning indicator above the dedicated On-Board Diagnostics workspace, with the amber Traction & Stall icon lit, active trouble code A0107 on the left, its locked 12-joint Freeze-Frame Snapshot on the right, and three bi-directional self-tests below." width="1540" height="1135" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Body Control during a Front Left Carrier stall (<code>A0107</code>): the persistent top diagnostic indicator lights immediately while the dedicated OBD-II workspace holds the trouble code, locked 12-joint freeze-frame, and three bench self-tests.</figcaption>
+</figure>
+
+Rather than relying on live gauges that reset once a motor cools down, each trouble code captures an immutable **Mode `$02` freeze-frame snapshot** at the exact instant the fault trips—recording all twelve joint angles, 4th-wire voltages, active motion, roll/pitch, battery voltage, and link state before thermal cutoff disarms the leg:
+
+<figure className="my-6">
+  <img src="/posts/2027-01-01-obd2-diagnostics/leg-stall-freeze-frame-graph.webp" alt="Two-panel 50 Hz timeline graph of a front-left leg stall over 2.6 seconds: at 0.52 seconds the measured 4th-wire angle snags while commanded angle keeps sweeping; at 1.52 seconds after one full second of no progress, fault code A0107 and a 12-joint freeze-frame lock in; at 2.16 seconds the thermal fuse hits 100 percent and disarms the motor, dropping live error back to zero." width="1600" height="800" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>50 Hz stall timeline: code <code>A0107</code> and its 12-joint freeze-frame lock in at 1.52 s—more than half a second before thermal cutoff relaxes the motor and clears live error.</figcaption>
+</figure>
+
+Below the freeze-frame table sit three one-click self-tests (Mode `$06 / $08`): a **motors-off passive readiness check**, a **suspended single-joint wiggle test** that steps one servo `±45 µs` while checking the other eleven channels for swapped feedback wires, and a **powered four-leg stand symmetry test**.
+
+## Display icons and the four system error families
+
+Up to 64 active and historical trouble codes map onto **five cluster display icons** and **four self-indexing error families** (`A`, `S`, `M`, and `C`):
+
+<figure className="my-6">
+  <img src="/posts/2027-01-01-obd2-diagnostics/obd2-icons-and-error-families.webp" alt="Technical reference diagram showing Ainekio's five OBD-II display warning icons (Drive & Sensor Bus, Traction & Leg Stall, Alignment & Calibration, Camera & Optics, and System & Power Caution), the 5-character self-indexing trouble code anatomy (A-01-07), and the four system error families (A-Series Actuator, S-Series Sensors, M-Series Media, and C-Series Comms & Power)." width="1600" height="880" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>The five display warning icons (top), self-indexing 5-character code format (middle), and four subsystem error families (bottom).</figcaption>
+</figure>
+
+### Display warning icons
+
+Each icon stays dark during normal operation, lights **amber** on warnings or recoverable advisories, and turns **red** on critical faults that disarm outputs or risk hardware damage:
+
+- **Drive & Sensor Bus (`BUS` — gear icon):** `PCA9685` servo-driver I²C transfer failures, `50 Hz` output watchdog faults, or `CD74HC4067` / `ADC2` 4th-wire feedback bus read errors.
+- **Traction & Leg Stall (`TRAC` — leg-slip icon):** Individual servo no-progress jams (`> 1.0 s` outside the `7.2°` deadband), `I²t` thermal motor cutoffs, or body tip-over past safe roll/pitch limits.
+- **Alignment & Calibration (`CAL` — wrench icon):** Powered 4th-wire wiper readings falling outside their saved 3-point curve, or onboard flash Home/Invert settings outside mechanical bounds.
+- **Camera & Optics (`CAM` — camera icon):** Front `OV5647` MIPI-CSI camera offline or stream stalled while vision is enabled.
+- **System & Power Caution (`SYS` — caution triangle):** `2S` `21700` battery undervoltage (`< 6.60 V`), stale control link, weak Wi-Fi signal (`≤ −78 dBm`), `LSM6DS3` IMU fault, `I2S` audio buffer drops, or microSD errors.
+
+### System error families (`A`, `S`, `M`, `C`)
+
+Every code uses five characters: a single-letter **subsystem family**, a two-digit **fault class**, and a two-digit **target index** (`00–11` for joints `J0–J11`, or `01–03` for board-level devices—so `A0107` immediately identifies **Actuator · No-Progress Jam · Joint 7 Front-Left Carrier**):
+
+| Family | Scope | Code ranges & what they catch |
+| --- | --- | --- |
+| **`A` — Actuator & Drive** | Servos, thermal fuses & PWM bus | `A0100–A0111` per-joint mechanical jam (`> 1.0 s`); `A0200–A0211` per-joint `I²t` thermal motor cutoff; `A0301–A0303` `PCA9685` I²C bus or `50 Hz` watchdog faults |
+| **`S` — Sensors & Calibration** | 4th-wire feedback, mux & IMU | `S0100–S0211` missing or rail-clipped 4th-wire signal (`0 V` / `3.3 V`); `S0300–S0411` out-of-span wiper curve or NVS Home bounds; `S0501` `ADC2` mux fault; `S0601–S0602` IMU error or tip-over |
+| **`M` — Media, Vision & Storage** | Camera, audio & microSD | `M0101` front CSI camera offline; `M0201` `ES8311` microphone drops or speaker underruns; `M0301` microSD mount or filesystem error |
+| **`C` — Comms, Timing & Power** | Network link & `2S` battery | `C0101` control heartbeat timeout; `C0102` weak Wi-Fi RSSI (`≤ −78 dBm`); `C0301` `2S` battery pack below `6.60 V` cutoff |
+
+## Wiring diagnostics into the robot through Robot Status (`RSS`)
+
+Diagnostics aren’t just for the person holding a laptop—they also feed straight into [Ainekio OS](/posts/ainekio-os/) through the **Robot Status System (`RSS`)**.
+
+When all five warning icons are dark, diagnostic warnings emit **zero prompt tokens** so normal conversation stays lean. The moment an icon lights up, the active warning and trouble code appear in `Robot Status` so Ainekio knows *what* failed and can tell you directly if a front leg jammed or a camera ribbon came loose.
+
+At the same time, the robot can check its **Mode `$01` live data stream**—battery voltage, level stance, cool motor thermal budgets, steady Wi-Fi, and tight 4th-wire tracking across all twelve joints—and simply feel happy and cozy when its health and numbers are good.
+
+<figure className="my-6">
+  <img src="/posts/2027-01-01-obd2-diagnostics/body-control-obd2-live-stream.webp" alt="Live screenshot of the Body Control Mode $01 Live Data Stream card showing all vehicle PIDs nominal—MIL off, 7.96 V battery pack, level standing attitude, 0% thermal budget, and clean 4th-wire tracking across the front legs." width="1431" height="397" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Mode <code>$01</code> live data stream with zero active codes: real-time vitals and per-joint tracking available to both Body Control and Ainekio's Robot Status System.</figcaption>
+</figure>
+
+## Ongoing work and self-coding diagnostics next
+
+This system is still active development. Some thresholds and fault rules have rough edges that will tighten up as we log more hours across [V1](/posts/ainekio-v1/), [V2 Kanzagroth](/posts/ainekio-v2/), and [V3 Killdozer](/posts/ainekio-v3-preview/).
+
+The next planned step is connecting these structured trouble codes, freeze-frames, and self-test reports directly to Ainekio OS’s **self-coding agent**—giving the robot the data it needs to inspect recurring issues in code, patch software bugs on its own, or adapt how it moves when hardware conditions change.

@@ -2,6 +2,8 @@
 /sitemap.xml /sitemap-index.xml 301
 /archive/tag/* /archive/ 301
 /archive/category/* /archive/ 301
+/mind /archive/?topic=metahuman 301
+/mind/ /archive/?topic=metahuman 301
 /body-control /posts/ainekio-cockpit/ 301
 /body-control/ /posts/ainekio-cockpit/ 301
 /cockpit /posts/ainekio-cockpit/ 301

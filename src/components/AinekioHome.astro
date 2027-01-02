@@ -3,9 +3,9 @@ import { getCollection, getEntry } from 'astro:content'
 import { getReading, topics, validateReadingPaths } from '../lib/reading'
 import { galleryItems } from '../lib/video-catalog'
 import { url } from '../utils/url-utils'
+import KiolecPlayer from './KiolecPlayer.astro'
 import RobotGenerationsShowcase from './RobotGenerationsShowcase.astro'
 import RobotModelViewer from './RobotModelViewer.svelte'
-import KiolecPlayer from './KiolecPlayer.astro'
 import SystemArchitectureStage from './SystemArchitectureStage.svelte'
 
 const updates = await getEntry('updates', 'site-updates')
@@ -36,7 +36,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 const referenceCount = posts.filter(
   p => getReading(p).kind === 'reference',
 ).length
-const theoryCount = posts.filter(p => getReading(p).kind === 'theory').length
 
 const architectureNotes = [
   { label: 'Ainekio OS', href: '/posts/ainekio-os/' },
@@ -48,6 +47,7 @@ const architectureNotes = [
   { label: 'Kiolec (KLC2)', href: '/posts/2026-12-28-kiolec/' },
   { label: 'Hardware & Jam Safety', href: '/posts/body-design-and-hardware/' },
   { label: 'Gateway & Simulator', href: '/posts/gateway-and-simulator/' },
+  { label: 'System Changelog', href: '/changelog/' },
 ]
 ---
 
@@ -126,6 +126,8 @@ const architectureNotes = [
       <div class="section-links">
         <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href={url('/changelog/')}>Version history</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href={url('/posts/v1-v2-comparison/')}>Compare V1 vs. V2</a>
       </div>
     </div>
@@ -139,9 +141,11 @@ const architectureNotes = [
     <div class="section-rule-bar">
       <span class="section-index">02 <span aria-hidden="true">/</span> AINEKIO OS &amp; ARCHITECTURE</span>
       <div class="section-links">
-        <a class="section-link" href={url('/mind/')}>Mind &amp; Theory ({theoryCount} essays) →</a>
+        <a class="section-link" href={url('/archive/?topic=metahuman')}>Ainekio OS articles →</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href={url('/archive/?kind=reference')}>All {referenceCount} reference guides</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href={url('/changelog/#ainekio-os')}>OS changelog</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
@@ -179,6 +183,8 @@ const architectureNotes = [
       <span class="section-index">03 <span aria-hidden="true">/</span> BUILD JOURNAL</span>
       <div class="section-links">
         <a class="section-link" href={url('/updates/')}>All updates →</a>
+        <span class="section-link-sep" aria-hidden="true">·</span>
+        <a class="section-link is-muted" href={url('/changelog/')}>System changelog</a>
         <span class="section-link-sep" aria-hidden="true">·</span>
         <a class="section-link is-muted" href={url('/archive/')}>All articles ({posts.length})</a>
       </div>

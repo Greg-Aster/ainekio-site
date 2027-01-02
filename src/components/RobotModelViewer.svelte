@@ -91,6 +91,39 @@ interface MotionLibraryPayload {
   clips: MotionClip[]
 }
 
+interface SoleProbe {
+  node: THREEType.Object3D
+  x: number
+  y: number
+  z: number
+}
+
+interface RigPoseState {
+  initialized: boolean
+  activeKey: string
+  prevLocalT: number
+  yawCarry: number
+  carryX: number
+  carryZ: number
+  curTx: number
+  curTy: number
+  curTz: number
+  curQuat: THREEType.Quaternion
+  curJoints: Float32Array
+  blendElapsed: number
+  blendDuration: number
+  snapTx: number
+  snapTy: number
+  snapTz: number
+  snapQuat: THREEType.Quaternion
+  snapJoints: Float32Array
+  rawQuat: THREEType.Quaternion
+  blendedQuat: THREEType.Quaternion
+  rawJoints: Float32Array
+  blendedJoints: Float32Array
+  tmpEuler: THREEType.Euler
+}
+
 interface V1LegRig {
   hip: THREEType.Object3D
   knee: THREEType.Object3D
@@ -105,6 +138,7 @@ interface V1Rig {
   root: THREEType.Object3D
   restRootPos: THREEType.Vector3
   legs: Record<'FL' | 'FR' | 'RL' | 'RR', V1LegRig>
+  soleProbes: SoleProbe[]
 }
 
 interface V2LegRig {
@@ -124,6 +158,7 @@ interface V2Rig {
   root: THREEType.Object3D
   restRootPos: THREEType.Vector3
   legs: Record<'FL' | 'FR' | 'RL' | 'RR', V2LegRig>
+  soleProbes: SoleProbe[]
 }
 
 interface V3LegRig {
@@ -157,6 +192,7 @@ interface V3Rig {
   root: THREEType.Object3D
   restRootPos: THREEType.Vector3
   legs: V3LegRig[]
+  soleProbes: SoleProbe[]
 }
 
 type RobotRig = V1Rig | V2Rig | V3Rig
@@ -307,47 +343,37 @@ const CROSS_ROBOT_CLIP_FALLBACK: Record<string, readonly string[]> = {
 
 const SHOWCASE_CLIPS_V2 = [
   'cauldron_stir',
-  'walk',
   'biscuits_tea',
   'demon_stomp',
-  'strafe_left',
   'cat_stalk',
-  'turn_left',
   'seated_salute',
   'fist_bump',
-  'walk_fast',
   'happy_wag_groove',
   'shy_peek',
   'wave',
   'dance',
+  'celebrate',
   'bow',
   'cute',
+  'stretch',
 ] as const
 
 const SHOWCASE_CLIPS_V1 = [
-  'patrol_greet',
-  'walk_forward',
   'double_paw_greet',
-  'strafe_left',
-  'scout_scan',
-  'walk_fast',
   'morning_routine',
-  'turn_left',
+  'scout_scan',
   'wave_fr',
+  'wave_fl',
   'bow',
   'stretch',
 ] as const
 
 const SHOWCASE_CLIPS_V3 = [
-  'patrol_greet',
-  'walk_forward',
-  'scout_scan',
-  'strafe_left',
   'double_paw_greet',
-  'walk_fast',
+  'scout_scan',
   'morning_routine',
-  'turn_left',
   'wave_fr',
+  'wave_fl',
   'bow',
   'stretch',
 ] as const
@@ -361,6 +387,8 @@ const TRAVEL_GAIT_IDS = new Set([
   'strafe_right',
   'walk_arc_left',
   'patrol_greet',
+  'turn_left',
+  'turn_right',
 ])
 
 const ALL_SHOWCASE_MODELS: ViewerMode[] = ['lineup', 'v2', 'v1', 'v3']
@@ -369,7 +397,7 @@ const TEMPLATE_GLB_PATHS: Record<RobotTemplateKey, string> = {
   v1: '/models/ainekio-v1.glb',
   v2: '/models/ainekio-v2.glb',
   v2_berkowitz: '/models/ainekio-v2-berkowitz.glb',
-  v3: '/models/ainekio-v3.glb',
+  v3: '/models/ainekio-v3.glb?v=reva4-closed',
 }
 
 const ROBOTS: Record<RobotId, RobotMeta> = {
@@ -399,7 +427,8 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     lineupSummary: '12-servo Zero 3W carrier · NeuralPose v11',
     role: 'Active 12-servo testbed · Orange Pi Zero 3W + Rev D Carrier PCB',
     sizeWeight: '24 × 14 × 13 cm · 650 g',
-    highlights: 'Orange Pi Zero 3W, Rev D carrier PCB, 5-skin visor & NeuralPose v11',
+    highlights:
+      'Orange Pi Zero 3W, Rev D carrier PCB, 5-skin visor & NeuralPose v11',
     glbPath: '/models/ainekio-v2.glb',
     motionPath: '/models/ainekio-v2-motions.json',
     clipCount: 30,
@@ -410,13 +439,14 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v3: {
     id: 'v3',
     shortLabel: 'V3 Killdozer',
-    infoBarModel: 'V3 "Killdozer" · Radxa Dragon Q6A SBC',
+    infoBarModel: 'V3 "Killdozer" · Radxa Q6A + Rev-A4 Motherboard',
     title: 'Ainekio V3 "Killdozer": Heavy-Duty Linux SBC Build',
-    lineupLabel: 'V3 Killdozer · Radxa Q6A SBC (~3 kg)',
-    lineupSummary: 'Onboard Linux SBC · Live in simulator',
+    lineupLabel: 'V3 Killdozer · Radxa Q6A + Rev-A4 PCB (~3 kg)',
+    lineupSummary: 'Radxa Q6A + Rev-A4 single PCB · Live in simulator',
     role: 'Heavy-duty onboard-Linux build · Live in simulator, print queued',
     sizeWeight: '41 × 24 × 39 cm · ~3 kg',
-    highlights: 'Onboard Radxa Q6A Linux SBC, dual cameras & Cyclops display',
+    highlights:
+      'Radxa Q6A Linux SBC, Rev-A4 single motherboard & Cyclops display',
     glbPath: '/models/ainekio-v3.glb',
     motionPath: '/models/ainekio-v3-motions.json',
     clipCount: 20,
@@ -506,6 +536,7 @@ let playbackSpeed = 1
 let playbackTimeSec = 0
 let activeClipDurationSec = 0
 let lastTickMs = 0
+let poseSettleRemainingSec = 0
 
 let cameraMenuOpen = false
 let cameraMenuWrapEl: HTMLDivElement | null = null
@@ -700,9 +731,7 @@ $: infoBarModelReadout =
     : currentMeta
       ? currentMeta.infoBarModel
       : ROBOTS.v2.infoBarModel
-$: infoBarExplodePct = Math.round(
-  Math.max(explodeCurrent, explodeTarget) * 100,
-)
+$: infoBarExplodePct = Math.round(Math.max(explodeCurrent, explodeTarget) * 100)
 $: infoBarViewReadout = `${SHELL_MODE_LABELS[shellMode]}${
   infoBarExplodePct >= 2 ? ` · Exploded ${infoBarExplodePct}%` : ''
 } · ${CAMERA_PRESET_LABELS[activePreset]}`
@@ -858,11 +887,8 @@ async function playShowcaseActionForCurrentMode(
     lib.clips[0]
   if (!clip) return randomBetweenMs(10400, 13600)
 
-  // Enable subtle floor travel occasionally on single-robot locomotion gaits; keep lineup centered
-  inPlaceMode =
-    activeMode === 'lineup' || !TRAVEL_GAIT_IDS.has(clip.id)
-      ? true
-      : Math.random() < 0.45
+  // Keep ambient showcase routines grounded in place with local foot-anchor weight shift
+  inPlaceMode = true
 
   activeClipId = clip.id
   loopMotion = true
@@ -870,6 +896,7 @@ async function playShowcaseActionForCurrentMode(
   activeClipDurationSec = clip.duration
   playbackSpeed = 1
   isPlayingMotion = true
+  poseSettleRemainingSec = 0.75
   lastTickMs = performance.now()
 
   if (!userPausedOrbit && controls) {
@@ -878,7 +905,7 @@ async function playShowcaseActionForCurrentMode(
     controls.autoRotateSpeed = activeMode === 'lineup' ? 0.4 : 0.48
   }
 
-  updateSceneMotionPose(0)
+  updateSceneMotionPose(0, 0, false)
   requestRenderFrame()
   return randomBetweenMs(11500, 16500)
 }
@@ -1309,6 +1336,102 @@ function isExteriorMesh(obj: THREEType.Object3D): boolean {
   return false
 }
 
+function extractNodeBottomProbes(
+  T: typeof THREEType,
+  instance: THREEType.Group,
+  invInstMat: THREEType.Matrix4,
+  targetNode: THREEType.Object3D,
+  bandMeters: number,
+  directChildrenOnly = false,
+): SoleProbe[] {
+  const meshes: THREEType.Mesh[] = []
+  if (directChildrenOnly) {
+    for (const ch of targetNode.children) {
+      const m = ch as THREEType.Mesh
+      if (m.isMesh && !m.userData.isContactShadow && m.geometry) {
+        meshes.push(m)
+      }
+    }
+  } else {
+    targetNode.traverse(obj => {
+      const m = obj as THREEType.Mesh
+      if (m.isMesh && !m.userData.isContactShadow && m.geometry) {
+        meshes.push(m)
+      }
+    })
+  }
+  if (meshes.length === 0) return []
+
+  const relMat = new T.Matrix4()
+  let minY = Number.POSITIVE_INFINITY
+
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position')
+    if (!pos) continue
+    relMat.multiplyMatrices(invInstMat, m.matrixWorld)
+    const e = relMat.elements
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i)
+      const vy = pos.getY(i)
+      const vz = pos.getZ(i)
+      const iy = e[1] * vx + e[5] * vy + e[9] * vz + e[13]
+      if (iy < minY) minY = iy
+    }
+  }
+  if (!Number.isFinite(minY)) return []
+
+  const ceilingY = minY + bandMeters
+  let bestLow: [number, number, number] | null = null
+  let bestMinX: [number, number, number] | null = null
+  let bestMaxX: [number, number, number] | null = null
+  let bestMinZ: [number, number, number] | null = null
+  let bestMaxZ: [number, number, number] | null = null
+
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position')
+    if (!pos) continue
+    relMat.multiplyMatrices(invInstMat, m.matrixWorld)
+    const e = relMat.elements
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i)
+      const vy = pos.getY(i)
+      const vz = pos.getZ(i)
+      const iy = e[1] * vx + e[5] * vy + e[9] * vz + e[13]
+      if (iy > ceilingY) continue
+      const ix = e[0] * vx + e[4] * vy + e[8] * vz + e[12]
+      const iz = e[2] * vx + e[6] * vy + e[10] * vz + e[14]
+      if (!bestLow || iy < bestLow[1]) bestLow = [ix, iy, iz]
+      if (!bestMinX || ix < bestMinX[0]) bestMinX = [ix, iy, iz]
+      if (!bestMaxX || ix > bestMaxX[0]) bestMaxX = [ix, iy, iz]
+      if (!bestMinZ || iz < bestMinZ[2]) bestMinZ = [ix, iy, iz]
+      if (!bestMaxZ || iz > bestMaxZ[2]) bestMaxZ = [ix, iy, iz]
+    }
+  }
+
+  const candidates = [bestLow, bestMinX, bestMaxX, bestMinZ, bestMaxZ].filter(
+    (pt): pt is [number, number, number] => pt !== null,
+  )
+  const instToTarget = targetNode.matrixWorld
+    .clone()
+    .invert()
+    .multiply(instance.matrixWorld)
+  const te = instToTarget.elements
+  const probes: SoleProbe[] = []
+
+  for (const [ix, iy, iz] of candidates) {
+    const lx = te[0] * ix + te[4] * iy + te[8] * iz + te[12]
+    const ly = te[1] * ix + te[5] * iy + te[9] * iz + te[13]
+    const lz = te[2] * ix + te[6] * iy + te[10] * iz + te[14]
+    const dup = probes.some(
+      p => Math.hypot(p.x - lx, p.y - ly, p.z - lz) < 0.0015,
+    )
+    if (!dup) {
+      probes.push({ node: targetNode, x: lx, y: ly, z: lz })
+    }
+  }
+  return probes
+}
+
 function bindRobotRig(
   instance: THREEType.Group,
   id: RobotId,
@@ -1316,11 +1439,14 @@ function bindRobotRig(
 ): RobotRig | null {
   if (!THREE) return null
   const T = THREE
+  instance.updateMatrixWorld(true)
+  const invInstMat = instance.matrixWorld.clone().invert()
 
   if (id === 'v3') {
     const root = instance.getObjectByName('V3_RobotRoot')
     if (!root) return null
     const legs: V3LegRig[] = []
+    const soleProbes: SoleProbe[] = []
     for (const def of V3_LEG_DEFS) {
       const shoulder = instance.getObjectByName(`V3_${def.cadLeg}_Shoulder`)
       const carrier = instance.getObjectByName(`V3_${def.cadLeg}_Carrier`)
@@ -1362,12 +1488,26 @@ function bindRobotRig(
         beta0: sol0.beta,
         gamma0: sol0.gamma,
       })
+      soleProbes.push(
+        ...extractNodeBottomProbes(
+          T,
+          instance,
+          invInstMat,
+          ankle ?? knee,
+          0.008,
+          false,
+        ),
+      )
     }
+    soleProbes.push(
+      ...extractNodeBottomProbes(T, instance, invInstMat, root, 0.006, true),
+    )
     return {
       kind: 'v3',
       root,
       restRootPos: root.position.clone(),
       legs,
+      soleProbes,
     }
   }
 
@@ -1385,6 +1525,7 @@ function bindRobotRig(
       RR: [45, 0, -135, -1],
     }
     const legs = {} as Record<'FL' | 'FR' | 'RL' | 'RR', V1LegRig>
+    const soleProbes: SoleProbe[] = []
     for (const leg of ['FL', 'FR', 'RL', 'RR'] as const) {
       const hip = instance.getObjectByName(`${leg}_Hip`)
       const knee = instance.getObjectByName(`${leg}_Knee`)
@@ -1399,16 +1540,24 @@ function bindRobotRig(
         kneeSign,
         kneeAxis: new T.Vector3(Math.cos(rzRad), 0, -Math.sin(rzRad)),
       }
+      soleProbes.push(
+        ...extractNodeBottomProbes(T, instance, invInstMat, knee, 0.006, false),
+      )
     }
+    soleProbes.push(
+      ...extractNodeBottomProbes(T, instance, invInstMat, root, 0.005, true),
+    )
     return {
       kind: 'v1',
       root,
       restRootPos: root.position.clone(),
       legs,
+      soleProbes,
     }
   }
 
   const legs = {} as Record<'FL' | 'FR' | 'RL' | 'RR', V2LegRig>
+  const soleProbes: SoleProbe[] = []
   for (const leg of ['FL', 'FR', 'RL', 'RR'] as const) {
     const shoulder = instance.getObjectByName(`${leg}_Shoulder`)
     const primary = instance.getObjectByName(`${leg}_Primary`)
@@ -1426,17 +1575,121 @@ function bindRobotRig(
       restFootPos: foot.position.clone(),
       rollSign: leg === 'FL' || leg === 'RL' ? -1 : 1,
     }
+    soleProbes.push(
+      ...extractNodeBottomProbes(T, instance, invInstMat, foot, 0.007, false),
+    )
   }
+  soleProbes.push(
+    ...extractNodeBottomProbes(T, instance, invInstMat, root, 0.006, true),
+  )
   return {
     kind: 'v2',
     linkage: templateKey === 'v2_berkowitz' ? 'original55' : 'studya',
     root,
     restRootPos: root.position.clone(),
     legs,
+    soleProbes,
   }
 }
 
-function resetRigToNeutral(rig: RobotRig | null | undefined) {
+function wrapAnglePi(rad: number): number {
+  return Math.atan2(Math.sin(rad), Math.cos(rad))
+}
+
+function softClampMeters(val: number, limit: number): number {
+  if (limit <= 0) return 0
+  return limit * Math.tanh(val / limit)
+}
+
+function fillNeutralJoints(rig: RobotRig, out: Float32Array) {
+  if (rig.kind === 'v1') {
+    const keys = ['FL', 'FR', 'RL', 'RR'] as const
+    for (let i = 0; i < 4; i++) {
+      const l = rig.legs[keys[i]]
+      out[i * 2] = l.standHip
+      out[i * 2 + 1] = l.standKnee
+    }
+  } else {
+    out.fill(0)
+  }
+}
+
+function createRigPoseState(T: typeof THREEType, rig: RobotRig): RigPoseState {
+  const jointCount = rig.kind === 'v1' ? 8 : 12
+  const curJoints = new Float32Array(jointCount)
+  const snapJoints = new Float32Array(jointCount)
+  const rawJoints = new Float32Array(jointCount)
+  const blendedJoints = new Float32Array(jointCount)
+  fillNeutralJoints(rig, curJoints)
+  snapJoints.set(curJoints)
+  rawJoints.set(curJoints)
+  blendedJoints.set(curJoints)
+  return {
+    initialized: false,
+    activeKey: '__neutral__',
+    prevLocalT: 0,
+    yawCarry: 0,
+    carryX: 0,
+    carryZ: 0,
+    curTx: 0,
+    curTy: 0,
+    curTz: 0,
+    curQuat: new T.Quaternion(),
+    curJoints,
+    blendElapsed: 0,
+    blendDuration: 0,
+    snapTx: 0,
+    snapTy: 0,
+    snapTz: 0,
+    snapQuat: new T.Quaternion(),
+    snapJoints,
+    rawQuat: new T.Quaternion(),
+    blendedQuat: new T.Quaternion(),
+    rawJoints,
+    blendedJoints,
+    tmpEuler: new T.Euler(0, 0, 0, 'YXZ'),
+  }
+}
+
+let groundInvInstScratch: THREEType.Matrix4 | null = null
+let groundRelNodeScratch: THREEType.Matrix4 | null = null
+
+function pinRigSolesToFloor(instance: THREEType.Object3D, rig: RobotRig) {
+  if (!THREE || rig.soleProbes.length === 0) return
+  const pinWeight = Math.max(0, 1 - explodeCurrent * 8)
+  if (pinWeight <= 0.001) return
+
+  if (!groundInvInstScratch) groundInvInstScratch = new THREE.Matrix4()
+  if (!groundRelNodeScratch) groundRelNodeScratch = new THREE.Matrix4()
+
+  instance.updateMatrixWorld(true)
+  groundInvInstScratch.copy(instance.matrixWorld).invert()
+
+  let minY = Number.POSITIVE_INFINITY
+  let cachedNode: THREEType.Object3D | null = null
+
+  for (const probe of rig.soleProbes) {
+    if (probe.node !== cachedNode) {
+      cachedNode = probe.node
+      groundRelNodeScratch.multiplyMatrices(
+        groundInvInstScratch,
+        cachedNode.matrixWorld,
+      )
+    }
+    const e = groundRelNodeScratch.elements
+    const iy = e[1] * probe.x + e[5] * probe.y + e[9] * probe.z + e[13]
+    if (iy < minY) minY = iy
+  }
+
+  if (Number.isFinite(minY)) {
+    rig.root.position.y -= minY * pinWeight
+  }
+}
+
+function resetRigToNeutral(
+  rig: RobotRig | null | undefined,
+  instance?: THREEType.Object3D,
+) {
   if (!rig) return
   rig.root.position.copy(rig.restRootPos)
   rig.root.quaternion.identity()
@@ -1471,12 +1724,32 @@ function resetRigToNeutral(rig: RobotRig | null | undefined) {
       l.foot.quaternion.identity()
     }
   }
-}
-
-function wrapTravelCoord(valMeters: number, halfSpan: number): number {
-  const span = halfSpan * 2
-  if (Math.abs(valMeters) <= halfSpan) return valMeters
-  return ((((valMeters + halfSpan) % span) + span) % span) - halfSpan
+  if (instance) {
+    pinRigSolesToFloor(instance, rig)
+    const shadow = instance.userData.contactShadowMesh as
+      | THREEType.Mesh
+      | undefined
+    if (shadow) {
+      shadow.position.x = 0
+      shadow.position.z = 0
+    }
+    const ps = instance.userData.poseState as RigPoseState | undefined
+    if (ps) {
+      ps.initialized = true
+      ps.activeKey = '__neutral__'
+      ps.prevLocalT = 0
+      ps.yawCarry = 0
+      ps.carryX = 0
+      ps.carryZ = 0
+      ps.curTx = 0
+      ps.curTy = 0
+      ps.curTz = 0
+      ps.curQuat.identity()
+      fillNeutralJoints(rig, ps.curJoints)
+      ps.blendElapsed = 0
+      ps.blendDuration = 0
+    }
+  }
 }
 
 function sampleClipAtTime(
@@ -1501,61 +1774,41 @@ function sampleClipAtTime(
   }
 }
 
-function applySampleToRig(
+function applyRigKinematicsAndGroundPin(
+  instance: THREEType.Object3D,
   rig: RobotRig,
-  ch: Float32Array,
-  allowTravel: boolean,
-  isLineup: boolean,
+  tx: number,
+  ty: number,
+  tz: number,
+  quat: THREEType.Quaternion,
+  joints: Float32Array,
 ) {
-  const dxMm = ch[0] * 0.2
-  const dyMm = ch[1] * 0.2
-  const dzMm = ch[2] * 0.2
-  const rx = ch[3] * 0.001
-  const ry = ch[4] * 0.001
-  const rz = ch[5] * 0.001
-
-  let tx = 0
-  let tz = 0
-  if (allowTravel) {
-    const halfX = isLineup ? 0.09 : 0.42
-    const halfZ = isLineup ? 0.36 : 0.42
-    tx = wrapTravelCoord(dyMm * 0.001, halfX)
-    tz = wrapTravelCoord(dxMm * 0.001, halfZ)
-  }
-  const ty = dzMm * 0.001
-
   rig.root.position.set(
     rig.restRootPos.x + tx,
     rig.restRootPos.y + ty,
     rig.restRootPos.z + tz,
   )
-  rig.root.rotation.set(ry, rz, rx, 'YXZ')
+  rig.root.quaternion.copy(quat)
 
   if (rig.kind === 'v1') {
-    const order: Array<['FL' | 'FR' | 'RL' | 'RR', number]> = [
-      ['FL', 6],
-      ['FR', 8],
-      ['RL', 10],
-      ['RR', 12],
-    ]
-    for (const [legKey, base] of order) {
-      const leg = rig.legs[legKey]
-      const hipDeg = ch[base] * 0.1
-      const kneeDeg = ch[base + 1] * 0.1
+    const keys = ['FL', 'FR', 'RL', 'RR'] as const
+    for (let i = 0; i < 4; i++) {
+      const leg = rig.legs[keys[i]]
+      const hipDeg = joints[i * 2]
+      const kneeDeg = joints[i * 2 + 1]
       leg.hip.rotation.set(0, (hipDeg - leg.standHip) * DEG2RAD, 0)
       leg.knee.quaternion.setFromAxisAngle(
         leg.kneeAxis,
         leg.kneeSign * (kneeDeg - leg.standKnee) * DEG2RAD,
       )
     }
-    return
-  }
-
-  if (rig.kind === 'v3') {
-    for (const leg of rig.legs) {
-      const hDeg = ch[leg.chBase] * 0.1
-      const aDeg = ch[leg.chBase + 1] * 0.1
-      const tDeg = ch[leg.chBase + 2] * 0.1
+  } else if (rig.kind === 'v3') {
+    for (let i = 0; i < rig.legs.length; i++) {
+      const leg = rig.legs[i]
+      const base = i * 3
+      const hDeg = joints[base]
+      const aDeg = joints[base + 1]
+      const tDeg = joints[base + 2]
 
       leg.shoulder.rotation.set(0, 0, leg.rollSign * hDeg * DEG2RAD)
       const a = V3_A0 + aDeg * DEG2RAD
@@ -1594,76 +1847,301 @@ function applySampleToRig(
         leg.ankleK2.rotation.set(-kneePitchDelta, 0, 0)
       }
     }
-    return
+  } else {
+    const isOrig55 = rig.linkage === 'original55'
+    const a0 = isOrig55 ? BERK_A0 : V2_A0
+    const t0 = isOrig55 ? BERK_T0 : V2_T0
+    const lCar = isOrig55 ? 35 : 28
+    const lCrk = isOrig55 ? 20 : 16
+    const lPk = isOrig55 ? 28 : 37
+    const lPk2 = lPk * lPk
+    const lPk2MinusRod2 = isOrig55 ? 784 - 1444 : 1369 - 961
+    const dx0 = isOrig55 ? BERK_DX0 : V2_DX0
+    const dz0 = isOrig55 ? BERK_DZ0 : V2_DZ0
+    const px0 = isOrig55 ? BERK_PX0 : V2_PX0
+    const pz0 = isOrig55 ? BERK_PZ0 : V2_PZ0
+    const beta0 = isOrig55 ? BERK_BETA0 : V2_BETA0
+    const phi0 = isOrig55 ? BERK_PHI0 : V2_PHI0
+
+    const keys = ['FL', 'FR', 'RL', 'RR'] as const
+    for (let i = 0; i < 4; i++) {
+      const leg = rig.legs[keys[i]]
+      const base = i * 3
+      const hDeg = joints[base]
+      const aDeg = joints[base + 1]
+      const tDeg = joints[base + 2]
+
+      leg.shoulder.rotation.set(0, 0, leg.rollSign * hDeg * DEG2RAD)
+
+      const a = a0 + aDeg * DEG2RAD
+      const t = t0 + tDeg * DEG2RAD
+      const dx = 62.58781342006688 + lCar * Math.cos(a)
+      const dz = 69.71182170125783 + lCar * Math.sin(a)
+      const px = 50.08774121717073 + lCrk * Math.cos(t)
+      const pz = 81.2118481681196 + lCrk * Math.sin(t)
+      const wx = px - dx
+      const wz = pz - dz
+      const d = Math.max(1e-9, Math.hypot(wx, wz))
+      const along = Math.min(
+        lPk,
+        Math.max(-lPk, (lPk2MinusRod2 + d * d) / (2 * d)),
+      )
+      const height = Math.sqrt(Math.max(0, lPk2 - along * along))
+      const ex = dx + (along * wx - height * wz) / d
+      const ez = dz + (along * wz + height * wx) / d
+      const beta = Math.atan2(ez - dz, ex - dx)
+      const phi = Math.atan2(ez - pz, ex - px)
+
+      leg.primary.rotation.set(-(a - a0), 0, 0)
+      leg.input.rotation.set(-(t - t0), 0, 0)
+      leg.rod.position.set(
+        leg.restRodPos.x,
+        leg.restRodPos.y + 0.001 * (pz - pz0),
+        leg.restRodPos.z + 0.001 * (px - px0),
+      )
+      leg.rod.rotation.set(-(phi - phi0), 0, 0)
+      leg.foot.position.set(
+        leg.restFootPos.x,
+        leg.restFootPos.y + 0.001 * (dz - dz0),
+        leg.restFootPos.z + 0.001 * (dx - dx0),
+      )
+      leg.foot.rotation.set(-(beta - beta0), 0, 0)
+    }
   }
 
-  const isOrig55 = rig.linkage === 'original55'
-  const a0 = isOrig55 ? BERK_A0 : V2_A0
-  const t0 = isOrig55 ? BERK_T0 : V2_T0
-  const lCar = isOrig55 ? 35 : 28
-  const lCrk = isOrig55 ? 20 : 16
-  const lPk = isOrig55 ? 28 : 37
-  const lPk2 = lPk * lPk
-  const lPk2MinusRod2 = isOrig55 ? 784 - 1444 : 1369 - 961
-  const dx0 = isOrig55 ? BERK_DX0 : V2_DX0
-  const dz0 = isOrig55 ? BERK_DZ0 : V2_DZ0
-  const px0 = isOrig55 ? BERK_PX0 : V2_PX0
-  const pz0 = isOrig55 ? BERK_PZ0 : V2_PZ0
-  const beta0 = isOrig55 ? BERK_BETA0 : V2_BETA0
-  const phi0 = isOrig55 ? BERK_PHI0 : V2_PHI0
+  pinRigSolesToFloor(instance, rig)
 
-  const order: Array<['FL' | 'FR' | 'RL' | 'RR', number]> = [
-    ['FL', 6],
-    ['FR', 9],
-    ['RL', 12],
-    ['RR', 15],
-  ]
-  for (const [legKey, base] of order) {
-    const leg = rig.legs[legKey]
-    const hDeg = ch[base] * 0.1
-    const aDeg = ch[base + 1] * 0.1
-    const tDeg = ch[base + 2] * 0.1
-
-    leg.shoulder.rotation.set(0, 0, leg.rollSign * hDeg * DEG2RAD)
-
-    const a = a0 + aDeg * DEG2RAD
-    const t = t0 + tDeg * DEG2RAD
-    const dx = 62.58781342006688 + lCar * Math.cos(a)
-    const dz = 69.71182170125783 + lCar * Math.sin(a)
-    const px = 50.08774121717073 + lCrk * Math.cos(t)
-    const pz = 81.2118481681196 + lCrk * Math.sin(t)
-    const wx = px - dx
-    const wz = pz - dz
-    const d = Math.max(1e-9, Math.hypot(wx, wz))
-    const along = Math.min(
-      lPk,
-      Math.max(-lPk, (lPk2MinusRod2 + d * d) / (2 * d)),
-    )
-    const height = Math.sqrt(Math.max(0, lPk2 - along * along))
-    const ex = dx + (along * wx - height * wz) / d
-    const ez = dz + (along * wz + height * wx) / d
-    const beta = Math.atan2(ez - dz, ex - dx)
-    const phi = Math.atan2(ez - pz, ex - px)
-
-    leg.primary.rotation.set(-(a - a0), 0, 0)
-    leg.input.rotation.set(-(t - t0), 0, 0)
-    leg.rod.position.set(
-      leg.restRodPos.x,
-      leg.restRodPos.y + 0.001 * (pz - pz0),
-      leg.restRodPos.z + 0.001 * (px - px0),
-    )
-    leg.rod.rotation.set(-(phi - phi0), 0, 0)
-    leg.foot.position.set(
-      leg.restFootPos.x,
-      leg.restFootPos.y + 0.001 * (dz - dz0),
-      leg.restFootPos.z + 0.001 * (dx - dx0),
-    )
-    leg.foot.rotation.set(-(beta - beta0), 0, 0)
+  const shadowMesh = instance.userData.contactShadowMesh as
+    | THREEType.Mesh
+    | undefined
+  if (shadowMesh) {
+    shadowMesh.position.x = tx
+    shadowMesh.position.z = tz
   }
 }
 
-function updateSceneMotionPose(tSec: number) {
-  if (!modelGroup || !activeClipId) return
+function stepRobotInstancePose(
+  instance: THREEType.Object3D,
+  rig: RobotRig,
+  clip: MotionClip | null,
+  lib: MotionLibraryPayload | null,
+  tSec: number,
+  dt: number,
+  isLineup: boolean,
+  immediate: boolean,
+) {
+  if (!THREE) return
+  let state = instance.userData.poseState as RigPoseState | undefined
+  if (!state) {
+    state = createRigPoseState(THREE, rig)
+    instance.userData.poseState = state
+  }
+
+  const nextKey = clip && lib ? clip.id : '__neutral__'
+  const localT =
+    clip && lib
+      ? loopMotion && clip.duration > 0
+        ? tSec % clip.duration
+        : Math.min(tSec, clip.duration)
+      : 0
+
+  if (!state.initialized || immediate) {
+    state.activeKey = nextKey
+    state.prevLocalT = localT
+    state.yawCarry = 0
+    state.carryX = 0
+    state.carryZ = 0
+    state.blendElapsed = 0
+    state.blendDuration = 0
+  } else if (nextKey !== state.activeKey) {
+    state.snapTx = state.curTx
+    state.snapTy = state.curTy
+    state.snapTz = state.curTz
+    state.snapQuat.copy(state.curQuat)
+    state.snapJoints.set(state.curJoints)
+    state.activeKey = nextKey
+    state.prevLocalT = localT
+    state.yawCarry = 0
+    state.carryX = 0
+    state.carryZ = 0
+    state.blendElapsed = 0
+    state.blendDuration = nextKey === '__neutral__' ? 0.52 : 0.42
+  } else if (
+    clip &&
+    lib &&
+    loopMotion &&
+    localT < state.prevLocalT - Math.min(0.3, clip.duration * 0.35)
+  ) {
+    state.snapTx = state.curTx
+    state.snapTy = state.curTy
+    state.snapTz = state.curTz
+    state.snapQuat.copy(state.curQuat)
+    state.snapJoints.set(state.curJoints)
+
+    const arr = decodeClipInt16(clip)
+    const stride = lib.stride
+    const lastBase = Math.max(0, clip.frames - 1) * stride
+    const yaw0 = (arr[5] ?? 0) * 0.001
+    const yawEnd = (arr[lastBase + 5] ?? 0) * 0.001
+    const oldYaw = state.yawCarry
+    state.yawCarry = wrapAnglePi(oldYaw + (yawEnd - yaw0))
+
+    if (TRAVEL_GAIT_IDS.has(clip.id) && !inPlaceMode) {
+      const dxStep = ((arr[lastBase] ?? 0) - (arr[0] ?? 0)) * 0.0002
+      const dyStep = ((arr[lastBase + 1] ?? 0) - (arr[1] ?? 0)) * 0.0002
+      const cy = Math.cos(oldYaw)
+      const sy = Math.sin(oldYaw)
+      const rxStep = dyStep * cy + dxStep * sy
+      const rzStep = -dyStep * sy + dxStep * cy
+      const nextCX = state.carryX + rxStep
+      const nextCZ = state.carryZ + rzStep
+      const halfX = isLineup ? 0.09 : 0.54
+      const halfZ = isLineup ? 0.35 : 0.54
+      if (Math.abs(nextCX) > halfX || Math.abs(nextCZ) > halfZ) {
+        const stepNorm = Math.max(1e-4, Math.hypot(rxStep, rzStep))
+        const entryDist = Math.min(halfX, halfZ) * 0.65
+        state.carryX = -(rxStep / stepNorm) * entryDist
+        state.carryZ = -(rzStep / stepNorm) * entryDist
+        state.snapTx = state.carryX
+        state.snapTz = state.carryZ
+        state.curTx = state.carryX
+        state.curTz = state.carryZ
+      } else {
+        state.carryX = nextCX
+        state.carryZ = nextCZ
+      }
+    } else {
+      state.carryX = 0
+      state.carryZ = 0
+    }
+
+    state.prevLocalT = localT
+    state.blendElapsed = 0
+    state.blendDuration = 0.44
+  } else {
+    state.prevLocalT = localT
+  }
+
+  let rawTx = 0
+  let rawTy = 0
+  let rawTz = 0
+
+  if (!clip || !lib || nextKey === '__neutral__') {
+    state.rawQuat.identity()
+    fillNeutralJoints(rig, state.rawJoints)
+  } else {
+    sampleClipAtTime(clip, lib.stride, lib.sampleFps, localT, sampleScratch)
+    const arr = decodeClipInt16(clip)
+    const dx0M = (arr[0] ?? 0) * 0.0002
+    const dy0M = (arr[1] ?? 0) * 0.0002
+    const rz0 = (arr[5] ?? 0) * 0.001
+
+    const dxRelM = sampleScratch[0] * 0.0002 - dx0M
+    const dyRelM = sampleScratch[1] * 0.0002 - dy0M
+    const dzM = sampleScratch[2] * 0.0002
+    const rx = sampleScratch[3] * 0.001
+    const ry = sampleScratch[4] * 0.001
+    const rzRel = sampleScratch[5] * 0.001 - rz0
+
+    const cy = Math.cos(state.yawCarry)
+    const sy = Math.sin(state.yawCarry)
+    const rotX = dyRelM * cy + dxRelM * sy
+    const rotZ = -dyRelM * sy + dxRelM * cy
+
+    if (!TRAVEL_GAIT_IDS.has(clip.id)) {
+      const limitX = isLineup ? 0.068 : 0.175
+      const limitZ = isLineup ? 0.14 : 0.175
+      rawTx = softClampMeters(rotX, limitX)
+      rawTz = softClampMeters(rotZ, limitZ)
+    } else if (!inPlaceMode) {
+      const halfX = isLineup ? 0.095 : 0.58
+      const halfZ = isLineup ? 0.36 : 0.58
+      rawTx = Math.max(-halfX, Math.min(halfX, state.carryX + rotX))
+      rawTz = Math.max(-halfZ, Math.min(halfZ, state.carryZ + rotZ))
+    } else {
+      rawTx = 0
+      rawTz = 0
+    }
+    rawTy = dzM
+
+    state.tmpEuler.set(ry, rzRel + state.yawCarry, rx, 'YXZ')
+    state.rawQuat.setFromEuler(state.tmpEuler)
+
+    if (rig.kind === 'v1') {
+      for (let i = 0; i < 8; i++) {
+        state.rawJoints[i] = sampleScratch[6 + i] * 0.1
+      }
+    } else if (rig.kind === 'v3') {
+      for (let i = 0; i < rig.legs.length; i++) {
+        const chBase = rig.legs[i].chBase
+        state.rawJoints[i * 3] = sampleScratch[chBase] * 0.1
+        state.rawJoints[i * 3 + 1] = sampleScratch[chBase + 1] * 0.1
+        state.rawJoints[i * 3 + 2] = sampleScratch[chBase + 2] * 0.1
+      }
+    } else {
+      for (let i = 0; i < 12; i++) {
+        state.rawJoints[i] = sampleScratch[6 + i] * 0.1
+      }
+    }
+  }
+
+  let blendedTx = rawTx
+  let blendedTy = rawTy
+  let blendedTz = rawTz
+  if (!state.initialized || immediate || state.blendDuration <= 0) {
+    state.blendedQuat.copy(state.rawQuat)
+    state.blendedJoints.set(state.rawJoints)
+    state.blendDuration = 0
+  } else {
+    state.blendElapsed += Math.max(0, dt)
+    const s = Math.min(1, state.blendElapsed / state.blendDuration)
+    const u = s * s * (3 - 2 * s)
+    blendedTx = state.snapTx + (rawTx - state.snapTx) * u
+    blendedTy = state.snapTy + (rawTy - state.snapTy) * u
+    blendedTz = state.snapTz + (rawTz - state.snapTz) * u
+    state.blendedQuat.copy(state.snapQuat).slerp(state.rawQuat, u)
+    for (let i = 0; i < state.blendedJoints.length; i++) {
+      state.blendedJoints[i] =
+        state.snapJoints[i] + (state.rawJoints[i] - state.snapJoints[i]) * u
+    }
+    if (s >= 1) {
+      state.blendDuration = 0
+    }
+  }
+
+  if (!state.initialized || immediate) {
+    state.curTx = blendedTx
+    state.curTy = blendedTy
+    state.curTz = blendedTz
+    state.curQuat.copy(state.blendedQuat)
+    state.curJoints.set(state.blendedJoints)
+    state.initialized = true
+  } else {
+    const effDt = dt > 0 ? dt : 0.016
+    const alpha = 1 - Math.exp(-effDt / 0.038)
+    state.curTx += (blendedTx - state.curTx) * alpha
+    state.curTy += (blendedTy - state.curTy) * alpha
+    state.curTz += (blendedTz - state.curTz) * alpha
+    state.curQuat.slerp(state.blendedQuat, alpha)
+    for (let i = 0; i < state.curJoints.length; i++) {
+      state.curJoints[i] +=
+        (state.blendedJoints[i] - state.curJoints[i]) * alpha
+    }
+  }
+
+  applyRigKinematicsAndGroundPin(
+    instance,
+    rig,
+    state.curTx,
+    state.curTy,
+    state.curTz,
+    state.curQuat,
+    state.curJoints,
+  )
+}
+
+function updateSceneMotionPose(tSec: number, dt = 0, immediate = false) {
+  if (!modelGroup) return
   const isLineup = activeMode === 'lineup'
 
   for (const child of modelGroup.children) {
@@ -1672,21 +2150,26 @@ function updateSceneMotionPose(tSec: number) {
     if (!rig || !rId) continue
 
     let shouldAnimate = false
-    if (!isLineup) {
-      shouldAnimate = rId === activeMode
-    } else if (lineupTarget === 'all') {
-      shouldAnimate = true
-    } else {
-      shouldAnimate = rId === lineupTarget
+    if (activeClipId) {
+      if (!isLineup) {
+        shouldAnimate = rId === activeMode
+      } else if (lineupTarget === 'all') {
+        shouldAnimate = true
+      } else {
+        shouldAnimate = rId === lineupTarget
+      }
     }
 
     if (!shouldAnimate) {
-      resetRigToNeutral(rig)
+      stepRobotInstancePose(child, rig, null, null, 0, dt, isLineup, immediate)
       continue
     }
 
     const lib = motionLibCache.get(rId)
-    if (!lib) continue
+    if (!lib) {
+      stepRobotInstancePose(child, rig, null, null, 0, dt, isLineup, immediate)
+      continue
+    }
     let clip = lib.clips.find(c => c.id === activeClipId)
     if (!clip && CROSS_ROBOT_CLIP_FALLBACK[activeClipId]) {
       for (const candidate of CROSS_ROBOT_CLIP_FALLBACK[activeClipId]) {
@@ -1698,16 +2181,11 @@ function updateSceneMotionPose(tSec: number) {
       }
     }
     if (!clip) {
-      resetRigToNeutral(rig)
+      stepRobotInstancePose(child, rig, null, null, 0, dt, isLineup, immediate)
       continue
     }
 
-    const localT =
-      loopMotion && clip.duration > 0
-        ? tSec % clip.duration
-        : Math.min(tSec, clip.duration)
-    sampleClipAtTime(clip, lib.stride, lib.sampleFps, localT, sampleScratch)
-    applySampleToRig(rig, sampleScratch, !inPlaceMode, isLineup)
+    stepRobotInstancePose(child, rig, clip, lib, tSec, dt, isLineup, immediate)
   }
 }
 
@@ -1755,7 +2233,11 @@ function cloneWithIsolatedShellMaterials(
   robotFaces?.bindInstance(instance, id)
   instance.userData.robotId = id
   instance.userData.extMeshes = extMeshes
-  instance.userData.rig = bindRobotRig(instance, id, templateKey)
+  const boundRig = bindRobotRig(instance, id, templateKey)
+  instance.userData.rig = boundRig
+  if (boundRig) {
+    resetRigToNeutral(boundRig, instance)
+  }
   instance.userData.explodeEntries = buildExplodeMap(THREE, instance, id)
   return instance
 }
@@ -1977,15 +2459,27 @@ async function ensureMotionDataForCurrentContext() {
   }
 }
 
-function resetPose() {
+function resetPose(immediate = false) {
   isPlayingMotion = false
   activeClipId = ''
   playbackTimeSec = 0
   activeClipDurationSec = 0
   lastTickMs = 0
-  if (!modelGroup) return
-  for (const child of modelGroup.children) {
-    resetRigToNeutral(child.userData.rig as RobotRig | null | undefined)
+  if (!modelGroup) {
+    poseSettleRemainingSec = 0
+    return
+  }
+  if (immediate || prefersReducedMotion) {
+    poseSettleRemainingSec = 0
+    for (const child of modelGroup.children) {
+      resetRigToNeutral(
+        child.userData.rig as RobotRig | null | undefined,
+        child,
+      )
+    }
+  } else {
+    poseSettleRemainingSec = 0.75
+    updateSceneMotionPose(0, 0, false)
   }
   requestRenderFrame()
 }
@@ -2006,6 +2500,7 @@ async function selectAndPlayClip(clip: MotionClip) {
   playbackTimeSec = 0
   activeClipDurationSec = clip.duration
   isPlayingMotion = true
+  poseSettleRemainingSec = 0.75
   lastTickMs = performance.now()
 
   if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.001) {
@@ -2014,7 +2509,7 @@ async function selectAndPlayClip(clip: MotionClip) {
     explodeCurrent = 0
     applyExplodeToScene(0)
   }
-  updateSceneMotionPose(0)
+  updateSceneMotionPose(0, 0, false)
   requestRenderFrame()
 }
 
@@ -2029,6 +2524,7 @@ function toggleMotionPlayPause() {
     playbackTimeSec = 0
   }
   isPlayingMotion = !isPlayingMotion
+  poseSettleRemainingSec = 0.75
   lastTickMs = performance.now()
   requestRenderFrame()
 }
@@ -2038,7 +2534,8 @@ function handleScrubInput(e: Event) {
   const val = Number((e.currentTarget as HTMLInputElement).value)
   playbackTimeSec = val
   isPlayingMotion = false
-  updateSceneMotionPose(playbackTimeSec)
+  poseSettleRemainingSec = 0
+  updateSceneMotionPose(playbackTimeSec, 0, true)
   requestRenderFrame()
 }
 
@@ -2065,7 +2562,7 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
   const prevMode = activeMode
   activeMode = mode
   if (prevMode !== mode) {
-    resetPose()
+    resetPose(true)
   }
   const token = ++requestToken
   isLoading = true
@@ -2117,7 +2614,7 @@ async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
       inst.userData.restX = 0
       modelGroup.add(inst)
       if (activeClipId) {
-        updateSceneMotionPose(playbackTimeSec)
+        updateSceneMotionPose(playbackTimeSec, 0, true)
       }
     }
 
@@ -2210,7 +2707,7 @@ function handleExplodeInput(e: Event) {
   noteUserInteraction()
   const val = Number((e.currentTarget as HTMLInputElement).value) / 100
   if (val > 0 && (isPlayingMotion || activeClipId)) {
-    resetPose()
+    resetPose(true)
   }
   explodeTween = null
   explodeTarget = Math.max(0, Math.min(1, val))
@@ -2378,8 +2875,8 @@ async function selectRobotFromCanvasPick(id: RobotId) {
     if (activeMode !== id || !lib.clips.length) return
     const preferredIds =
       id === 'v2'
-        ? ['cauldron_stir', 'wave', 'walk']
-        : ['patrol_greet', 'wave_fr', 'walk_forward']
+        ? ['cauldron_stir', 'wave', 'biscuits_tea']
+        : ['double_paw_greet', 'wave_fr', 'morning_routine']
     const clip =
       preferredIds
         .map(cid => lib.clips.find(c => c.id === cid))
@@ -2394,12 +2891,13 @@ async function selectRobotFromCanvasPick(id: RobotId) {
     activeClipDurationSec = clip.duration
     playbackSpeed = 1
     isPlayingMotion = true
+    poseSettleRemainingSec = 0.75
     lastTickMs = performance.now()
     if (!userPausedOrbit && controls) {
       autoRotate = true
       controls.autoRotate = true
     }
-    updateSceneMotionPose(0)
+    updateSceneMotionPose(0, 0, false)
     requestRenderFrame()
   } catch (err) {
     console.error('Signature motion load failed:', err)
@@ -2468,6 +2966,7 @@ function renderTick(now: number) {
       Boolean(explodeTween) || Math.abs(explodeTarget - explodeCurrent) > 0.0005
     const isHighRateActive = Boolean(
       isPlayingMotion ||
+        poseSettleRemainingSec > 0 ||
         isExploding ||
         camTween ||
         isOrbitActive ||
@@ -2499,7 +2998,11 @@ function renderTick(now: number) {
       } else {
         playbackTimeSec = nextT
       }
-      updateSceneMotionPose(playbackTimeSec)
+      poseSettleRemainingSec = 0.75
+      updateSceneMotionPose(playbackTimeSec, dt, false)
+    } else if (poseSettleRemainingSec > 0) {
+      poseSettleRemainingSec = Math.max(0, poseSettleRemainingSec - dt)
+      updateSceneMotionPose(playbackTimeSec, dt, false)
     }
 
     if (robotFaces && !prefersReducedMotion) {
@@ -2630,6 +3133,7 @@ function renderTick(now: number) {
       autoRotate ||
         !prefersReducedMotion ||
         isPlayingMotion ||
+        poseSettleRemainingSec > 0 ||
         explodeTween ||
         Math.abs(explodeTarget - explodeCurrent) > 0.0005 ||
         camTween ||
@@ -3538,7 +4042,9 @@ onDestroy(() => {
                 on:click={() => {
                   noteUserInteraction()
                   inPlaceMode = !inPlaceMode
-                  if (activeClipId) updateSceneMotionPose(playbackTimeSec)
+                  poseSettleRemainingSec = 0.75
+                  if (activeClipId)
+                    updateSceneMotionPose(playbackTimeSec, 0, false)
                 }}
                 title="Toggle between centered in-place motion and floor travel across the grid"
               >

@@ -62,9 +62,9 @@ export const generations = {
   both: 'V1 · V2 · V3',
 }
 export const kinds = {
-  reference: 'Build reference',
+  reference: 'Reference guide',
   theory: 'Mind & theory',
-  journal: 'Dated experiment',
+  journal: 'Build journal',
   original: 'Early planning note',
 }
 

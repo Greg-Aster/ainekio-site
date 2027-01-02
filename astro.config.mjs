@@ -1,12 +1,12 @@
+import fs from 'node:fs'
+import { dirname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import svelte from '@astrojs/svelte'
 import Compress, { Default as CompressDefaults } from 'astro-compress'
 import icon from 'astro-icon'
 import { defineConfig } from 'astro/config'
-import fs from 'node:fs'
-import { dirname, join, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypeComponents from 'rehype-components'
 import rehypeKatex from 'rehype-katex'
@@ -16,6 +16,11 @@ import remarkGithubAdmonitionsToDirectives from 'remark-github-admonitions-to-di
 import remarkMath from 'remark-math'
 import remarkSectionize from 'remark-sectionize'
 import {
+  extractEmbeddedVideoMeta,
+  galleryItems,
+  videoMetaBySrc,
+} from './src/lib/video-catalog.ts'
+import {
   rehypeBasePath,
   withBasePath,
 } from './src/plugins/rehype-base-path.mjs'
@@ -24,17 +29,13 @@ import { GithubCardComponent } from './src/plugins/rehype-component-github-card.
 import { parseDirectiveNode } from './src/plugins/remark-directive-rehype.js'
 import { remarkExcerpt } from './src/plugins/remark-excerpt.js'
 import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
-import {
-  extractEmbeddedVideoMeta,
-  galleryItems,
-  videoMetaBySrc,
-} from './src/lib/video-catalog.ts'
 
 function manualClientChunks(id) {
   if (!id.includes('node_modules')) return undefined
   if (id.includes('/three/')) return 'vendor-three'
   if (id.includes('photoswipe')) return 'vendor-photoswipe'
-  if (id.includes('marked') || id.includes('markdown-it')) return 'vendor-markdown'
+  if (id.includes('marked') || id.includes('markdown-it'))
+    return 'vendor-markdown'
   if (id.includes('katex')) return 'vendor-katex'
   if (id.includes('overlayscrollbars')) return 'vendor-overlayscrollbars'
   return 'vendor'
@@ -96,12 +97,20 @@ function loadPostSeoMap(postsDir, origin) {
         const fm = fmMatch?.[1] || ''
         if (/^draft:\s*true\b/m.test(fm)) continue
         const body = fmMatch ? raw.slice(fmMatch[0].length) : raw
-        const title = (fm.match(/^title:\s*([^\r\n]+)/m)?.[1] || '').trim().replace(/^['"]|['"]$/g, '')
-        const cover = (fm.match(/^image:\s*([^\r\n]+)/m)?.[1] || '').trim().replace(/^['"]|['"]$/g, '')
+        const title = (fm.match(/^title:\s*([^\r\n]+)/m)?.[1] || '')
+          .trim()
+          .replace(/^['"]|['"]$/g, '')
+        const cover = (fm.match(/^image:\s*([^\r\n]+)/m)?.[1] || '')
+          .trim()
+          .replace(/^['"]|['"]$/g, '')
         const updated = fm.match(/^updated:\s*([^\r\n]+)/m)?.[1]?.trim()
         const published = fm.match(/^published:\s*([^\r\n]+)/m)?.[1]?.trim()
-        const slug = `${prefix}${entry.name.replace(/\.(md|mdx)$/, '')}`.toLowerCase()
-        const dateStr = (updated || published || '2026-11-06').replace(/^['"]|['"]$/g, '')
+        const slug =
+          `${prefix}${entry.name.replace(/\.(md|mdx)$/, '')}`.toLowerCase()
+        const dateStr = (updated || published || '2026-11-06').replace(
+          /^['"]|['"]$/g,
+          '',
+        )
         const parsed = new Date(dateStr)
 
         const videos = extractEmbeddedVideoMeta(body).map(meta =>
@@ -116,8 +125,13 @@ function loadPostSeoMap(postsDir, origin) {
           })
         }
 
-        const lastmod = !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : undefined
-        if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > maxTimestamp) {
+        const lastmod = !Number.isNaN(parsed.getTime())
+          ? parsed.toISOString()
+          : undefined
+        if (
+          !Number.isNaN(parsed.getTime()) &&
+          parsed.getTime() > maxTimestamp
+        ) {
           maxTimestamp = parsed.getTime()
         }
 
@@ -146,8 +160,15 @@ const galleryImages = galleryItems
     title: item.title,
     caption: item.caption,
   }))
-const homeFeaturedVideo = videoMetaBySrc.has('/gallery/ainekio-v2-neural-walk-first-run.mp4')
-  ? [toSitemapVideo(videoMetaBySrc.get('/gallery/ainekio-v2-neural-walk-first-run.mp4'), siteUrl)]
+const homeFeaturedVideo = videoMetaBySrc.has(
+  '/gallery/ainekio-v2-neural-walk-first-run.mp4',
+)
+  ? [
+      toSitemapVideo(
+        videoMetaBySrc.get('/gallery/ainekio-v2-neural-walk-first-run.mp4'),
+        siteUrl,
+      ),
+    ]
   : []
 
 function loadRedirectsRules() {
@@ -194,7 +215,14 @@ function listPublicRelPaths(publicDir) {
 function createPagesParityMiddleware({ serveDevSitemap, server = null }) {
   const publicDir = resolve(__dirname, 'public')
   const distDir = join(__dirname, 'dist')
-  const devStaticRoutes = ['/', '/about/', '/archive/', '/gallery/', '/mind/', '/updates/']
+  const devStaticRoutes = [
+    '/',
+    '/about/',
+    '/archive/',
+    '/changelog/',
+    '/gallery/',
+    '/updates/',
+  ]
   const knownPublicFiles = server ? listPublicRelPaths(publicDir) : null
 
   return (req, res, next) => {
@@ -233,12 +261,19 @@ function createPagesParityMiddleware({ serveDevSitemap, server = null }) {
     }
 
     // 2. Serve sitemap XML in astro dev (where @astrojs/sitemap doesn't emit files)
-    if (serveDevSitemap && (pathname === '/sitemap-index.xml' || pathname === '/sitemap-0.xml')) {
+    if (
+      serveDevSitemap &&
+      (pathname === '/sitemap-index.xml' || pathname === '/sitemap-0.xml')
+    ) {
       const builtFile = join(distDir, pathname.slice(1))
       res.statusCode = 200
       res.setHeader('Content-Type', 'application/xml; charset=utf-8')
       if (fs.existsSync(builtFile)) {
-        res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(builtFile, 'utf8'))
+        res.end(
+          req.method === 'HEAD'
+            ? undefined
+            : fs.readFileSync(builtFile, 'utf8'),
+        )
         return
       }
       const origin = `http://${host}`
@@ -286,9 +321,16 @@ function createPagesParityMiddleware({ serveDevSitemap, server = null }) {
 
     // 3. Normalize missing trailing slashes on extensionless routes
     const lastSegment = pathname.split('/').pop() || ''
-    if (pathname !== '/' && !pathname.endsWith('/') && !lastSegment.includes('.')) {
+    if (
+      pathname !== '/' &&
+      !pathname.endsWith('/') &&
+      !lastSegment.includes('.')
+    ) {
       const publicCandidate = join(publicDir, pathname.slice(1))
-      if (!fs.existsSync(publicCandidate) || fs.statSync(publicCandidate).isDirectory()) {
+      if (
+        !fs.existsSync(publicCandidate) ||
+        fs.statSync(publicCandidate).isDirectory()
+      ) {
         res.statusCode = 301
         res.setHeader('Location', `${pathname}/${search}`)
         res.end()

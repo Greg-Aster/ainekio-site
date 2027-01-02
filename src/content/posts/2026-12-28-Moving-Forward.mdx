@@ -1,6 +1,7 @@
 ---
 title: "Moving forward: custom PCBs and three distinct robot classes"
 published: 2026-12-28T12:00:00-08:00
+updated: 2027-01-01T10:00:00-08:00
 description: "Consolidating multi-board breakouts onto custom PCBs, keeping off-the-shelf builds alive, and splitting V1, V2 Kanzagroth, and V3 Killdozer across ESP32-P4, Orange Pi Zero 3W, and Radxa Q6A compute tiers."
 image: "/posts/2026-12-28-moving-forward/three-class-scale-lineup.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -17,10 +18,12 @@ reading:
   topic: body
   generation: both
   kind: journal
-  next: project-overview
+  next: 2027-01-01-obd2-robot-diagnostics
   related: ["ainekio-v1", "ainekio-v2", "ainekio-v3-preview", "ainekio-os"]
 ---
 import RobotClassMatrix from "@components/RobotClassMatrix.astro";
+
+> **Updated Jan 1, 2027:** Added V3 Killdozer's single-motherboard layout renders and pre-fabrication SPICE simulation results for both the V3 Rev A4 and V2 Rev D boards.
 
 I’ve been fighting a lot of hardware issues lately. Almost none of them come down to bad code or weak silicon. They’re integration problems.
 
@@ -60,6 +63,25 @@ These renders show both layouts at the same scale, with the rear of Kanzagroth o
 <figure className="my-6">
   <img src="/posts/2026-12-28-moving-forward/kanzagroth-carrier-ff69e13d.webp" alt="Carrier alone with a long black socket, rows of gold pins and power components between them." width="1600" height="720" loading="lazy" className="w-full rounded-xl" />
   <figcaption><strong>Under the Orange Pi.</strong> With the computer and servo plugs removed, you can see the long black socket and the rows of pins where the servos connect.</figcaption>
+</figure>
+
+## Inside Killdozer before and after the single motherboard
+
+[V3 Killdozer](/posts/ainekio-v3-preview/) follows the same consolidation on a larger scale—collapsing the separate breakout modules around its **Radxa Dragon Q6A** computer onto one `162 × 64 mm` six-layer board above the four-cell `21700` battery tray.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/v3-electronics-before.webp" alt="Studio 3D render of V3 Killdozer's multi-board breakout stack showing the Radxa Dragon Q6A heatsink frame beside separate green controller and power boards." width="1600" height="800" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Before.</strong> Separate controller, servo-driver, sensor, and regulator modules arranged around the Radxa Q6A heatsink frame.</figcaption>
+</figure>
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/v3-electronics-after.webp" alt="Studio 3D render of V3 Killdozer's Rev A4 single motherboard mounted directly above the Radxa Dragon Q6A enclosure and four 21700 cells." width="1600" height="800" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Rev A4 assembly.</strong> One 162 × 64 mm board plugs straight onto the Radxa Q6A headers from above, sitting over the four-cell 21700 pack.</figcaption>
+</figure>
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/v3-reva4-motherboard-3d.webp" alt="Close-up studio 3D render of the standalone V3 Rev A4 motherboard showing its central bulk capacitor bank, perimeter high-current servo headers, gold power connectors, and surface-mount chips." width="1600" height="800" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Rev A4 board alone.</strong> Twelve high-current servo headers surround a central capacitor bank, one real-time microcontroller for PWM and 4th-wire feedback, per-leg current shunts, a hardware watchdog cutoff, and USB-C charging.</figcaption>
 </figure>
 
 ## Keeping off-the-shelf builds alive
@@ -116,6 +138,23 @@ Rather than freezing everything for one giant rewrite, I’m rolling these revis
 2. **Spin the V2 Kanzagroth carrier PCB:** Design the plug-in carrier around the **Orange Pi Zero 3W** footprint with tailored servo power regulation, compass sensing, and feedback muxing, then benchmark onboard STT, TTS, vision, and `NeuralPose` independence on the floor.
 3. **Consolidate V1 onto a single ESP32-P4 board:** Collapse V1’s tight internal harness and regulator stack once the carrier power stages are proven on the bench.
 4. **Bring up V3 Killdozer around the Radxa Dragon Q6A:** Pair the full-size Q6A Linux SBC with consolidated high-voltage servo power and motor control inside V3’s printed hull for standalone field trials.
+
+## Pre-fab SPICE simulation results (Jan 1, 2027)
+
+Before ordering copper for either board, I ran transient SPICE simulations against real servo braking and load surges:
+
+- **V3 Rev A4 — ready for trace routing:** Twelve `35 kg·cm` servos braking while a battery BMS trips open pushed the unguarded rail past `25 V`. Adding three `35 W` chassis dump resistors clamps that `40 A` surge at **`10.89 V`**, and back-to-back input FETs hold the robot bus at **`0.00 V`** during a `-8.40 V` backwards battery plug-in. Component placement and design-rule checks pass with zero errors.
+- **V2 Rev D — held for one more pass:** Simulating **`288` load and part-tolerance cases** on the `94 × 49 mm` carrier exposed excessive drop across the `5 V` buck path and `40-pin` header during heavy walking + storage writes—pulling the Orange Pi rail down to **`4.62 V`** on low corners and **`5.27 V`** on high corners (only `40` of `288` cases stayed inside `4.85–5.19 V`). Tightening that `5 V` regulation loop and adding a hardware servo output-enable gate before ordering boards avoids a dead first spin.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/v3-spice-transients-graph.webp" alt="Two-panel SPICE transient waveform plot for V3 Rev A4 showing a 40 A open-BMS braking pulse clamped at 10.89 V and a -8.40 V reverse battery hot-plug held at 0.000 V." width="1600" height="780" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>V3 Rev A4 SPICE transients: 40 A open-battery braking clamped at 10.89 V (left) and −8.40 V reverse battery plug-in blocked at 0.00 V (right).</figcaption>
+</figure>
+
+<figure className="my-6">
+  <img src="/posts/2026-12-28-moving-forward/v2-revd-voltage-window-graph.webp" alt="Plot of 288 simulated SPICE transient load cases on V2 Rev D's 5 V Orange Pi rail across low, nominal, and high regulator tolerance corners, showing 157 cases sagging to 4.622 V and 96 peaking at 5.274 V outside the 4.85–5.19 V safe window." width="1600" height="820" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>V2 Rev D 5 V rail across 288 simulated load cases: only 40 stay inside the 4.85–5.19 V window once header resistance and part tolerances stack up.</figcaption>
+</figure>
 
 ## Moving forward
 
