@@ -17,7 +17,9 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BLEND = Path("/home/greggles/Ainekio/Slave/hardware/v2-12servo/v3-10.blend")
+SIBLING_AINEKIO = REPO_ROOT.parent / "Ainekio"
+AINEKIO_ROOT = SIBLING_AINEKIO if SIBLING_AINEKIO.exists() else Path("/home/greggles/Ainekio")
+DEFAULT_BLEND = AINEKIO_ROOT / "Slave/hardware/v2-12servo/v3-10.blend"
 BLENDER_BIN = Path("/home/greggles/blender-5.2.2-linux-x64/blender")
 GLTF_TRANSFORM = Path("/home/greggles/Merkin/node_modules/.bin/gltf-transform")
 OUT_MODELS_DIR = REPO_ROOT / "public/models"

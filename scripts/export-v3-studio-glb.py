@@ -21,13 +21,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-AINEKIO_ROOT = Path("/home/greggles/Ainekio")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SIBLING_AINEKIO = REPO_ROOT.parent / "Ainekio"
+AINEKIO_ROOT = SIBLING_AINEKIO if SIBLING_AINEKIO.exists() else Path("/home/greggles/Ainekio")
 MERKIN_ROOT = Path("/home/greggles/Merkin")
 BLENDER_BIN = Path("/home/greggles/blender-5.2.2-linux-x64/blender")
 BLEND_FILE = AINEKIO_ROOT / "Slave/hardware/v2-12servo/v3-2.blend"
 V3_GEOMETRY_JSON = AINEKIO_ROOT / "Slave/software/models/v3-12servo/geometry.json"
 GLTF_TRANSFORM = MERKIN_ROOT / "node_modules/.bin/gltf-transform"
-OUT_GLB = MERKIN_ROOT / "apps/ainekio/public/models/ainekio-v3.glb"
+OUT_GLB = REPO_ROOT / "public/models/ainekio-v3.glb"
 
 BLENDER_SCRIPT = r"""
 import json, math, sys

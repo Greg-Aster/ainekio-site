@@ -21,7 +21,14 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("AINEKIO_POSE_INFERENCE_THREADS", "1")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 
-AINEKIO_ROOT = Path("/home/greggles/Ainekio")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SIBLING_AINEKIO = REPO_ROOT.parent / "Ainekio"
+AINEKIO_ROOT = Path(
+    os.environ.get(
+        "AINEKIO_ROOT",
+        str(SIBLING_AINEKIO if SIBLING_AINEKIO.exists() else Path("/home/greggles/Ainekio")),
+    )
+)
 sys.path.insert(0, str(AINEKIO_ROOT / "Master"))
 sys.path.insert(0, str(AINEKIO_ROOT))
 

@@ -2992,6 +2992,7 @@ onDestroy(() => {
       <div
         bind:this={stageEl}
         class="rv-stage"
+        role="presentation"
         class:is-scroll-passthrough={!isInteractiveCanvas}
         class:is-touch-interactive={touchInteractive}
         on:pointerdown={handleStagePointerDown}

@@ -19,13 +19,22 @@ import * as THREE from 'three'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const AINEKIO_PYTHON =
-  '/home/greggles/Ainekio/build/microduck-training-env/bin/python'
+const REPO_ROOT = path.resolve(__dirname, '..')
+const SIBLING_AINEKIO = path.resolve(REPO_ROOT, '../Ainekio')
+const AINEKIO_ROOT =
+  process.env.AINEKIO_ROOT ||
+  (fs.existsSync(SIBLING_AINEKIO) ? SIBLING_AINEKIO : '/home/greggles/Ainekio')
+const AINEKIO_PYTHON = path.join(
+  AINEKIO_ROOT,
+  'build/microduck-training-env/bin/python',
+)
 const V11_RECORDER_PY = path.resolve(__dirname, 'record-v11-dsl-clips.py')
-const SIM_PUBLIC_DIR = '/home/greggles/Ainekio/apps/simulator/public'
-const SIM_WORKER_PATH =
-  '/home/greggles/Ainekio/apps/simulator/src/sim/mujocoWorker.ts'
-const OUT_MODELS_DIR = path.resolve(__dirname, '../public/models')
+const SIM_PUBLIC_DIR = path.join(AINEKIO_ROOT, 'apps/simulator/public')
+const SIM_WORKER_PATH = path.join(
+  AINEKIO_ROOT,
+  'apps/simulator/src/sim/mujocoWorker.ts',
+)
+const OUT_MODELS_DIR = path.resolve(REPO_ROOT, 'public/models')
 
 function readGlbRootY(glbFile: string, nodeName: string): number {
   const buf = fs.readFileSync(glbFile)
